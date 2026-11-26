@@ -8,7 +8,7 @@ from openapi_spec_validator import validate
 from app import create_app
 
 SPEC_PATH = pathlib.Path(__file__).resolve().parent.parent / "openapi.yaml"
-IMPLEMENTED_TAGS = {"users", "auth", "shops", "admin", "sellers", "catalog"}
+IMPLEMENTED_TAGS = {"users", "auth", "shops", "admin", "sellers", "catalog", "tryon"}
 IMPLEMENTED_ORDER_ROUTES = {
     ("get", "/api/v1/shops/me/orders"),
     ("get", "/api/v1/orders/{order_id}"),

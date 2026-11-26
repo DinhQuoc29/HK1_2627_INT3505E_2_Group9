@@ -34,6 +34,17 @@ class Settings:
     verify_token_hours: int = 24
     reset_token_minutes: int = 60
     email_resend_cooldown_seconds: int = 60
+    # Virtual Try-On (CatVTON trên Serverless GPU) & Cloudflare R2 ($0 egress)
+    tryon_daily_quota: int = 5
+    tryon_worker_url: str = ""
+    tryon_worker_token: str = ""
+    tryon_worker_timeout_seconds: float = 25.0
+    tryon_webhook_secret: str = ""
+    r2_endpoint_url: str = ""
+    r2_bucket: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_public_base_url: str = ""
 
     @classmethod
     def from_env(cls, **overrides) -> "Settings":
@@ -60,6 +71,16 @@ class Settings:
             verify_token_hours=int(e("VERIFY_TOKEN_HOURS", "24")),
             reset_token_minutes=int(e("RESET_TOKEN_MINUTES", "60")),
             email_resend_cooldown_seconds=int(e("EMAIL_RESEND_COOLDOWN_SECONDS", "60")),
+            tryon_daily_quota=int(e("TRYON_DAILY_QUOTA", "5")),
+            tryon_worker_url=e("TRYON_WORKER_URL", ""),
+            tryon_worker_token=e("TRYON_WORKER_TOKEN", ""),
+            tryon_worker_timeout_seconds=float(e("TRYON_WORKER_TIMEOUT_SECONDS", "25")),
+            tryon_webhook_secret=e("TRYON_WEBHOOK_SECRET", ""),
+            r2_endpoint_url=e("R2_ENDPOINT_URL", ""),
+            r2_bucket=e("R2_BUCKET", ""),
+            r2_access_key_id=e("R2_ACCESS_KEY_ID", ""),
+            r2_secret_access_key=e("R2_SECRET_ACCESS_KEY", ""),
+            r2_public_base_url=e("R2_PUBLIC_BASE_URL", "").rstrip("/"),
         )
         names = {f.name for f in fields(cls)}
         for k, v in overrides.items():

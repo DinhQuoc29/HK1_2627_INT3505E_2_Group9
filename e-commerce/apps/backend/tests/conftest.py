@@ -22,6 +22,7 @@ import catalog.model  # noqa: F401
 import orders.model  # noqa: F401
 import orders.payments.model  # noqa: F401
 import reviews.model  # noqa: F401
+import tryon.model  # noqa: F401
 
 
 @pytest.fixture

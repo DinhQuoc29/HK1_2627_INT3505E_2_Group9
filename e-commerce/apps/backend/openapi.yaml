@@ -32,6 +32,7 @@ tags:
   - name: payments
   - name: inventory
   - name: reviews
+  - name: tryon
 paths:
   /api/v1/users:
     post:
@@ -1180,6 +1181,137 @@ paths:
               schema: { $ref: '#/components/schemas/ReviewPage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/tryon/mannequins:
+    get:
+      tags: [tryon]
+      summary: Danh sách người mẫu chuẩn dùng cho AI Try-On
+      description: Cố định 4 người mẫu chuẩn để tối đa hóa tỷ lệ trùng cache trên Cloudflare R2 ($0).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MannequinList' }
+  /api/v1/tryon/cutouts:
+    get:
+      tags: [tryon]
+      summary: Lấy hàng loạt URL ảnh PNG đã tách nền cho bảng phối 2D ở client
+      parameters:
+        - name: product_ids
+          in: query
+          required: true
+          description: Danh sách UUID sản phẩm, phân cách bằng dấu phẩy (1 đến 40 mã).
+          schema: { type: string, minLength: 36, maxLength: 2000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CutoutBatch' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/tryon/quota:
+    get:
+      tags: [tryon]
+      summary: Xem hạn mức lượt mặc thử AI còn lại trong ngày của người dùng
+      description: Lượt trùng cache trên Cloudflare R2 và lượt lỗi GPU không bị trừ vào quota ngày.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TryOnQuota' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/tryon/jobs:
+    post:
+      tags: [tryon]
+      summary: Tạo lượt mặc thử AI (chỉ gọi GPU khi bấm nút; ưu tiên trả Cache R2 $0)
+      description: |
+        Tự động tách quần/áo/váy (đưa vào hash + CatVTON) khỏi phụ kiện (túi, giày hiển thị 2D).
+        - Cache HIT trên R2: trả `200` ngay lập tức, `cache_hit: true`, không trừ quota.
+        - Cache MISS & còn quota: đẩy sang Serverless GPU CatVTON và trả `202` (hoặc `200` nếu worker trả ngay / fallback 2D).
+        - Hết quota ngày: trả `429` kèm `Retry-After`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTryOnJobRequest' }
+      responses:
+        '200':
+          description: Hoàn tất ngay (trúng cache R2, worker trả đồng bộ, hoặc fallback 2D khi worker lỗi)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TryOnJob' }
+        '202':
+          description: Đã đẩy sang Serverless GPU Worker để xử lý bất đồng bộ; client poll GET /api/v1/tryon/jobs/{job_id}
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TryOnJob' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+        '429':
+          description: Hết lượt AI Try-On miễn phí trong ngày (`tryon-quota-exceeded`)
+          headers:
+            Retry-After: { schema: { type: integer }, description: Số giây tới mốc reset 00:00 UTC }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/tryon/jobs/{job_id}:
+    get:
+      tags: [tryon]
+      summary: Kiểm tra trạng thái lượt mặc thử AI
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TryOnJob' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/tryon/internal/callback:
+    post:
+      tags: [tryon]
+      summary: Webhook nội bộ nhận kết quả từ Modal CatVTON worker
+      parameters:
+        - name: X-Tryon-Webhook-Secret
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkerCallbackRequest' }
+      responses:
+        '200':
+          description: Đã cập nhật trạng thái job và lưu cache R2 (idempotent)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id, status]
+                properties:
+                  job_id: { type: string, format: uuid }
+                  status: { type: string, enum: [queued, running, completed, failed] }
+                  result_url: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+        '503': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -1625,3 +1757,112 @@ components:
                   product_id: { type: string, format: uuid }
                   requested: { type: integer }
                   available: { type: integer }
+    Mannequin:
+      type: object
+      required: [id, name, gender, style, preview_url]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        gender: { type: string, enum: [female, male] }
+        style: { type: string }
+        preview_url: { type: string }
+    MannequinList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Mannequin' }
+    CutoutAsset:
+      type: object
+      required: [product_id, status]
+      properties:
+        product_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, ready, failed] }
+        cutout_url: { type: string, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    CutoutBatch:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CutoutAsset' }
+    TryOnQuota:
+      type: object
+      required: [daily_limit, used_today, remaining, resets_at]
+      properties:
+        daily_limit: { type: integer, minimum: 0 }
+        used_today: { type: integer, minimum: 0 }
+        remaining: { type: integer, minimum: 0 }
+        resets_at: { type: string, format: date-time }
+    TryOnItemInput:
+      type: object
+      additionalProperties: false
+      required: [product_id, slot]
+      properties:
+        product_id: { type: string, format: uuid }
+        slot: { type: string }
+    CreateTryOnJobRequest:
+      type: object
+      additionalProperties: false
+      required: [mannequin_id, items]
+      properties:
+        mannequin_id: { type: string, example: female_party_01 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: { $ref: '#/components/schemas/TryOnItemInput' }
+    TryOnResolvedItem:
+      type: object
+      required: [product_id, slot, image_url]
+      properties:
+        product_id: { type: string, format: uuid }
+        slot: { type: string }
+        cloth_type: { type: string, nullable: true }
+        image_url: { type: string }
+        cutout_url: { type: string, nullable: true }
+    TryOnJob:
+      type: object
+      required:
+        - id
+        - status
+        - cache_hit
+        - fallback_to_2d
+        - bundle_hash
+        - mannequin_id
+        - wearable_items
+        - accessory_items
+        - quota
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, failed] }
+        cache_hit: { type: boolean }
+        fallback_to_2d: { type: boolean }
+        bundle_hash: { type: string, minLength: 64, maxLength: 64 }
+        mannequin_id: { type: string }
+        result_url: { type: string, nullable: true }
+        wearable_items:
+          type: array
+          items: { $ref: '#/components/schemas/TryOnResolvedItem' }
+        accessory_items:
+          type: array
+          items: { $ref: '#/components/schemas/TryOnResolvedItem' }
+        error_code: { type: string, nullable: true }
+        error_detail: { type: string, nullable: true }
+        quota: { $ref: '#/components/schemas/TryOnQuota' }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+    WorkerCallbackRequest:
+      type: object
+      additionalProperties: false
+      required: [job_id, status]
+      properties:
+        job_id: { type: string, format: uuid }
+        status: { type: string, enum: [completed, failed] }
+        result_r2_key: { type: string, nullable: true, maxLength: 255 }
+        result_url: { type: string, nullable: true, maxLength: 500 }
+        error_code: { type: string, nullable: true, maxLength: 64 }
+        error_detail: { type: string, nullable: true, maxLength: 500 }
