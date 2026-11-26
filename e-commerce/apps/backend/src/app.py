@@ -62,6 +62,9 @@ def create_app(**overrides) -> FastAPI:
     from cart.routes import router as cart_router
 
     app.include_router(cart_router)
+    from discovery.popular.routes import router as popular_router
+
+    app.include_router(popular_router)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

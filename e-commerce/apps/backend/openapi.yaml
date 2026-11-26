@@ -34,6 +34,8 @@ tags:
   - name: payments
   - name: inventory
   - name: reviews
+  - name: recommendations
+    description: Danh sách Phổ biến và gợi ý cho người mới, tính sẵn, không dùng model và không đọc lịch sử người dùng.
 paths:
   /api/v1/users:
     post:
@@ -658,6 +660,51 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogProductDetail' }
         '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/recommendations/popular:
+    get:
+      tags: [recommendations]
+      summary: Danh sách sản phẩm phổ biến (tab Phổ biến, fallback khi model lỗi)
+      description: |
+        Đọc bảng `product_popularity` do job tính sẵn 15 phút/lần (POP-1, SPEC-08), không phụ thuộc model.
+        Chỉ trả sản phẩm đang bán, còn hàng và giá không vượt `max_price` (SPEC-09). Sản phẩm chưa có điểm vẫn được
+        xếp sau theo số đánh giá rồi độ mới. Mỗi shop tối đa ceil(limit/5) (ít nhất 2) sản phẩm ở phần đầu danh sách.
+        Không đọc lịch sử người dùng nên người tắt cá nhân hóa vẫn nhận cùng danh sách (SPEC-10).
+        Mỗi lần gọi ghi một `recommendation_requests`; gửi `request_id` kèm impression/click (`rec_request_id`).
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: category, in: query, description: 'Slug danh mục cấp 1 hoặc cấp 2.', schema: { type: string, minLength: 1, maxLength: 120 } }
+        - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: Danh sách đã lọc, có thể ít hơn `limit` nếu không đủ sản phẩm phù hợp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/recommendations/new-user:
+    get:
+      tags: [recommendations]
+      summary: Gợi ý cho người mới (chưa có lịch sử)
+      description: |
+        Chọn ngẫu nhiên 10 danh mục cấp 2 còn hàng, lấy luân phiên sản phẩm phổ biến nhất của từng danh mục
+        (ĐB-NEW20). Cùng người dùng (hoặc cùng `X-Session-Id`) trong cùng ngày UTC thấy cùng danh sách.
+        Áp cùng bộ lọc với `/recommendations/popular`.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: Danh sách đa dạng danh mục.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/shops/me:
     get:
@@ -1559,6 +1606,23 @@ components:
           type: array
           items: { $ref: '#/components/schemas/CatalogProductCard' }
         has_more: { type: boolean }
+    PopularProduct:
+      allOf:
+        - $ref: '#/components/schemas/CatalogProductCard'
+        - type: object
+          required: [score]
+          properties:
+            score: { type: number, description: 'Điểm phổ biến 30 ngày có time decay; 0 nếu chưa có tương tác.' }
+    RecommendationList:
+      type: object
+      required: [request_id, placement, items, computed_at]
+      properties:
+        request_id: { type: string, format: uuid, description: 'Gửi kèm impression/click dưới dạng rec_request_id.' }
+        placement: { type: string, enum: [popular, new_user] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PopularProduct' }
+        computed_at: { type: string, format: date-time, nullable: true, description: 'Lần job tính điểm gần nhất; null nếu chưa chạy.' }
     CatalogProductDetail:
       allOf:
         - $ref: '#/components/schemas/CatalogProduct'
