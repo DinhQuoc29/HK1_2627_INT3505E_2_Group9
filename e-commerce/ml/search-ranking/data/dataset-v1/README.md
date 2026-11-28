@@ -14,3 +14,10 @@ The SHA-256 digest of the original CSV bytes is `1140b00384a3034317c92366d6ea4d8
 | 0 | Irrelevant |
 
 These starter judgments were assigned by the assistant from catalog metadata. For exact-item accuracy, use the grade-3 product ID on single-target lookup cases. A `no_match` case has no relevant listing and an empty judgment list. For other cases, omitted IDs are unjudged. Before calculating comparative NDCG@10 or Success@10, pool the systems' top ten for each query and have a reviewer grade any unjudged pairs without seeing their source or rank. Evaluate no-match behavior separately. The small authored set is suitable for an initial comparison; it does not estimate the distribution of real shopper queries.
+## Fresh-query validation
+
+[queries-v2.jsonl](queries-v2.jsonl) contains 40 new, assistant-authored test cases on the same catalog: 20 descriptive requests, 12 specific-item lookups, and eight requests for absent goods. The queries and intended targets were fixed before retrieval. [queries-dev.jsonl](queries-dev.jsonl) contains 12 additional cases, balanced between answerable and absent requests, used only for selecting a rejection threshold.
+
+[judgments-v2.jsonl](judgments-v2.jsonl) records 697 query–product grades. The review covered the union of all three methods' top ten and the predeclared targets. The assistant reviewed pooled candidates alphabetically without seeing their method or rank. Grades follow the 0–3 rubric below. These are authored shopping scenarios and assistant assessments, without independent human review.
+
+[e5-queries-v2.npz](e5-queries-v2.npz) stores the 40 test and 12 development query IDs and unit vectors in that order. Encoding used the original Vietnamese text prefixed with `query: `, the E5 model revision recorded in the archive, attention-mask mean pooling, and L2 normalization. Re-encoding the original 18 queries on CPU gave a minimum cosine similarity above 0.99999 against the saved Colab query vectors. The [comparison notebook](../../notebooks/search-comparison.ipynb) reuses the original product vectors.

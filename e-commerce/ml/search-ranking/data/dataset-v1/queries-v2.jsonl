@@ -1,0 +1,40 @@
+{"query_id":"v2-01","query":"khay làm đá viên trong ngăn đông","type":"descriptive","intent":"Find Ice Cube Tray","judgments":[{"product_id":"38d16ff1-d7d1-beb3-9a58-ce86d950fa3c","grade":3}]}
+{"query_id":"v2-02","query":"dụng cụ cắt trứng luộc thành lát","type":"descriptive","intent":"Find Egg Slicer","judgments":[{"product_id":"5588bd77-051a-eef8-b463-b4b5c9e42ed0","grade":3}]}
+{"query_id":"v2-03","query":"ke de cac lo gia vi","type":"descriptive","intent":"Find Spice Rack","judgments":[{"product_id":"70147672-c3c6-bac5-19be-f1cd30c2218c","grade":3}]}
+{"query_id":"v2-04","query":"đèn đặt trên bàn đọc sách","type":"descriptive","intent":"Find Table Lamp","judgments":[{"product_id":"58112076-c690-a819-7c47-4ce9c4bffe37","grade":3}]}
+{"query_id":"v2-05","query":"hộp mang cơm trưa đi làm","type":"descriptive","intent":"Find Lunch Box","judgments":[{"product_id":"6a64c35c-eddb-9da9-4f11-66c389352625","grade":3}]}
+{"query_id":"v2-06","query":"bếp nấu dùng điện","type":"descriptive","intent":"Find Electric Stove","judgments":[{"product_id":"21ef59be-c108-8fcd-3a8d-47ef0d533125","grade":3}]}
+{"query_id":"v2-07","query":"miếng thớt để thái rau","type":"descriptive","intent":"Find Chopping Board","judgments":[{"product_id":"2b91c3b0-8817-2ec4-6c58-3efba3733923","grade":3}]}
+{"query_id":"v2-08","query":"phới đánh trứng màu đen","type":"descriptive","intent":"Find Black Whisk","judgments":[{"product_id":"cbaf7b73-c8c3-732c-696f-aaf4cf50b218","grade":3}]}
+{"query_id":"v2-09","query":"dụng cụ vắt cam màu vàng","type":"descriptive","intent":"Find Citrus Squeezer Yellow","judgments":[{"product_id":"c15edc15-d4a1-f3ab-b3bd-b1904e30acdb","grade":3}]}
+{"query_id":"v2-10","query":"noi co nap kinh","type":"descriptive","intent":"Find Silver Pot With Glass Cap","judgments":[{"product_id":"f8f7891e-77e7-f32f-f256-baf198267854","grade":3}]}
+{"query_id":"v2-11","query":"dụng cụ gọt vỏ màu vàng","type":"descriptive","intent":"Find Yellow Peeler","judgments":[{"product_id":"268aa1fb-ff17-b13b-c010-844a3b83a568","grade":3}]}
+{"query_id":"v2-12","query":"gậy nối dài để tự chụp ảnh","type":"descriptive","intent":"Find Selfie Stick Monopod","judgments":[{"product_id":"6f868140-511c-9aab-49b3-e29d1cf41628","grade":3}]}
+{"query_id":"v2-13","query":"giá đỡ máy quay trong trường quay","type":"descriptive","intent":"Find TV Studio Camera Pedestal","judgments":[{"product_id":"b481f56b-3738-ef9b-d59b-303c8ca6253c","grade":3}]}
+{"query_id":"v2-14","query":"giày đinh chơi bóng chày Nike","type":"descriptive","intent":"Find Nike Baseball Cleats","judgments":[{"product_id":"c1ab57ad-69a5-dd19-8b9a-39861f4a9949","grade":3}]}
+{"query_id":"v2-15","query":"túi xách nữ màu xanh dương","type":"descriptive","intent":"Find Blue Women's Handbag","judgments":[{"product_id":"c7443c2a-5c55-ccea-f27c-a7e2967aa867","grade":3}]}
+{"query_id":"v2-16","query":"khuyên tai pha lê xanh","type":"descriptive","intent":"Find Green Crystal Earring","judgments":[{"product_id":"240506ed-555b-606c-7fd8-35316392f4a5","grade":3}]}
+{"query_id":"v2-17","query":"sách toán rời rạc của Kenneth Rosen","type":"descriptive","intent":"Find Discrete Mathematics and Its Applications","judgments":[{"product_id":"02b1329b-3f07-07cf-e221-6033efa62c6b","grade":3}]}
+{"query_id":"v2-18","query":"sách lịch sử châu Phi của Kevin Shillington","type":"descriptive","intent":"Find History of Africa","judgments":[{"product_id":"101c046b-6361-c77c-d9e0-fbf4c5bd39e1","grade":3}]}
+{"query_id":"v2-19","query":"cuốn sách về các vị thần Hy Lạp của Rick Riordan","type":"descriptive","intent":"Find Percy Jackson's Greek Gods","judgments":[{"product_id":"1810b03d-49b5-2538-3b20-97de19a1d6ac","grade":3}]}
+{"query_id":"v2-20","query":"sach lap trinh huong doi tuong cua Balagurusamy","type":"descriptive","intent":"Find Object-oriented Programming with C++","judgments":[{"product_id":"1bb2711c-6413-d91e-c825-102487712c4d","grade":3}]}
+{"query_id":"v2-21","query":"điện thoại Realme C35","type":"exact","intent":"Find Realme C35","judgments":[{"product_id":"35589279-e34d-9a42-f4a1-cd5fac567032","grade":3}]}
+{"query_id":"v2-22","query":"giày Puma Future Rider Trainers","type":"exact","intent":"Find Puma Future Rider Trainers","judgments":[{"product_id":"74fa9f8b-9811-04d7-fb01-b90f05b4b834","grade":3}]}
+{"query_id":"v2-23","query":"đồng hồ Rolex Submariner","type":"exact","intent":"Find Rolex Submariner Watch","judgments":[{"product_id":"767e0e0e-4e96-d4ba-6660-2d31f9a592dc","grade":3}]}
+{"query_id":"v2-24","query":"máy tính Huawei Matebook X Pro","type":"exact","intent":"Find Huawei Matebook X Pro","judgments":[{"product_id":"c4550ce6-cdcc-000c-2a0c-aae8eb50d005","grade":3}]}
+{"query_id":"v2-25","query":"loa Apple HomePod Mini Cosmic Grey","type":"exact","intent":"Find Apple HomePod Mini Cosmic Grey","judgments":[{"product_id":"3e405f98-d46c-0483-dc65-2f784a878d8d","grade":3}]}
+{"query_id":"v2-26","query":"Matilda của Roald Dahl","type":"exact","intent":"Find Matilda","judgments":[{"product_id":"147b1361-8087-1ffa-f5d6-6015ae0321bc","grade":3}]}
+{"query_id":"v2-27","query":"sách The Giver của Lois Lowry","type":"exact","intent":"Find The Giver","judgments":[{"product_id":"026811e3-9d9c-7336-a98a-a65dc3a59a96","grade":3}]}
+{"query_id":"v2-28","query":"Nemesis Games của James S. A. Corey","type":"exact","intent":"Find Nemesis Games","judgments":[{"product_id":"0dd2e5f6-4e47-27cc-f37d-18ef3e339eef","grade":3}]}
+{"query_id":"v2-29","query":"dien thoai Oppo A57","type":"unaccented","intent":"Find Oppo A57","judgments":[{"product_id":"a5a55a81-ccd3-13ed-b3e2-2607cb79b1a8","grade":3}]}
+{"query_id":"v2-30","query":"dong ho Apple Watch Series 4 Gold","type":"unaccented","intent":"Find Apple Watch Series 4 Gold","judgments":[{"product_id":"a42f21b5-b659-99db-1f08-195f8423d83d","grade":3}]}
+{"query_id":"v2-31","query":"may tinh Lenovo Yoga 920","type":"unaccented","intent":"Find Lenovo Yoga 920","judgments":[{"product_id":"ff7ce5a3-0845-c740-0fd3-cb32b055def0","grade":3}]}
+{"query_id":"v2-32","query":"sach The Silver Chair cua C S Lewis","type":"unaccented","intent":"Find The Silver Chair","judgments":[{"product_id":"0e8a472e-9fdb-71d5-aa73-4c2c4fdbf067","grade":3}]}
+{"query_id":"v2-33","query":"robot hút bụi tự đổ rác","type":"no_match","intent":"robot hút bụi tự đổ rác","judgments":[]}
+{"query_id":"v2-34","query":"máy lọc không khí dùng màng HEPA","type":"no_match","intent":"máy lọc không khí dùng màng HEPA","judgments":[]}
+{"query_id":"v2-35","query":"ao phao cuu sinh cho tre em","type":"no_match","intent":"ao phao cuu sinh cho tre em","judgments":[]}
+{"query_id":"v2-36","query":"máy đo huyết áp bắp tay","type":"no_match","intent":"máy đo huyết áp bắp tay","judgments":[]}
+{"query_id":"v2-37","query":"tủ lạnh mini để phòng ngủ","type":"no_match","intent":"tủ lạnh mini để phòng ngủ","judgments":[]}
+{"query_id":"v2-38","query":"máy ảnh lấy liền Instax Mini 12","type":"no_match","intent":"máy ảnh lấy liền Instax Mini 12","judgments":[]}
+{"query_id":"v2-39","query":"lều cắm trại chống mưa bốn người","type":"no_match","intent":"lều cắm trại chống mưa bốn người","judgments":[]}
+{"query_id":"v2-40","query":"máy pha espresso dùng viên nén","type":"no_match","intent":"máy pha espresso dùng viên nén","judgments":[]}

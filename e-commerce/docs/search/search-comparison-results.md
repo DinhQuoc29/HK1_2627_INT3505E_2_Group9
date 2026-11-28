@@ -1,5 +1,23 @@
 # Search comparison on catalog snapshot v1
 
+## Validation on 40 fresh queries
+
+The fixed blend of **10% BM25 and 90% E5** achieved the highest NDCG@10 on the fresh set. Its advantage came from descriptive requests. All three methods ranked the intended item first on every specific-item lookup. The weights were chosen in the earlier 18-query experiment and held fixed for this comparison.
+
+| Metric | BM25 | E5 | 10% BM25 + 90% E5 |
+| --- | ---: | ---: | ---: |
+| NDCG@10, 32 answerable queries | 0.549 | 0.589 | **0.648** |
+| NDCG@10, 20 descriptive queries | 0.279 | 0.343 | **0.438** |
+| Descriptive queries with a useful top-ten hit | 10/20 | 8/20 | **11/20** |
+| Specific-item lookups correct at rank one | 12/12 | 12/12 | 12/12 |
+| Absent-product queries returning any results | 7/8 | 8/8 | 8/8 |
+
+The table uses no rejection threshold. A useful hit has a relevance grade of 2 or 3. The assistant graded 697 query–product pairs, covering the pooled top ten and the intended targets, with method and rank hidden. The queries and judgments are assistant-authored and await independent human review. [Fresh queries](../../ml/search-ranking/data/dataset-v1/queries-v2.jsonl) · [Relevance judgments](../../ml/search-ranking/data/dataset-v1/judgments-v2.jsonl) · [Executed comparison](../../ml/search-ranking/notebooks/search-comparison.ipynb)
+
+**Returning no results.** A separate set of 12 development queries selected a minimum raw E5 cosine score of approximately 0.8453. On the fresh test set, applying that cutoff suppressed 7 of 8 absent-product searches and also suppressed 14 of 32 answerable searches. The blend remains the leading ranker in this experiment, but that cutoff would hide results for too many shoppers seeking products in the catalog. [Development queries](../../ml/search-ranking/data/dataset-v1/queries-dev.jsonl)
+
+## Initial comparison on 18 queries
+
 The four rankers ran on 598 active listings and 18 authored, unfiltered Vietnamese queries. Scores use the frozen starter judgments. [Executed notebook](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Frozen dataset](../../ml/search-ranking/data/dataset-v1/README.md)
 
 | Metric | Current rules | BM25 | E5 | Reciprocal rank fusion |
@@ -50,6 +68,6 @@ Only two of the 15 answerable queries changed their NDCG@10 under the starter ju
 
 The mug-stand gain outweighed the blender loss. The 10/90 split was selected and scored on the same 18 authored queries. Its 0.015 lead should be checked on fresh descriptive queries with reviewed relevance labels.
 
-## Evaluation limits
+## Limits of the initial 18-query comparison
 
 The starter judgments cover selected products. The notebook temporarily scores unjudged hits as zero, making NDCG@10 and Success@10 provisional. Pool the evaluated methods' top ten for each query and grade the missing query–product pairs without showing rank or source before making a rollout decision. The small query set and book-heavy catalog also limit how well these figures predict shopper outcomes.

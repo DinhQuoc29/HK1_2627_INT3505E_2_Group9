@@ -1,0 +1,12 @@
+{"query_id":"dev-01","query":"điện thoại Vivo X21","type":"exact","intent":"Find Vivo X21","judgments":[{"product_id":"a2fa3d88-78cb-db3b-cf98-236ea8676e37","grade":3}]}
+{"query_id":"dev-02","query":"sách Siddhartha của Hermann Hesse","type":"exact","intent":"Find Siddhartha","judgments":[{"product_id":"0cb968ea-e2f7-4b32-fa7d-2fca72d614af","grade":3}]}
+{"query_id":"dev-03","query":"kẹp gắp đồ ăn màu đỏ","type":"descriptive","intent":"Find Red Tongs","judgments":[{"product_id":"4b61e85e-3141-6872-90a8-b7b32afd9389","grade":3}]}
+{"query_id":"dev-04","query":"lọ trồng cây cảnh","type":"descriptive","intent":"Find Plant Pot","judgments":[{"product_id":"5667d906-fbb0-89cb-1cf9-8cb2661e1fcb","grade":3}]}
+{"query_id":"dev-05","query":"máy làm nóng thức ăn bằng vi sóng","type":"descriptive","intent":"Find Microwave Oven","judgments":[{"product_id":"d4c647be-cd5e-f52c-e52f-44db43d3bcfe","grade":3}]}
+{"query_id":"dev-06","query":"bàn xát rau củ màu đen","type":"descriptive","intent":"Find Grater Black","judgments":[{"product_id":"f2ae222c-e97e-a97f-f16d-7bff8001d10a","grade":3}]}
+{"query_id":"dev-07","query":"máy rửa bát mini để bàn","type":"no_match","intent":"máy rửa bát mini để bàn","judgments":[]}
+{"query_id":"dev-08","query":"loại xe đạp gấp cho người lớn","type":"no_match","intent":"loại xe đạp gấp cho người lớn","judgments":[]}
+{"query_id":"dev-09","query":"máy đo đường huyết đầu ngón tay","type":"no_match","intent":"máy đo đường huyết đầu ngón tay","judgments":[]}
+{"query_id":"dev-10","query":"bóng tennis thi đấu","type":"no_match","intent":"bóng tennis thi đấu","judgments":[]}
+{"query_id":"dev-11","query":"ổ cứng SSD rời dung lượng 4TB","type":"no_match","intent":"ổ cứng SSD rời dung lượng 4TB","judgments":[]}
+{"query_id":"dev-12","query":"tủ đông trữ thực phẩm","type":"no_match","intent":"tủ đông trữ thực phẩm","judgments":[]}
