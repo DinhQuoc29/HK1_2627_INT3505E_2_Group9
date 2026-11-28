@@ -1,0 +1,18 @@
+{"query_id":"q01","query":"Điện thoại Samsung Galaxy S10","type":"exact","intent":"Samsung Galaxy S10 handset; other models do not qualify.","judgments":[{"product_id":"de1ccfb2-8861-5e6b-01c2-72a71149eb03","grade":3}]}
+{"query_id":"q02","query":"dien thoai samsung galaxy s10","type":"unaccented","intent":"Same intent as q01.","judgments":[{"product_id":"de1ccfb2-8861-5e6b-01c2-72a71149eb03","grade":3}]}
+{"query_id":"q03","query":"ốp lưng iPhone 12 MagSafe màu mận","type":"exact","intent":"Plum MagSafe case for iPhone 12.","judgments":[{"product_id":"900a363f-4fc2-eab0-56d1-ddf819651e70","grade":3}]}
+{"query_id":"q04","query":"laptop Dell XPS 13 9300","type":"exact","intent":"The named Dell laptop model.","judgments":[{"product_id":"06055554-d221-13fb-2664-269554e0c9a6","grade":3}]}
+{"query_id":"q05","query":"sách Refactoring của Martin Fowler","type":"exact","intent":"The book by Martin Fowler.","judgments":[{"product_id":"00283f0d-96ee-7eb7-bd08-2601a3e47abb","grade":3}]}
+{"query_id":"q06","query":"sach Dubliners cua James Joyce","type":"unaccented","intent":"Dubliners by James Joyce.","judgments":[{"product_id":"00f9094d-9515-b3a2-8355-84cb6812e1b3","grade":3}]}
+{"query_id":"q07","query":"khung treo ảnh gia đình hình cây","type":"descriptive","intent":"A family-tree photo frame.","judgments":[{"product_id":"4616a814-3933-167d-3c54-0e52ad66b3a2","grade":3}]}
+{"query_id":"q08","query":"cây treo cốc trong bếp","type":"descriptive","intent":"A stand for storing mugs by their handles.","judgments":[{"product_id":"04d72df1-a6e8-c292-3c9d-cd51acd105d7","grade":3}]}
+{"query_id":"q09","query":"dụng cụ lọc bột mịn","type":"descriptive","intent":"A fine mesh strainer; a general kitchen sieve is a substitute.","judgments":[{"product_id":"965c7811-4c6b-71b0-0e2d-b82ffd197e84","grade":3},{"product_id":"c99c299b-0d30-58e7-b96e-d41657e01336","grade":2}]}
+{"query_id":"q10","query":"máy xay cầm tay","type":"descriptive","intent":"A hand blender; a countertop blender is a substitute for blending.","judgments":[{"product_id":"b7498469-f0bf-1d36-5ef1-0a69e89dc537","grade":3},{"product_id":"99bfccff-ef66-0654-866e-95557d2bee6b","grade":2}]}
+{"query_id":"q11","query":"chảo wok thép carbon","type":"descriptive","intent":"A carbon steel wok; an ordinary pan is a partial alternative.","judgments":[{"product_id":"2a7f2c4b-07f1-4e8f-8c73-efd385114cde","grade":3},{"product_id":"0693960f-a0a2-1585-f360-7863226af27a","grade":1}]}
+{"query_id":"q12","query":"giày Nike Air Jordan 1 đỏ đen","type":"exact","intent":"The red and black Nike Air Jordan 1.","judgments":[{"product_id":"5e4452b1-769b-9d31-3cdf-2c876382d56d","grade":3}]}
+{"query_id":"q13","query":"ba lô giả da màu trắng","type":"descriptive","intent":"A white faux leather backpack.","judgments":[{"product_id":"b845bfa4-fed9-8d72-0e77-bd767175c036","grade":3}]}
+{"query_id":"q14","query":"cán bột bằng gỗ","type":"descriptive","intent":"A wooden rolling pin.","judgments":[{"product_id":"a5f5fb08-58be-fcbe-afd8-50f809260143","grade":3}]}
+{"query_id":"q15","query":"tai nghe Apple AirPods Max màu bạc","type":"exact","intent":"Silver AirPods Max over-ear headphones.","judgments":[{"product_id":"37aefc0b-ae39-6590-53d6-ba5a8f8ff9f5","grade":3}]}
+{"query_id":"q16","query":"máy in 3D dùng sợi nhựa","type":"no_match","intent":"A physical filament 3D printer.","judgments":[]}
+{"query_id":"q17","query":"flycam quay phim 4K","type":"no_match","intent":"A flying camera drone capable of 4K recording.","judgments":[]}
+{"query_id":"q18","query":"máy trợ thính đeo sau tai","type":"no_match","intent":"A behind-the-ear hearing aid.","judgments":[]}
