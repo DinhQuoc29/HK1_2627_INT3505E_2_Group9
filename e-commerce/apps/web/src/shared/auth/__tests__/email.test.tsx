@@ -15,6 +15,7 @@ function setup(initial: string, opts: { user?: ReturnType<typeof mkUser> | null;
     const c = { path: url.replace('/api/v1', ''), method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined }
     calls.push(c)
     if (c.path === '/auth/tokens') return opts.user ? json({ access_token: 't', token_type: 'Bearer', expires_in: 900, user: opts.user }) : problem(401, 'invalid-refresh-token', 'no')
+    if (c.method === 'GET' && c.path === '/users/me/privacy-settings') return json({ personalization_enabled: false })
     return opts.route?.(c) ?? json(null, 500)
   }))
   render(<MemoryRouter initialEntries={[initial]}><AppRoutes /></MemoryRouter>)
@@ -109,7 +110,7 @@ describe('Xác minh email', () => {
   it('gửi lại quá nhanh: hiện lỗi từ server', async () => {
     setup('/account', { user: mkUser(false), route: (c) => (c.path === '/auth/email-verifications' ? problem(429, 'rate-limited', 'Bạn vừa yêu cầu gửi email.') : undefined) })
     await userEvent.click(await screen.findByRole('button', { name: 'Gửi lại email xác minh' }))
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/thử lại sau/)
   })
 
   it('đã xác minh thì không có biểu ngữ', async () => {

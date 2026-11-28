@@ -19,6 +19,7 @@ function mockApi(routes: (call: Call) => Response) {
     const headers = (init?.headers ?? {}) as Record<string, string>
     const call = { method: init?.method ?? 'GET', url: url.replace('/api/v1', ''), auth: headers.Authorization ?? null }
     calls.push(call)
+    if (call.method === 'GET' && call.url === '/users/me/privacy-settings') return json(200, { personalization_enabled: false })
     return routes(call)
   }))
   return calls
@@ -92,7 +93,10 @@ describe('Trang tài khoản', () => {
   it('hiện lỗi từ máy chủ khi hủy liên kết thất bại', async () => {
     mockApi((c) => {
       if (c.url === '/auth/tokens') return json(200, payload({ ...baseUser, providers: ['google'], has_password: true }))
-      return problem(409, 'last-login-method', 'Đây là cách đăng nhập duy nhất của bạn nên không thể hủy liên kết.')
+      if (c.method === 'DELETE' && c.url === '/users/me/identities/google') {
+        return problem(409, 'last-login-method', 'Đây là cách đăng nhập duy nhất của bạn nên không thể hủy liên kết.')
+      }
+      return problem(404, 'not-found')
     })
     renderAt('/account')
     await userEvent.click(await screen.findByRole('button', { name: 'Hủy liên kết Google' }))
