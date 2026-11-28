@@ -1,6 +1,6 @@
 # BM25 product search
 
-The search comparison notebook implements BM25 as an offline keyword ranker. For a query such as `chảo wok thép carbon`, the listing *Carbon Steel Wok* can qualify through the words `wok` and `carbon`. BM25 needs only one matching token to return a listing. The storefront currently uses its existing rule-based ranker. [Notebook implementation](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Current storefront search](rule-based-search.md)
+The search comparison notebook implements BM25 as an offline keyword ranker. For a query such as `chảo wok thép carbon`, the listing *Carbon Steel Wok* can qualify through the words `wok` and `carbon`. BM25 needs only one matching token to return a listing. The storefront uses its normalized score as 10% of the weighted search score. [Notebook implementation](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Current storefront search](semantic-search.md)
 
 ## How the notebook ranks products
 

@@ -10,6 +10,12 @@ from db import new_id
 
 
 def test_catalog_combines_categories_and_sorts_before_pagination(session, monkeypatch):
+    from discovery.search import weighted
+
+    def semantic_scores(query, passages):
+        return weighted.np.array([float("Bình" in passage) for passage in passages])
+
+    monkeypatch.setattr(weighted, "_cosines", semantic_scores)
     keyword = new_id().hex
     seller = User(email=f"{keyword}@example.com", full_name="Người bán", role="seller")
     session.add(seller)
@@ -42,4 +48,18 @@ def test_catalog_combines_categories_and_sorts_before_pagination(session, monkey
         assert browse(sort="price-asc", page=2) == ([600], False)
         assert browse(sort="price-desc") == ([600, 300], True)
         assert browse(category=clothing.slug, sort="price-asc") == ([110, 600], False)
+        # Semantic-only terms reach the ranker even without a literal match.
+        prices, has_more = browse(q="flower vessel")
+        assert prices[0] == 300 and has_more
         assert client.get("/api/v1/products", params={"category": [clothing.slug, ""]}).status_code == 422
+
+
+def test_weighted_search_includes_semantic_matches_and_uses_score_margins(monkeypatch):
+    import numpy as np
+    from discovery.search import weighted
+
+    rows = [(1, "widget", "", "", "", ""), (2, "semantic match", "", "", "", ""),
+            (3, "unrelated", "", "", "", "")]
+    for scores, expected in [([0.4, 0.9, 0.1], [2, 1, 3]), ([0.88, 0.9, 0.1], [1, 2, 3])]:
+        monkeypatch.setattr(weighted, "_cosines", lambda query, docs: np.array(scores))
+        assert weighted.top_products("widget", rows) == expected

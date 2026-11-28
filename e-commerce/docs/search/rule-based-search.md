@@ -1,6 +1,6 @@
-# Current rule-based product search
+# Rule-based product search baseline
 
-The buyer storefront searches active catalog listings when a shopper submits the header form. The catalog uses the same keyword rules for every shopper.
+The storefront uses weighted BM25 and E5 for submitted queries. The rules documented here serve as the evaluation baseline and the fallback when the encoder is unavailable. [Live ranking](semantic-search.md)
 
 ## Search bar behavior
 

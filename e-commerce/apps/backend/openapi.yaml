@@ -626,8 +626,10 @@ paths:
       summary: Tìm và lọc sản phẩm đang đăng bán
       description: |
         Áp dụng đồng thời các bộ lọc. Sản phẩm hết hàng vẫn hiển thị.
-        Khi không chỉ định sort, có từ khóa thì xếp theo mức độ phù hợp và điểm phổ biến,
-        còn khi không có từ khóa thì hiển thị sản phẩm mới trước.
+        Khi có từ khóa, chọn tối đa 10 sản phẩm theo điểm BM25 (10%) và E5 (90%).
+        Nếu chỉ định sort, sắp xếp lại các kết quả này trước khi phân trang.
+        Khi mô hình không khả dụng, dùng tìm kiếm từ khóa theo quy tắc.
+        Khi không có từ khóa, mặc định hiển thị sản phẩm mới trước.
       security: []
       parameters:
         - { name: q, in: query, description: 'Từ khóa tiếng Việt có dấu hoặc không dấu.', schema: { type: string, maxLength: 255 } }

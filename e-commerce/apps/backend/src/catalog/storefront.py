@@ -1,13 +1,15 @@
 """Đọc sản phẩm công khai và tình trạng tồn kho hiện tại."""
+import logging
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, aliased, contains_eager, selectinload
 
 from catalog.model import Category, Product, ProductImage, ProductStatus, Shop
 from catalog.schema import CatalogProductCard, CatalogProductDetail, CatalogProductPage, CatalogSort
 from common.errors import ProblemError
 from discovery.search.rule_ranker import rank_products
+from discovery.search.weighted import top_products
 from orders.model import Inventory
 
 
@@ -55,7 +57,25 @@ def list_products(
     if province_code:
         stmt = stmt.where(Shop.province_code == province_code)
 
-    stmt = rank_products(stmt, q, parent)
+    if q.strip():
+        candidates = stmt.with_only_columns(
+            Product.id, Product.name, Product.brand, Category.name, parent.name, Product.description,
+            maintain_column_froms=True,
+        ).order_by(Product.id)
+        rows = s.execute(candidates).all()
+        try:
+            ranked = top_products(q.strip(), rows)
+        except (OSError, ImportError, RuntimeError):
+            logging.getLogger(__name__).exception("E5 unavailable; using catalog keyword search")
+            stmt = rank_products(stmt, q, parent)
+        else:
+            if not ranked:
+                return CatalogProductPage(items=[], has_more=False)
+            stmt = stmt.where(Product.id.in_(ranked)).order_by(
+                case({pid: position for position, pid in enumerate(ranked)}, value=Product.id)
+            )
+    else:
+        stmt = rank_products(stmt, q, parent)
     if sort is not None:
         price_order = {"price-asc": Product.price.asc(), "price-desc": Product.price.desc()}
         order = [price_order[sort]] if sort in price_order else []
