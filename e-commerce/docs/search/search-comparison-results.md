@@ -1,13 +1,15 @@
 # Search comparison on catalog snapshot v1
 
-BM25 ranked the intended product first on **8 of 8 known-item queries**, up from **3 of 8** with the current rules. It also returned unrelated products on **2 of 3 no-match queries**. These results come from an offline comparison on 598 active listings and 18 authored, unfiltered Vietnamese queries. [Executed notebook](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Frozen dataset and judgments](../../ml/search-ranking/data/dataset-v1/README.md)
+The four rankers ran on 598 active listings and 18 authored, unfiltered Vietnamese queries. Scores use the frozen starter judgments. [Executed notebook](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Frozen dataset](../../ml/search-ranking/data/dataset-v1/README.md)
 
-| Metric | Current rules | BM25 | How to read it |
-| --- | ---: | ---: | --- |
-| NDCG@10 | 0.200 | 0.594 | Average across the 15 answerable queries. Higher scores reward more relevant products appearing earlier. |
-| Success@10 | 3/15 | 9/15 | Answerable queries with at least one product graded 2 or 3 in the first ten hits. |
-| Exact Top-1 | 3/8 | 8/8 | Known-item queries whose first hit was the intended product. The accented and unaccented S10 queries count separately. |
-| False results | 0/3 | 2/3 | No-match queries that returned any product. Lower is better. |
+| Metric | Current rules | BM25 | E5 | BM25 + E5 |
+| --- | ---: | ---: | ---: | ---: |
+| NDCG@10 | 0.200 | 0.594 | 0.865 | 0.790 |
+| Success@10 | 3/15 | 9/15 | 14/15 | 14/15 |
+| Exact Top-1 | 3/8 | 8/8 | 8/8 | 8/8 |
+| No-match queries returning results | 0/3 | 2/3 | 3/3 | 3/3 |
+
+NDCG@10 measures the ordering of graded results on the 15 answerable queries. Success@10 counts queries with a grade-2 or grade-3 hit in the top ten. Exact Top-1 counts lookup queries whose first result is the intended item, including accented and unaccented variants. The final row counts any returned listing as a false result on a verified no-match query.
 
 ## Where the rankings changed
 
@@ -18,8 +20,10 @@ BM25 ranked the intended product first on **8 of 8 known-item queries**, up from
 | `cây treo cốc trong bếp` | No hits | Bamboo Spatula | The shopper wanted a mug stand. A kitchen-related first hit missed the intended use. |
 | `máy in 3D dùng sợi nhựa` | No hits | Lenovo Yoga 920 | The catalog contains no filament printer. Returning a laptop was a false result. |
 
-## Interpretation
+On the mug-stand query, E5 ranked the book *Restore me* first. Fusion ranked *Bamboo Spatula* first. The intended listing was *Mug Tree Stand*. Per-query first hits for all four methods appear in the last notebook cell.
 
-The evidence favors testing BM25 further for known-item lookup. It also identifies a failure to address before using it as the storefront default: any positive token match can surface a product even when the catalog has nothing suitable. Both rankers used the same snapshot and searchable fields. Their token matching and eligibility rules differ as well as their ordering, so the observed gains reflect the whole retrieval method. [BM25 implementation notes](bm25-search.md) · [Current search rules](rule-based-search.md)
+E5 and fusion always returned candidates because the semantic search used no similarity cutoff. [Semantic and hybrid methods](semantic-search.md) · [BM25 method](bm25-search.md) · [Current search rules](rule-based-search.md)
 
-The starter judgments cover selected products. The notebook temporarily scores unjudged hits as zero, making NDCG@10 and Success@10 provisional. Pool both systems' top ten for each query and grade the missing query–product pairs without showing rank or source before making a rollout decision. The small query set and book-heavy catalog also limit how well these figures predict shopper outcomes.
+## Evaluation limits
+
+The starter judgments cover selected products. The notebook temporarily scores unjudged hits as zero, making NDCG@10 and Success@10 provisional. Pool all four systems' top ten for each query and grade the missing query–product pairs without showing rank or source before making a rollout decision. The small query set and book-heavy catalog also limit how well these figures predict shopper outcomes.
