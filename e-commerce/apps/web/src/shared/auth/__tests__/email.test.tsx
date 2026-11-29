@@ -115,7 +115,7 @@ describe('Xác minh email', () => {
 
   it('đã xác minh thì không có biểu ngữ', async () => {
     setup('/account', { user: mkUser(true) })
-    await screen.findByRole('heading', { name: /Xin chào/ })
+    await screen.findByRole('heading', { name: 'Tài khoản của tôi' })
     expect(screen.queryByRole('button', { name: 'Gửi lại email xác minh' })).not.toBeInTheDocument()
   })
 })

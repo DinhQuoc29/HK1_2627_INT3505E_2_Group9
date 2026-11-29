@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3b4a6e94-94e3-4116-9564-d234dacbc869" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/openapi.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/openapi.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/routes.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/routes.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/schema.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/schema.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/service.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/accounts/service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/catalog/schema.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/catalog/schema.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/catalog/storefront.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/catalog/storefront.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/reviews/repository.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/reviews/repository.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/src/reviews/schema.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/src/reviews/schema.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/tests/test_auth_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/tests/test_auth_api.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/backend/tests/test_entities.py" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/backend/tests/test_entities.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/AccountPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/AccountPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/PersonalizationSettings.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/PersonalizationSettings.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/catalog/CatalogProductDetailPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/catalog/CatalogProductDetailPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/catalog/catalogUi.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/catalog/catalogUi.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/commerce/AddToCart.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/buyer/commerce/AddToCart.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/api/client.ts" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/api/client.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/AuthContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/AuthContext.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/email.test.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/email.test.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/roles.test.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/roles.test.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/session.test.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/__tests__/session.test.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/components/AccountSignInMethods.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/components/AccountSignInMethods.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/components/ChangePasswordForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/auth/components/ChangePasswordForm.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/AppShell.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/AppShell.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/BuyerStoreLayout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/BuyerStoreLayout.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/StoreIcon.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/e-commerce/apps/web/src/shared/layout/StoreIcon.tsx" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;DinhQuoc29&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/DinhQuoc29/HK1_2627_INT3505E_2_Group9.git&quot;,
+    &quot;accountId&quot;: &quot;3162e1d8-aaee-4e6e-bede-916c391cdd81&quot;
+  }
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 7
+}</component>
+  <component name="ProjectId" id="3MiSWVPuVCzvevhycedbK58Yf0P" />
+  <component name="ProjectViewState">
+    <option name="autoscrollFromSource" value="true" />
+    <option name="autoscrollToSource" value="true" />
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="openDirectoriesWithSingleClick" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "to.speed.mode.migration.done": "true"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-37e91769500f-intellij.indexing.shared.core-IU-261.25134.95" />
+        <option value="bundled-js-predefined-d6986cc7102b-31caf2ab9e3c-JavaScript-IU-261.25134.95" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="3b4a6e94-94e3-4116-9564-d234dacbc869" name="Changes" comment="" />
+      <created>1795831928594</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1795831928594</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from catalog.storefront import product_detail
 from db import new_id
 from orders.model import Checkout, Inventory, Order, OrderItem
 from orders.payments.model import Payment, PaymentAllocation
@@ -73,3 +74,20 @@ def test_inventory_cannot_go_negative(session):
     session.flush()
     with pytest.raises(IntegrityError):
         session.execute(text("update inventories set quantity = quantity - 6 where product_id = :p"), {"p": p})
+
+
+def test_product_detail_shows_stock_and_only_visible_reviews(session):
+    buyer, product_id, _, _, line = _completed_order(session)
+    review = Review(order_item_id=line.id, product_id=product_id, user_id=buyer, rating=4, content="Tốt", status="hidden")
+    session.add_all([Inventory(product_id=product_id, quantity=9), review])
+    session.flush()
+
+    detail = product_detail(session, product_id)
+    assert detail.in_stock and detail.available_quantity == 9
+    assert detail.reviews.model_dump() == {"average": None, "count": 0, "recent": []}
+
+    review.status = "visible"
+    session.flush()
+    summary = product_detail(session, product_id).reviews
+    assert (summary.count, summary.average) == (1, 4)
+    assert [(item.author_name, item.rating, item.content) for item in summary.recent] == [("A", 4, "Tốt")]

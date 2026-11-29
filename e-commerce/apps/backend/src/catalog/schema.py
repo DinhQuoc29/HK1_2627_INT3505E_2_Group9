@@ -6,6 +6,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from reviews.schema import ProductReviewSummary
+
 
 class CreateShopRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -157,7 +159,9 @@ class CatalogProductPage(BaseModel):
 
 
 class CatalogProductDetail(CatalogProduct):
+    available_quantity: int
     description: str | None
     images: list[str]
     category: CatalogCategory
     parent_category: CatalogCategory | None
+    reviews: ProductReviewSummary

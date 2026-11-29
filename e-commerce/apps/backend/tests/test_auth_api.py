@@ -99,6 +99,23 @@ def test_login_success_and_me(client):
     assert me.status_code == 200 and me.json()["email"] == email
 
 
+def test_buyer_can_update_own_display_name(client):
+    path = "/api/v1/users/me"
+    assert client.patch(path, json={"full_name": "Nguyễn An"}).status_code == 401
+
+    email, created = _register(client)
+    headers = _bearer(created)
+    assert client.patch(path, headers=headers, json={"full_name": "  "}).status_code == 422
+    assert client.patch(path, headers=headers, json={"full_name": "Nguyễn An", "role": "seller"}).status_code == 422
+
+    saved = client.patch(path, headers=headers, json={"full_name": "  Nguyễn An  "})
+    assert saved.status_code == 200
+    assert saved.headers["cache-control"] == "no-store"
+    profile = client.get(path, headers=headers).json()
+    assert profile == saved.json()
+    assert (profile["full_name"], profile["email"], profile["role"]) == ("Nguyễn An", email, "buyer")
+
+
 def test_login_wrong_password_and_unknown_email_look_the_same(client):
     email, _ = _register(client)
     a = client.post("/api/v1/auth/sessions", json={"email": email, "password": "Sai12345"})

@@ -10,6 +10,7 @@ type AuthState = {
   notice: string | null
   clearNotice: () => void
   refreshUser: () => Promise<void>
+  updateProfile: (fullName: string) => Promise<void>
   linkIdentity: (provider: Provider, credential: string) => Promise<void>
   unlinkIdentity: (provider: Provider) => Promise<void>
   register: (b: { email: string; password: string; full_name: string }) => Promise<User>
@@ -67,6 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     notice,
     clearNotice: () => setNotice(null),
     refreshUser,
+    updateProfile: async (fullName) => {
+      const updated = await api.updateProfile(fullName)
+      setUser((current) => current?.id === updated.id ? { ...current, full_name: updated.full_name } : current)
+    },
     linkIdentity: async (p, c) => { setUser(await api.linkIdentity(p, c)) },
     unlinkIdentity: async (p) => { await api.unlinkIdentity(p); setUser(await api.me()) },
     register: async (b) => accept(await api.register(b)),

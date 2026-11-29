@@ -87,7 +87,7 @@ describe('Trang tài khoản', () => {
     renderAt('/account')
     expect(await screen.findByRole('button', { name: 'Hủy liên kết Google' })).toBeDisabled()
     expect(screen.getByText('Đây là cách đăng nhập duy nhất của bạn.')).toBeInTheDocument()
-    expect(screen.getByText(/Chưa thiết lập/)).toBeInTheDocument()
+    expect(screen.getByText('Chưa thiết lập')).toBeInTheDocument()
   })
 
   it('hiện lỗi từ máy chủ khi hủy liên kết thất bại', async () => {

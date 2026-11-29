@@ -3,6 +3,7 @@
 Service chỉ flush; router commit một lần qua session_scope.
 """
 import logging
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -43,6 +44,17 @@ def profile(s: Session, user: User) -> UserOut:
 def ensure_active(user: User) -> None:
     if user.status != UserStatus.ACTIVE.value:
         raise ProblemError(403, "account-suspended", "Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ quản trị viên.")
+
+
+def update_buyer_profile(s: Session, user_id: uuid.UUID, full_name: str) -> UserOut:
+    user = repository.get_user(s, user_id)
+    if user is None:
+        raise ProblemError(401, "session-ended", "Phiên đăng nhập đã kết thúc, vui lòng đăng nhập lại.")
+    ensure_active(user)
+    if user.role != Role.BUYER.value:
+        raise ProblemError(403, "forbidden", "Bạn không có quyền thực hiện thao tác này.")
+    user.full_name = full_name
+    return profile(s, user)
 
 
 def _open_session(s: Session, st: Settings, user: User) -> IssuedSession:

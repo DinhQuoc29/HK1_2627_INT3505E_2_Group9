@@ -59,11 +59,18 @@ export type CatalogProduct = {
 }
 export type CatalogProductCard = CatalogProduct & { image_url: string | null }
 export type CatalogProductPage = { items: CatalogProductCard[]; has_more: boolean }
+export type ProductReviewSummary = {
+  average: number | null
+  count: number
+  recent: { id: string; author_name: string; rating: number; content: string | null; created_at: string }[]
+}
 export type CatalogProductDetail = CatalogProduct & {
+  available_quantity: number
   description: string | null
   images: string[]
   category: CatalogCategory
   parent_category: CatalogCategory | null
+  reviews: ProductReviewSummary
 }
 
 export type CartLine = {
@@ -230,6 +237,7 @@ export const api = {
   refresh: refreshOnce,
   logout: () => request<null>('DELETE', '/auth/sessions/current', undefined, true),
   me: () => authed<User>('GET', '/users/me'),
+  updateProfile: (full_name: string) => authed<User>('PATCH', '/users/me', { full_name }),
   privacyPreference: () => authed<PrivacyPreference>('GET', '/users/me/privacy-settings'),
   setPrivacyPreference: (personalization_enabled: boolean) =>
     authed<PrivacyPreference>('PUT', '/users/me/privacy-settings', { personalization_enabled }),
@@ -249,10 +257,11 @@ export const api = {
   checkoutResult: (id: string) => authed<CheckoutResult>('GET', `/checkouts/${encodeURIComponent(id)}`),
   recoverCheckout: (key: string) =>
     authed<CheckoutResult>('GET', `/checkouts?${new URLSearchParams({ confirmation_key: key })}`),
-  buyerOrders: ({ status, cursor }: { status?: OrderStatus; cursor?: string } = {}) => {
+  buyerOrders: ({ status, cursor, limit }: { status?: OrderStatus; cursor?: string; limit?: number } = {}) => {
     const query = new URLSearchParams()
     if (status) query.set('status', status)
     if (cursor) query.set('cursor', cursor)
+    if (limit !== undefined) query.set('limit', String(limit))
     return authed<OrderPage>('GET', `/orders${query.size ? `?${query}` : ''}`)
   },
   order: (id: string) => authed<Order>('GET', `/orders/${encodeURIComponent(id)}`),

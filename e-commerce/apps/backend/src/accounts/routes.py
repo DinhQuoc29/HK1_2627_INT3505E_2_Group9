@@ -9,7 +9,7 @@ from accounts.permissions import require_role
 from accounts.authentication import CurrentAuth, current_auth, get_settings
 from accounts.schema import (
     AdminUpdateUserRequest, AdminUserOut, AdminUserPage, AuthSessionOut, ChangePasswordRequest, FacebookLoginRequest, ForgotPasswordRequest, ResetPasswordRequest, TokenRequest, GoogleLoginRequest, LinkIdentityRequest, LoginRequest, RegisterRequest,
-    PrivacyPreference, UserOut,
+    PrivacyPreference, UpdateProfileRequest, UserOut,
 )
 from common.errors import ProblemError, problem_response
 from common.ratelimit import rate_limited
@@ -50,6 +50,13 @@ def get_me(response: Response, auth: CurrentAuth = Depends(current_auth)):
     response.headers["Cache-Control"] = "no-store"
     with session_scope() as s:
         return service.profile(s, auth.user)
+
+
+@router.patch("/users/me", response_model=UserOut)
+def update_me(body: UpdateProfileRequest, response: Response, auth: CurrentAuth = Depends(require_role("buyer"))):
+    response.headers["Cache-Control"] = "no-store"
+    with session_scope() as s:
+        return service.update_buyer_profile(s, auth.user.id, body.full_name)
 
 
 @router.get("/users/me/privacy-settings", response_model=PrivacyPreference)

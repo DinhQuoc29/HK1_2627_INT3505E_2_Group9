@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { useBuyerRequest } from '../../buyer/useBuyerRequest'
-import { api, type User } from '../api/client'
+import { api, type Cart, type User } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { homeFor, roleLabel } from '../auth/roles'
 import { BRAND, Logo } from '../brand'
@@ -17,7 +17,7 @@ const wrapper = 'mx-auto w-full max-w-7xl px-4 lg:px-8'
 const textLink = 'rounded-sm py-2 transition-colors hover:text-(--store-primary)'
 const accountItem = 'block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-(--store-soft) hover:text-(--store-primary)'
 
-export function BuyerStoreLayout({ children, storefront = false }: { children: ReactNode; storefront?: boolean }) {
+export function BuyerStoreLayout({ children, storefront = false, cart }: { children: ReactNode; storefront?: boolean; cart?: Cart }) {
   const { status, user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -75,7 +75,7 @@ export function BuyerStoreLayout({ children, storefront = false }: { children: R
           </form>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3" aria-busy={status === 'loading'}>
-            {storefront && user?.role === 'buyer' ? <CartWithCount key={user.id} /> : <CartLink />}
+            {storefront && user?.role === 'buyer' ? <CartWithCount key={user.id} cart={cart} /> : <CartLink />}
             {status === 'anonymous' && (
               <div className="hidden items-center gap-2 font-semibold text-(--store-muted) sm:flex">
                 <Link to="/login" className={textLink}>Đăng nhập</Link>
@@ -107,11 +107,10 @@ export function BuyerStoreLayout({ children, storefront = false }: { children: R
   )
 }
 
-function CartWithCount() {
+function CartWithCount({ cart }: { cart?: Cart }) {
   const { state } = useBuyerRequest(api.cart)
-  const count = state.status === 'ready'
-    ? state.data.groups.reduce((total, { items }) => total + items.reduce((sum, item) => sum + item.quantity, 0), 0)
-    : 0
+  const groups = cart?.groups ?? (state.status === 'ready' ? state.data.groups : [])
+  const count = groups.reduce((total, { items }) => total + items.reduce((sum, item) => sum + item.quantity, 0), 0)
   return <CartLink count={count} />
 }
 

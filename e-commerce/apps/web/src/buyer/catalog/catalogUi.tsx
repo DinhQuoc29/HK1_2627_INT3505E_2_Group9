@@ -60,12 +60,3 @@ export function ProductPhoto({ url, alt, lazy = false, cover = false }: { url: s
     />
   )
 }
-
-export function Availability({ inStock }: { inStock: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${inStock ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {inStock ? 'Còn hàng' : 'Hết hàng'}
-    </span>
-  )
-}

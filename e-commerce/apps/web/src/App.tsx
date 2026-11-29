@@ -1,9 +1,9 @@
 import { GoogleOAuthProvider } from '@react-oauth/google'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AccountPage from './buyer/AccountPage'
 import BuyerHomePage from './buyer/BuyerHomePage'
 import CatalogProductsPage from './buyer/catalog/CatalogProductsPage'
-import CatalogProductDetailPage from './buyer/catalog/CatalogProductDetailPage'
 import BuyerCartPage from './buyer/commerce/BuyerCartPage'
 import BuyerCheckoutPage from './buyer/commerce/BuyerCheckoutPage'
 import BuyerCheckoutResultPage from './buyer/commerce/BuyerCheckoutResultPage'
@@ -26,6 +26,8 @@ import { GuestOnly, ProtectedRoute, RoleRoute } from './shared/auth/ProtectedRou
 import LoginPage from './shared/auth/pages/LoginPage'
 import RegisterPage from './shared/auth/pages/RegisterPage'
 import { Spinner } from './shared/auth/components/ui'
+
+const CatalogProductDetailPage = lazy(() => import('./buyer/catalog/CatalogProductDetailPage'))
 
 /** Đưa từng vai trò về khu vực phù hợp nếu truy cập trực tiếp trang mua sắm. */
 function HomeRedirect() {
@@ -56,7 +58,11 @@ export function AppRoutes() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/" element={<StoreHomeRoute />} />
             <Route path="/products" element={<CatalogProductsPage />} />
-            <Route path="/products/:productId" element={<CatalogProductDetailPage />} />
+            <Route path="/products/:productId" element={
+              <Suspense fallback={<div className="grid min-h-full place-items-center"><Spinner label="Đang tải chi tiết sản phẩm…" /></div>}>
+                <CatalogProductDetailPage />
+              </Suspense>
+            } />
             <Route element={<ProtectedRoute />}>
               <Route path="/account" element={<AccountPage />} />
               <Route element={<RoleRoute roles={['buyer']} redirectTo="/account" />}>

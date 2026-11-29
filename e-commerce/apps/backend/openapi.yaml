@@ -79,6 +79,30 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [users]
+      summary: Cập nhật họ tên của người mua đang đăng nhập
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [full_name]
+              properties:
+                full_name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Hồ sơ sau khi cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/users/me/privacy-settings:
     get:
       tags: [users]
@@ -662,7 +686,7 @@ paths:
         - $ref: '#/components/parameters/ProductId'
       responses:
         '200':
-          description: Thông tin sản phẩm, ảnh, gian hàng, giá và tình trạng còn hàng.
+          description: Thông tin sản phẩm, ảnh, gian hàng, giá, tồn kho và tóm tắt đánh giá công khai.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogProductDetail' }
@@ -1572,13 +1596,33 @@ components:
       allOf:
         - $ref: '#/components/schemas/CatalogProduct'
         - type: object
-          required: [description, images, category, parent_category]
+          required: [available_quantity, description, images, category, parent_category, reviews]
           properties:
+            available_quantity: { type: integer, minimum: 0 }
             description: { type: string, nullable: true }
             images:
               type: array
               items: { type: string, format: uri }
             category: { $ref: '#/components/schemas/CatalogCategory' }
+            reviews:
+              type: object
+              required: [average, count, recent]
+              properties:
+                average: { type: number, nullable: true, minimum: 1, maximum: 5 }
+                count: { type: integer, minimum: 0 }
+                recent:
+                  type: array
+                  description: Tối đa hai đánh giá công khai mới nhất.
+                  maxItems: 2
+                  items:
+                    type: object
+                    required: [id, author_name, rating, content, created_at]
+                    properties:
+                      id: { type: string, format: uuid }
+                      author_name: { type: string }
+                      rating: { type: integer, minimum: 1, maximum: 5 }
+                      content: { type: string, nullable: true }
+                      created_at: { type: string, format: date-time }
             parent_category:
               type: object
               nullable: true

@@ -25,7 +25,12 @@ function setup(opts: { restore: Role | null; login?: Role | Response; route: (c:
       return opts.login instanceof Response ? opts.login : json(session(opts.login ?? 'buyer'), 201)
     }
     if (call.path === '/auth/sessions/current') return json(null, 204)
-    return opts.route(call) ?? json(null, 500)
+    const response = opts.route(call)
+    if (response) return response
+    if (call.path === '/users/me/privacy-settings') return json({ personalization_enabled: true })
+    if (call.path === '/orders?limit=1') return json({ items: [], next_cursor: null })
+    if (call.path === '/cart') return json({ groups: [], subtotal_vnd: '0' })
+    return json(null, 500)
   }))
   render(<MemoryRouter initialEntries={[opts.initial ?? '/login']}><AppRoutes /></MemoryRouter>)
   return calls
@@ -198,6 +203,7 @@ describe('quản trị người dùng', () => {
 
 describe('đổi mật khẩu', () => {
   const fill = async (cur: string, next: string, confirm = next) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Đổi mật khẩu' }))
     if (cur) await userEvent.type(screen.getByLabelText('Mật khẩu hiện tại'), cur)
     await userEvent.type(screen.getByLabelText('Mật khẩu mới'), next)
     await userEvent.type(screen.getByLabelText('Nhập lại mật khẩu mới'), confirm)
@@ -206,7 +212,6 @@ describe('đổi mật khẩu', () => {
 
   it('kiểm tra form trước khi gọi API', async () => {
     const calls = setup({ restore: 'buyer', initial: '/account', route: () => undefined })
-    await screen.findByLabelText('Mật khẩu hiện tại')
     await fill('Matkhau123', 'yeu', 'khac')
     expect(await screen.findByText('Mật khẩu tối thiểu 8 ký tự')).toBeInTheDocument()
     expect(calls.some((c) => c.path === '/users/me/password')).toBe(false)
@@ -214,7 +219,6 @@ describe('đổi mật khẩu', () => {
 
   it('đổi thành công và báo các thiết bị khác bị đăng xuất', async () => {
     const calls = setup({ restore: 'buyer', initial: '/account', route: (c) => (c.path === '/users/me/password' ? json(null, 204) : c.path === '/users/me' ? json(mkUser('buyer')) : undefined) })
-    await screen.findByLabelText('Mật khẩu hiện tại')
     await fill('Matkhau123', 'MatkhauMoi1')
     expect(await screen.findByText(/Đã đổi mật khẩu/)).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/users/me/password')).toMatchObject({ method: 'PUT', body: { current_password: 'Matkhau123', new_password: 'MatkhauMoi1' } })
@@ -227,8 +231,23 @@ describe('đổi mật khẩu', () => {
         ? problem(422, 'validation-error', 'x', { errors: [{ field: 'current_password', message: 'Mật khẩu hiện tại không đúng.' }] })
         : undefined),
     })
-    await screen.findByLabelText('Mật khẩu hiện tại')
     await fill('SaiMatKhau1', 'MatkhauMoi1')
     expect(await screen.findByText('Mật khẩu hiện tại không đúng.')).toBeInTheDocument()
   })
+})
+
+it('người mua lưu họ tên và cập nhật cả hai thẻ hồ sơ', async () => {
+  const calls = setup({
+    restore: 'buyer', initial: '/account',
+    route: (call) => call.path === '/users/me' && call.method === 'PATCH' ? json({ ...mkUser('buyer'), full_name: 'Nguyễn An' }) : undefined,
+  })
+  const personal = await screen.findByRole('region', { name: 'Thông tin cá nhân' })
+  await userEvent.click(within(personal).getByRole('button', { name: 'Chỉnh sửa hồ sơ' }))
+  const name = screen.getByRole('textbox', { name: 'Họ và tên mới' })
+  await userEvent.clear(name)
+  await userEvent.type(name, ' Nguyễn An ')
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  expect(await screen.findByRole('heading', { name: 'Nguyễn An' })).toBeInTheDocument()
+  expect(within(personal).getByText('Nguyễn An')).toBeInTheDocument()
+  expect(calls.find((call) => call.method === 'PATCH')).toMatchObject({ path: '/users/me', body: { full_name: 'Nguyễn An' } })
 })

@@ -18,6 +18,15 @@ def _normalize_email(value):
     return value
 
 
+def _normalize_full_name(value):
+    if not isinstance(value, str) or "\x00" in value:
+        raise ValueError("Họ tên không hợp lệ.")
+    value = value.strip()
+    if not 1 <= len(value) <= 100:
+        raise ValueError("Họ tên từ 1 đến 100 ký tự.")
+    return value
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -28,6 +37,7 @@ class RegisterRequest(_Strict):
     full_name: str
 
     _email = field_validator("email", mode="before")(_normalize_email)
+    _name = field_validator("full_name", mode="before")(_normalize_full_name)
 
     @field_validator("password")
     @classmethod
@@ -40,15 +50,11 @@ class RegisterRequest(_Strict):
             raise ValueError("Mật khẩu cần có cả chữ và số.")
         return v
 
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def _name(cls, v):
-        if not isinstance(v, str):
-            raise ValueError("Họ tên không hợp lệ.")
-        v = v.strip()
-        if not 1 <= len(v) <= 100:
-            raise ValueError("Họ tên từ 1 đến 100 ký tự.")
-        return v
+
+class UpdateProfileRequest(_Strict):
+    full_name: str
+
+    _name = field_validator("full_name", mode="before")(_normalize_full_name)
 
 
 class LoginRequest(_Strict):

@@ -9,6 +9,7 @@ from catalog.schema import CatalogProductCard, CatalogProductDetail, CatalogProd
 from common.errors import ProblemError
 from discovery.search.rule_ranker import rank_products
 from orders.model import Inventory
+from reviews.repository import product_review_summary
 
 
 def _published_products(*columns):
@@ -73,7 +74,7 @@ def list_products(
 def product_detail(s: Session, product_id: uuid.UUID) -> CatalogProductDetail:
     parent = aliased(Category)
     row = s.execute(
-        _published_products(Category, parent)
+        _published_products(Category, parent, func.coalesce(Inventory.quantity, 0))
         .outerjoin(parent, parent.id == Category.parent_id)
         .options(selectinload(Product.images))
         .where(Product.id == product_id)
@@ -83,8 +84,9 @@ def product_detail(s: Session, product_id: uuid.UUID) -> CatalogProductDetail:
             404, "product-not-found", "Sản phẩm không còn được đăng bán hoặc không tồn tại.",
             headers={"Cache-Control": "no-store"},
         )
-    product, in_stock, category, parent_category = row
+    product, in_stock, category, parent_category, available_quantity = row
     return CatalogProductDetail(
-        **_product_fields(product, in_stock), description=product.description,
+        **_product_fields(product, in_stock), description=product.description, available_quantity=available_quantity,
         images=[image.url for image in product.images], category=category, parent_category=parent_category,
+        reviews=product_review_summary(s, product_id),
     )

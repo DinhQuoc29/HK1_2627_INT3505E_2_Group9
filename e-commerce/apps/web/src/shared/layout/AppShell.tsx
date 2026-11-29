@@ -35,7 +35,7 @@ function VerifyEmailBanner() {
 }
 
 /** Khung trang sau đăng nhập: logo, menu theo vai trò, tên người dùng và nút đăng xuất. */
-export function AppShell({ children, width = 'max-w-3xl' }: { children: ReactNode; width?: string }) {
+export function AppShell({ children, width = 'max-w-3xl', storefront = false }: { children: ReactNode; width?: string; storefront?: boolean }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   if (!user) return null
@@ -47,9 +47,9 @@ export function AppShell({ children, width = 'max-w-3xl' }: { children: ReactNod
 
   if (role === 'buyer') {
     return (
-      <BuyerStoreLayout>
+      <BuyerStoreLayout storefront={storefront}>
         {!user.email_verified && <VerifyEmailBanner />}
-        <div className={`mx-auto min-w-0 space-y-6 px-4 py-7 sm:px-6 sm:py-10 ${width}`}>{children}</div>
+        <div className={`mx-auto min-w-0 space-y-6 px-4 py-7 sm:px-6 sm:py-10 ${storefront ? 'lg:px-8' : ''} ${width}`}>{children}</div>
       </BuyerStoreLayout>
     )
   }
