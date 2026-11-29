@@ -5,15 +5,18 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
+from sqlalchemy import select
 
 from accounts.authentication import CurrentAuth
 from accounts.model import Role
 from accounts.permissions import require_role
 from catalog.shops import my_shop
 from common.errors import ProblemError
+from common.observability import CHECKOUTS
 from db import session_scope
+from discovery.activity import service as activity
 from orders import cancellation, checkout, fulfillment, repository, statistics
-from orders.model import OrderStatus
+from orders.model import Order, OrderStatus
 from orders.schema import CheckoutOut, CheckoutRequest, OrderOut, OrderPage, PaymentOut, ShopStatistics
 
 router = APIRouter(prefix="/api/v1")
@@ -26,7 +29,15 @@ ConfirmationKey = Annotated[str, Header(alias="Idempotency-Key", min_length=1, m
 @router.post("/checkouts", response_model=CheckoutOut, status_code=201)
 def confirm_checkout(body: CheckoutRequest, response: Response, auth: BuyerAuth, key: ConfirmationKey):
     with session_scope() as s:
-        purchase, created = checkout.confirm(s, auth.user.id, key, body)
+        try:
+            purchase, created = checkout.confirm(s, auth.user.id, key, body)
+        except ProblemError as err:
+            CHECKOUTS.labels(err.slug).inc()
+            raise
+        CHECKOUTS.labels("created" if created else "replayed").inc()
+        if created:
+            placed = list(s.scalars(select(Order).where(Order.checkout_id == purchase.id)))
+            activity.record_purchases(s, auth.user.id, placed)
         result = checkout.describe(s, purchase)
     response.status_code = 201 if created else 200
     response.headers["Location"] = f"/api/v1/checkouts/{result.id}"

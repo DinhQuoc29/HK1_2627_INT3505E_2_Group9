@@ -14,6 +14,7 @@ import SellerOrderDetailPage from './seller/orders/SellerOrderDetailPage'
 import { AuthProvider } from './shared/auth/AuthContext'
 import AdminSellerApplicationsPage from './admin/AdminSellerApplicationsPage'
 import AdminUsersPage from './admin/AdminUsersPage'
+import AdminCategoriesPage from './admin/AdminCategoriesPage'
 import ForgotPasswordPage from './shared/auth/pages/ForgotPasswordPage'
 import ResetPasswordPage from './shared/auth/pages/ResetPasswordPage'
 import VerifyEmailPage from './shared/auth/pages/VerifyEmailPage'
@@ -96,6 +97,7 @@ export function AppRoutes() {
               <Route element={<RoleRoute roles={['admin']} />}>
                 <Route path="/admin" element={<AdminUsersPage />} />
                 <Route path="/admin/sellers" element={<AdminSellerApplicationsPage />} />
+                <Route path="/admin/categories" element={<AdminCategoriesPage />} />
               </Route>
               <Route path="*" element={<HomeRedirect />} />
             </Route>

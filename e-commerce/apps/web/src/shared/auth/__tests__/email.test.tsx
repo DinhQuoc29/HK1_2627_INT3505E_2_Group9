@@ -110,7 +110,8 @@ describe('Xác minh email', () => {
   it('gửi lại quá nhanh: hiện lỗi từ server', async () => {
     setup('/account', { user: mkUser(false), route: (c) => (c.path === '/auth/email-verifications' ? problem(429, 'rate-limited', 'Bạn vừa yêu cầu gửi email.') : undefined) })
     await userEvent.click(await screen.findByRole('button', { name: 'Gửi lại email xác minh' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/thử lại sau/)
+    // Trang tài khoản có thể hiện thêm cảnh báo khác (vd. cài đặt cá nhân hóa); chỉ cần một cảnh báo đúng nội dung.
+    await waitFor(() => expect(screen.getAllByRole('alert').some((a) => /thử lại sau/.test(a.textContent ?? ''))).toBe(true))
   })
 
   it('đã xác minh thì không có biểu ngữ', async () => {

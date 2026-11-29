@@ -9,6 +9,12 @@ const product: CatalogProductCard = {
   shop: { id: 'shop-1', name: 'Test Shop', province: { code: '01', name: 'Hà Nội' } },
 }
 
+// Catalog công khai đã chuyển sang /api/v2 (giá là Money, tình trạng hàng trong availability, phân trang next_page).
+const productV2 = {
+  ...product, price: { amount: product.price, currency: 'VND' }, availability: { in_stock: true, quantity: null },
+}
+const pageV2 = (items: unknown[], next_page: number | null = null) => ({ items, page: 1, next_page })
+
 function renderCatalog(path: string, catalogResponse: (url: string) => Response) {
   const fetch = vi.fn(async (url: string) => {
     if (url === '/api/v1/auth/tokens') return Response.json({}, { status: 401 })
@@ -35,15 +41,22 @@ it('opens a product from the public catalog and preserves the filters on return'
     reviews: { average: null, count: 0, recent: [] },
   }
   renderCatalog(`/products?${query}`, (url) => {
-    if (url === `/api/v1/products?${query}`) return Response.json({ items: [product], has_more: false })
-    if (url === `/api/v1/products/${product.id}`) return Response.json(detail)
+    if (url === `/api/v2/products?${query}`) return Response.json(pageV2([productV2]))
+    if (url === `/api/v2/products/${product.id}`) {
+      const { price, in_stock, available_quantity, ...rest } = detail
+      return Response.json({ ...rest, price: { amount: price, currency: 'VND' }, availability: { in_stock, quantity: available_quantity } })
+    }
+    if (url.startsWith(`/api/v1/products/${product.id}/similar`)) {
+      return Response.json({ request_id: 'r1', placement: 'similar', source: 'model', fallback_reason: null, model_version: 'attributes-v1', items: [], computed_at: null })
+    }
     return Response.json({}, { status: 404 })
   })
 
   await user.click(await screen.findByRole('link', { name: /Test Book/ }))
   expect(await screen.findByRole('heading', { name: 'Test Book', level: 1 })).toBeInTheDocument()
   expect(screen.getByText(detail.description!)).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: 'Đăng nhập để thêm vào giỏ' })).toHaveAttribute('href', '/login')
+  expect(await screen.findByText('Còn 4 sản phẩm')).toBeInTheDocument()
+  expect(await screen.findByText('Chưa có sản phẩm tương tự còn hàng.')).toBeInTheDocument()
   await user.click(screen.getByRole('link', { name: 'Quay lại danh sách sản phẩm' }))
   expect(await screen.findByRole('link', { name: /Test Book/ })).toBeInTheDocument()
 })
@@ -52,9 +65,9 @@ it('retries a failed product request and displays the returned products', async 
   const user = userEvent.setup()
   let available = false
   const fetch = renderCatalog('/products', (url) => {
-    if (url !== '/api/v1/products') return Response.json({}, { status: 404 })
+    if (url !== '/api/v2/products') return Response.json({}, { status: 404 })
     return available
-      ? Response.json({ items: [product], has_more: false })
+      ? Response.json(pageV2([productV2]))
       : Response.json({}, { status: 503 })
   })
   await screen.findByRole('alert')
@@ -62,5 +75,5 @@ it('retries a failed product request and displays the returned products', async 
 
   await user.click(screen.getByRole('button', { name: 'Thử lại' }))
   expect(await screen.findByRole('link', { name: /Test Book/ })).toBeInTheDocument()
-  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/products')).toHaveLength(2)
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v2/products')).toHaveLength(2)
 })

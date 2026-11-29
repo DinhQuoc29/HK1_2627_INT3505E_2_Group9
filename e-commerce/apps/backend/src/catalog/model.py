@@ -7,6 +7,7 @@ from decimal import Decimal
 from enum import Enum
 
 from sqlalchemy import (
+    Computed,
     BigInteger,
     CheckConstraint,
     ForeignKey,
@@ -76,6 +77,9 @@ class Category(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
     level: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    name_normalized: Mapped[str | None] = mapped_column(
+        Text, Computed("replace(regexp_replace(normalize(lower(name), NFD), U&'[\\0300-\\036F]', '', 'g'), 'đ', 'd')",
+                       persisted=True))
 
     parent: Mapped["Category | None"] = relationship(back_populates="children", remote_side=[id])
     children: Mapped[list["Category"]] = relationship(back_populates="parent")
@@ -107,6 +111,13 @@ class Product(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     name_normalized: Mapped[str] = mapped_column(String(255), nullable=False)  # chữ thường, bỏ dấu
     description: Mapped[str | None] = mapped_column(Text)
+    # Cột do Postgres tự tính (migration 007): chữ thường, bỏ dấu — dùng cho tìm kiếm, không ghi từ app.
+    brand_normalized: Mapped[str | None] = mapped_column(
+        Text, Computed("replace(regexp_replace(normalize(lower(brand), NFD), U&'[\\0300-\\036F]', '', 'g'), 'đ', 'd')",
+                       persisted=True))
+    description_normalized: Mapped[str | None] = mapped_column(
+        Text, Computed("replace(regexp_replace(normalize(lower(description), NFD), U&'[\\0300-\\036F]', '', 'g'), 'đ', 'd')",
+                       persisted=True))
     price: Mapped[int] = mapped_column(BigInteger, nullable=False)  # VND
     status: Mapped[str] = mapped_column(
         Text, nullable=False, default=ProductStatus.ACTIVE.value,

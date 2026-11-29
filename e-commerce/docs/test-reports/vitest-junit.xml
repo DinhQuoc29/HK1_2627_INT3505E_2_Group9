@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="107" failures="0" errors="0" time="17.652444906">
+    <testsuite name="src/admin/__tests__/applications.test.tsx" timestamp="2026-11-29T09:26:01.569Z" hostname="ubuntu" tests="5" failures="0" errors="0" skipped="0" time="1.058287728">
+        <testcase classname="src/admin/__tests__/applications.test.tsx" name="Admin duyệt người bán &gt; mặc định chỉ tải hồ sơ chờ duyệt" time="0.185542064">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/admin/__tests__/applications.test.tsx" name="Admin duyệt người bán &gt; duyệt hồ sơ: gọi API, hồ sơ rời khỏi danh sách chờ" time="0.338447517">
+        </testcase>
+        <testcase classname="src/admin/__tests__/applications.test.tsx" name="Admin duyệt người bán &gt; từ chối cần lý do hợp lệ rồi gửi lý do lên API" time="0.328139228">
+        </testcase>
+        <testcase classname="src/admin/__tests__/applications.test.tsx" name="Admin duyệt người bán &gt; hiện lỗi khi hồ sơ đã được admin khác xử lý" time="0.091325528">
+        </testcase>
+        <testcase classname="src/admin/__tests__/applications.test.tsx" name="Admin duyệt người bán &gt; đổi bộ lọc và tải thêm" time="0.109172908">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/admin/__tests__/categories.test.tsx" timestamp="2026-11-29T09:26:01.572Z" hostname="ubuntu" tests="3" failures="0" errors="0" skipped="0" time="0.905278693">
+        <testcase classname="src/admin/__tests__/categories.test.tsx" name="hiển thị cây và tạo danh mục con" time="0.617701029">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/admin/__tests__/categories.test.tsx" name="chuyển danh mục con sang cha khác và chặn xóa danh mục còn sản phẩm" time="0.116624427">
+        </testcase>
+        <testcase classname="src/admin/__tests__/categories.test.tsx" name="hiện lỗi nghiệp vụ từ server" time="0.165944062">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/buyer/__tests__/recommendations.test.tsx" timestamp="2026-11-29T09:26:01.574Z" hostname="ubuntu" tests="3" failures="0" errors="0" skipped="0" time="0.940961149">
+        <testcase classname="src/buyer/__tests__/recommendations.test.tsx" name="khách thấy gợi ý phổ biến kèm lời nhắc đăng nhập và mục Đang thịnh hành" time="0.42802656">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+Warning: React does not recognize the `fetchPriority` prop on a DOM element. If you intentionally want it to appear in the DOM as a custom attribute, spell it as lowercase `fetchpriority` instead. If you accidentally passed it from a parent component, remove it from the DOM element.
+    at img
+    at div
+    at section
+    at div
+    at main
+    at div
+    at BuyerStoreLayout (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/shared/layout/BuyerStoreLayout.tsx:38:29)
+    at BuyerHomePage
+    at StoreHomeRoute (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/App.tsx:76:61)
+    at RenderedRoute (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at AuthProvider (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/shared/auth/AuthContext.tsx:11:25)
+    at AppRoutes
+    at Router (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/buyer/__tests__/recommendations.test.tsx" name="chọn ngân sách thì gọi lại gợi ý với max_price và chỉ hiện món trong ngân sách" time="0.432332466">
+        </testcase>
+        <testcase classname="src/buyer/__tests__/recommendations.test.tsx" name="danh sách rỗng trong ngân sách hiện thông báo thay vì món vượt giá" time="0.075959322">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/buyer/__tests__/review.test.tsx" timestamp="2026-11-29T09:26:01.575Z" hostname="ubuntu" tests="3" failures="0" errors="0" skipped="0" time="1.231349409">
+        <testcase classname="src/buyer/__tests__/review.test.tsx" name="đơn đã hoàn tất: gửi đánh giá rồi hiện Đã đánh giá" time="1.003273718">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/buyer/__tests__/review.test.tsx" name="đơn chưa hoàn tất thì không có nút đánh giá" time="0.098623687">
+        </testcase>
+        <testcase classname="src/buyer/__tests__/review.test.tsx" name="hiện lỗi từ server khi gửi đánh giá thất bại" time="0.12570644">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/buyer/catalog/catalog.test.tsx" timestamp="2026-11-29T09:26:01.577Z" hostname="ubuntu" tests="2" failures="0" errors="0" skipped="0" time="1.066912778">
+        <testcase classname="src/buyer/catalog/catalog.test.tsx" name="opens a product from the public catalog and preserves the filters on return" time="0.879804141">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/buyer/catalog/catalog.test.tsx" name="retries a failed product request and displays the returned products" time="0.182691993">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/seller/__tests__/seller.test.tsx" timestamp="2026-11-29T09:26:01.578Z" hostname="ubuntu" tests="12" failures="0" errors="0" skipped="0" time="1.983052613">
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; kiểm tra form trước khi gọi API" time="0.714410921">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; nộp hồ sơ thành công thì hiện trạng thái chờ duyệt" time="0.301423409">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; đã có hồ sơ chờ duyệt thì không hiện form" time="0.071909121">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; kiểm tra hồ sơ đã được duyệt rồi vào kênh người bán" time="0.152404473">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; bị từ chối: hiện lý do và cho nộp lại" time="0.04443133">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; chưa xác minh email: khóa nút gửi và nhắc xác minh" time="0.042931955">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; hiện lỗi từ server khi đã có hồ sơ chờ" time="0.135305552">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Đăng ký người bán (nộp hồ sơ, chờ duyệt) &gt; seller vào trang đăng ký thì được chuyển tới trang shop" time="0.087255603">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Tổng quan shop &gt; lưu thông tin shop và mở danh sách theo trạng thái từ thống kê" time="0.261444878">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Tổng quan shop &gt; tải lại thông tin shop sau lỗi mạng" time="0.081695966">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Tổng quan shop &gt; tải lại thông tin shop sau lỗi máy chủ" time="0.058497381">
+        </testcase>
+        <testcase classname="src/seller/__tests__/seller.test.tsx" name="Tổng quan shop &gt; hướng dẫn liên hệ quản trị viên khi tài khoản chưa có shop liên kết" time="0.02547935">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/email.test.tsx" timestamp="2026-11-29T09:26:01.582Z" hostname="ubuntu" tests="11" failures="0" errors="0" skipped="0" time="1.685463983">
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Quên mật khẩu &gt; đăng nhập có liên kết &quot;Quên mật khẩu?&quot;" time="0.546425386">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Quên mật khẩu &gt; kiểm tra email rồi gửi yêu cầu và hiện thông báo trung tính" time="0.332692671">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Quên mật khẩu &gt; đặt lại mật khẩu bằng token trong link rồi về đăng nhập" time="0.367969594">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Quên mật khẩu &gt; token hết hạn: báo lỗi và gợi ý yêu cầu liên kết mới" time="0.143421523">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Quên mật khẩu &gt; thiếu token trong link" time="0.01673437">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; link trong email xác minh thành công đúng một lần (kể cả khi chưa đăng nhập)" time="0.014515697">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; token sai: báo lỗi" time="0.013099438">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; đã đăng nhập: xác minh xong thì biểu ngữ biến mất" time="0.01361771">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; biểu ngữ nhắc xác minh và gửi lại email" time="0.107312965">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; gửi lại quá nhanh: hiện lỗi từ server" time="0.06622419">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/email.test.tsx" name="Xác minh email &gt; đã xác minh thì không có biểu ngữ" time="0.057559159">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/facebook.test.tsx" timestamp="2026-11-29T09:26:01.585Z" hostname="ubuntu" tests="8" failures="0" errors="0" skipped="0" time="1.010030428">
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="FacebookSignIn &gt; chưa cấu hình App ID thì nút bị vô hiệu mà không hiện thông tin môi trường" time="0.17318819">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="FacebookSignIn &gt; xin quyền email và trả access token khi đăng nhập thành công" time="0.050239225">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="FacebookSignIn &gt; người dùng đóng cửa sổ Facebook thì không báo lỗi và không gọi API" time="0.026345078">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="Đăng nhập bằng Facebook &gt; /login: gửi access token tới API rồi vào trang tài khoản" time="0.12815148">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="Đăng nhập bằng Facebook &gt; /register: gửi access token tới API rồi vào trang tài khoản" time="0.101543126">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="Đăng nhập bằng Facebook &gt; email Facebook đã có tài khoản (409) hiện hướng dẫn thay vì tự gộp" time="0.080513409">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="Liên kết Facebook ở trang tài khoản &gt; liên kết rồi hiện trạng thái đã liên kết" time="0.286573693">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/facebook.test.tsx" name="Liên kết Facebook ở trang tài khoản &gt; cho hủy một nhà cung cấp khi còn nhà cung cấp khác dù chưa có mật khẩu" time="0.15706601">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/pages.test.tsx" timestamp="2026-11-29T09:26:01.588Z" hostname="ubuntu" tests="10" failures="0" errors="0" skipped="0" time="2.17175123">
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng nhập &gt; hiển thị lỗi kiểm tra ngay trên form và không gọi API" time="0.488194099">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng nhập &gt; đăng nhập đúng thì vào trang tài khoản và gửi đúng body" time="0.194568714">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng nhập &gt; sai mật khẩu hiện thông báo chung (role=alert)" time="0.235261583">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng nhập &gt; nút hiện/ẩn mật khẩu hoạt động" time="0.078525205">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng nhập &gt; route cần đăng nhập chuyển về /login khi chưa có phiên" time="0.031031006">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng ký &gt; hiện checklist mật khẩu theo thời gian thực" time="0.113125853">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng ký &gt; email đã tồn tại (409) hiện lỗi ở ô email" time="0.370634645">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng ký &gt; đăng ký thành công không gửi trường confirm" time="0.337372375">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Đăng ký &gt; chỉ gửi yêu cầu đăng ký sau khi xác nhận điều khoản" time="0.282994161">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/pages.test.tsx" name="Khôi phục phiên &gt; gọi refresh đúng một lần dù StrictMode mount hai lần" time="0.033980811">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/roles.test.tsx" timestamp="2026-11-29T09:26:01.591Z" hostname="ubuntu" tests="21" failures="0" errors="0" skipped="0" time="4.308787909">
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; buyer vào trang mua sắm" time="0.778998679">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+Warning: React does not recognize the `fetchPriority` prop on a DOM element. If you intentionally want it to appear in the DOM as a custom attribute, spell it as lowercase `fetchpriority` instead. If you accidentally passed it from a parent component, remove it from the DOM element.
+    at img
+    at div
+    at section
+    at div
+    at main
+    at div
+    at BuyerStoreLayout (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/shared/layout/BuyerStoreLayout.tsx:38:29)
+    at BuyerHomePage
+    at StoreHomeRoute (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/App.tsx:76:61)
+    at RenderedRoute (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:535:7)
+    at Routes (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1269:7)
+    at AuthProvider (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/src/shared/auth/AuthContext.tsx:11:25)
+    at AppRoutes
+    at Router (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/media/ttn/Hoc tap/UET/Năm4/Kì1/SOA/HK1_2627_INT3505E_2_Group9/e-commerce/apps/web/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; seller vào /seller" time="0.271110534">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; admin vào /admin" time="0.43394108">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; đã đăng nhập mà vào /login thì về trang vai trò" time="0.031525693">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; chưa đăng nhập vào /admin: chuyển sang đăng nhập rồi quay lại /admin" time="0.165821008">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="điều hướng theo vai trò sau đăng nhập &gt; tài khoản bị khóa: báo lỗi rõ ràng, ở lại trang đăng nhập" time="0.141997467">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; buyer vào /admin: trang 403, không gọi API quản trị" time="0.008301257">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; seller vào /admin: trang 403" time="0.010973583">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; buyer vào /seller được chuyển sang đăng ký bán hàng" time="0.044779144">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; khách vào /seller được đưa tới đăng nhập" time="0.038709593">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; admin vào /seller nhận trang 403" time="0.007887668">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; admin không được đăng ký bán hàng (403)" time="0.005587032">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="phân quyền route &gt; menu người bán đánh dấu đúng trang hiện tại và có thể đăng xuất" time="0.150836928">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="quản trị người dùng &gt; khóa người dùng rồi cập nhật dòng; không tự khóa chính mình" time="0.305478715">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="quản trị người dùng &gt; cấp quyền admin; người bán không có nút đổi vai trò" time="0.2964895">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="quản trị người dùng &gt; lọc và tải thêm theo cursor" time="0.553892948">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="quản trị người dùng &gt; hiện lỗi khi API từ chối" time="0.302187138">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="đổi mật khẩu &gt; kiểm tra form trước khi gọi API" time="0.221426483">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="đổi mật khẩu &gt; đổi thành công và báo các thiết bị khác bị đăng xuất" time="0.208345035">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="đổi mật khẩu &gt; hiện lỗi ngay tại ô mật khẩu hiện tại khi sai" time="0.196479703">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/roles.test.tsx" name="người mua lưu họ tên và cập nhật cả hai thẻ hồ sơ" time="0.12737947">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/schemas.test.ts" timestamp="2026-11-29T09:26:01.597Z" hostname="ubuntu" tests="16" failures="0" errors="0" skipped="0" time="0.025219977">
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; chấp nhận dữ liệu hợp lệ và chuẩn hóa email" time="0.008460889">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;password&quot;:&quot;short1&quot;,&quot;confirm&quot;:&quot;short1&quot;}" time="0.003021226">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;password&quot;:&quot;chiCoChuCai&quot;,&quot;confirm&quot;:&quot;chiCoChuCai&quot;}" time="0.001079684">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;password&quot;:&quot;12345678&quot;,&quot;confirm&quot;:&quot;12345678&quot;}" time="0.000578836">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;confirm&quot;:&quot;Khac12345&quot;}" time="0.000785619">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;email&quot;:&quot;khong-phai-email&quot;}" time="0.000806127">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối {&quot;full_name&quot;:&quot;   &quot;}" time="0.000538469">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="registerSchema &gt; từ chối mật khẩu quá 72 byte" time="0.000566804">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="loginSchema &gt; yêu cầu email và mật khẩu" time="0.001429579">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="describeError &gt; map 422 sang lỗi theo field" time="0.001628248">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="describeError &gt; map 409 sang lỗi ở ô email" time="0.000462066">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="describeError &gt; báo số phút khi bị khóa (429)" time="0.000307317">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="safeRedirect &gt; /orders -&gt; /orders" time="0.000430087">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="safeRedirect &gt; //evil.com -&gt; /account" time="0.000567666">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="safeRedirect &gt; https://evil.com -&gt; /account" time="0.000444354">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/schemas.test.ts" name="safeRedirect &gt; undefined -&gt; /account" time="0.000191713">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/session.test.tsx" timestamp="2026-11-29T09:26:01.603Z" hostname="ubuntu" tests="6" failures="0" errors="0" skipped="0" time="0.950603371">
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="api client: access token hết hạn &gt; tự refresh một lần rồi gọi lại yêu cầu ban đầu" time="0.014263298">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="api client: access token hết hạn &gt; refresh thất bại thì báo hết phiên và không gọi lại vô hạn" time="0.006528974">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="Trang tài khoản &gt; hiển thị phương thức đăng nhập và hủy liên kết Google" time="0.442832666">
+            <system-err>
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="Trang tài khoản &gt; không cho hủy liên kết khi Google là cách đăng nhập duy nhất" time="0.076967382">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="Trang tài khoản &gt; hiện lỗi từ máy chủ khi hủy liên kết thất bại" time="0.166870746">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/session.test.tsx" name="Trang tài khoản &gt; phiên hết hạn giữa chừng thì về trang đăng nhập kèm thông báo" time="0.236846864">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/auth/__tests__/social.test.tsx" timestamp="2026-11-29T09:26:01.606Z" hostname="ubuntu" tests="4" failures="0" errors="0" skipped="0" time="0.28313649">
+        <testcase classname="src/shared/auth/__tests__/social.test.tsx" name="SocialSignIn: hai nút Google và Facebook đồng bộ &gt; chế độ signin: nút Facebook đặt tên đúng ngữ cảnh" time="0.229219613">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/social.test.tsx" name="SocialSignIn: hai nút Google và Facebook đồng bộ &gt; chế độ signup: nút Facebook đặt tên đúng ngữ cảnh" time="0.023318023">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/social.test.tsx" name="SocialSignIn: hai nút Google và Facebook đồng bộ &gt; hai nút (kể cả khi chưa cấu hình) cùng cao, cùng bo tròn và cùng kiểu chữ" time="0.012992948">
+        </testcase>
+        <testcase classname="src/shared/auth/__tests__/social.test.tsx" name="SocialSignIn: hai nút Google và Facebook đồng bộ &gt; trang đăng nhập luôn hiện cả hai nút nhưng không cho bấm khi chưa cấu hình" time="0.014173433">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/analytics/__tests__/tracker.test.ts" timestamp="2026-11-29T09:26:01.608Z" hostname="ubuntu" tests="3" failures="0" errors="0" skipped="0" time="0.031609148">
+        <testcase classname="src/shared/analytics/__tests__/tracker.test.ts" name="gom sự kiện theo lô, gửi kèm X-Session-Id cố định và keepalive" time="0.02139392">
+        </testcase>
+        <testcase classname="src/shared/analytics/__tests__/tracker.test.ts" name="gửi ngay khi đủ 20 sự kiện và gắn token nếu đã đăng nhập" time="0.003554843">
+        </testcase>
+        <testcase classname="src/shared/analytics/__tests__/tracker.test.ts" name="lỗi mạng khi gửi sự kiện không làm hỏng trang" time="0.004651756">
+        </testcase>
+    </testsuite>
+</testsuites>

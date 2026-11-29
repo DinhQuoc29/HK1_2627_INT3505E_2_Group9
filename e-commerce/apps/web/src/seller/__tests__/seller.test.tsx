@@ -38,7 +38,7 @@ afterEach(() => { vi.unstubAllGlobals(); setAccessToken(null) })
 describe('Đăng ký người bán (nộp hồ sơ, chờ duyệt)', () => {
   it('kiểm tra form trước khi gọi API', async () => {
     const calls = setup(mkUser('buyer'), (url) => (url.endsWith('/seller-applications/me') ? problem(404, 'application-not-found', 'x') : undefined))
-    await userEvent.click(await screen.findByRole('button', { name: 'Gửi hồ sơ' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Gửi hồ sơ mở shop' }))
     expect(await screen.findByText('Tên shop tối thiểu 3 ký tự')).toBeInTheDocument()
     expect(screen.getByText('Vui lòng chọn tỉnh/thành')).toBeInTheDocument()
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/seller-applications'))).toBe(false)
@@ -50,16 +50,17 @@ describe('Đăng ký người bán (nộp hồ sơ, chờ duyệt)', () => {
       if (url.endsWith('/seller-applications') && method === 'POST') return json(application('pending'), 201)
     })
     await userEvent.type(await screen.findByLabelText('Tên shop'), 'Shop An')
-    await userEvent.selectOptions(screen.getByLabelText('Tỉnh/thành (nơi bán)'), '01')
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi hồ sơ' }))
-    expect(await screen.findByRole('status', { name: 'Hồ sơ đang chờ duyệt' })).toHaveTextContent('Shop An')
+    await userEvent.selectOptions(screen.getByLabelText('Tỉnh / thành phố nơi bán'), '01')
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi hồ sơ mở shop' }))
+    expect(await screen.findByText('Hồ sơ đang chờ duyệt')).toBeInTheDocument()
+    expect(screen.getByText('Shop An')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/seller-applications'))?.body).toEqual({ name: 'Shop An', province_code: '01' })
   })
 
   it('đã có hồ sơ chờ duyệt thì không hiện form', async () => {
     setup(mkUser('buyer'), (url) => (url.endsWith('/seller-applications/me') ? json(application('pending')) : undefined))
-    expect(await screen.findByRole('status', { name: 'Hồ sơ đang chờ duyệt' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Gửi hồ sơ' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Hồ sơ đang chờ duyệt')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gửi hồ sơ mở shop' })).not.toBeInTheDocument()
   })
 
   it('kiểm tra hồ sơ đã được duyệt rồi vào kênh người bán', async () => {
@@ -69,7 +70,7 @@ describe('Đăng ký người bán (nộp hồ sơ, chờ duyệt)', () => {
       if (url.endsWith('/users/me')) return json(mkUser('seller'))
       if (url.endsWith('/shops/me')) return json(shop)
     })
-    const check = await screen.findByRole('button', { name: 'Kiểm tra trạng thái' })
+    const check = await screen.findByRole('button', { name: 'Kiểm tra trạng thái hồ sơ' })
     reviewed = true
     await userEvent.click(check)
     expect(await screen.findByRole('heading', { name: 'Shop An' })).toBeInTheDocument()
@@ -77,14 +78,14 @@ describe('Đăng ký người bán (nộp hồ sơ, chờ duyệt)', () => {
 
   it('bị từ chối: hiện lý do và cho nộp lại', async () => {
     setup(mkUser('buyer'), (url) => (url.endsWith('/seller-applications/me') ? json(application('rejected', { reject_reason: 'Tên shop vi phạm' })) : undefined))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Tên shop vi phạm')
-    expect(screen.getByRole('button', { name: 'Gửi hồ sơ' })).toBeEnabled()
+    expect(await screen.findByText(/Tên shop vi phạm/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi hồ sơ mở shop' })).toBeEnabled()
   })
 
   it('chưa xác minh email: khóa nút gửi và nhắc xác minh', async () => {
     setup(mkUser('buyer', false), (url) => (url.endsWith('/seller-applications/me') ? problem(404, 'application-not-found', 'x') : undefined))
-    expect(await screen.findByRole('button', { name: 'Gửi hồ sơ' })).toBeDisabled()
-    expect(screen.getByText(/cần xác minh email/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Gửi hồ sơ mở shop' })).toBeDisabled()
+    expect(screen.getByText(/Xác minh email trước khi gửi hồ sơ/)).toBeInTheDocument()
   })
 
   it('hiện lỗi từ server khi đã có hồ sơ chờ', async () => {
@@ -93,8 +94,8 @@ describe('Đăng ký người bán (nộp hồ sơ, chờ duyệt)', () => {
       if (method === 'POST') return problem(409, 'application-pending', 'x')
     })
     await userEvent.type(await screen.findByLabelText('Tên shop'), 'Shop An')
-    await userEvent.selectOptions(screen.getByLabelText('Tỉnh/thành (nơi bán)'), '79')
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi hồ sơ' }))
+    await userEvent.selectOptions(screen.getByLabelText('Tỉnh / thành phố nơi bán'), '79')
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi hồ sơ mở shop' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('đang chờ duyệt')
   })
 

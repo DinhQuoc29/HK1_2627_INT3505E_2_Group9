@@ -6,16 +6,19 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from accounts.authentication import CurrentAuth
 from accounts.permissions import require_role
-from catalog import categories, listings, repository, shops, storefront
+from catalog import admin_categories, categories, inventory, listings, repository, shops, storefront
 from catalog.schema import (
+    AdminCategoryOut, CategoryCreateRequest, CategoryUpdateRequest, InventoryOut, InventoryUpdateRequest,
     CatalogCategoryGroup, CatalogProductDetail, CatalogProductPage, CatalogSort, CategorySlug,
     CreateShopRequest, ProductCategoryOut, ProductInput, ProductState, ProductStatusRequest, ProvinceOut, SellerProductOut,
     SellerProductPage, ShopOut,
 )
+from common.versioning import mark_deprecated
 from db import session_scope
 
 router = APIRouter(prefix="/api/v1")
 SellerAuth = Annotated[CurrentAuth, Depends(require_role("seller"))]
+AdminAuth = Annotated[CurrentAuth, Depends(require_role("admin"))]
 
 
 @router.get("/provinces", response_model=list[ProvinceOut])
@@ -44,6 +47,7 @@ def browse_products(
     limit: int = Query(12, ge=1, le=50),
 ):
     response.headers["Cache-Control"] = "no-store"
+    mark_deprecated(response, "/api/v1/products", "/api/v2/products")
     with session_scope() as s:
         return storefront.list_products(
             s, q=q, category=category, min_price=min_price, max_price=max_price,
@@ -54,6 +58,7 @@ def browse_products(
 @router.get("/products/{product_id}", response_model=CatalogProductDetail)
 def get_product(product_id: uuid.UUID, response: Response):
     response.headers["Cache-Control"] = "no-store"
+    mark_deprecated(response, "/api/v1/products/{product_id}", f"/api/v2/products/{product_id}")
     with session_scope() as s:
         return storefront.product_detail(s, product_id)
 
@@ -111,3 +116,48 @@ def change_my_product_status(product_id: uuid.UUID, body: ProductStatusRequest, 
     response.headers["Cache-Control"] = "no-store"
     with session_scope() as s:
         return listings.set_product_status(s, shops.my_shop(s, auth.user.id).id, product_id, body.status)
+
+
+@router.get("/admin/categories", response_model=list[AdminCategoryOut])
+def admin_list_categories(_: AdminAuth):
+    with session_scope() as s:
+        return admin_categories.list_categories(s)
+
+
+@router.post("/admin/categories", response_model=AdminCategoryOut, status_code=201)
+def admin_create_category(body: CategoryCreateRequest, response: Response, auth: AdminAuth):
+    with session_scope() as s:
+        out = admin_categories.create(s, auth.user.id, body)
+    response.headers["Location"] = f"/api/v1/admin/categories/{out.id}"
+    return out
+
+
+@router.patch("/admin/categories/{category_id}", response_model=AdminCategoryOut)
+def admin_update_category(category_id: uuid.UUID, body: CategoryUpdateRequest, auth: AdminAuth):
+    with session_scope() as s:
+        return admin_categories.update(s, auth.user.id, category_id, body)
+
+
+@router.delete("/admin/categories/{category_id}", status_code=204)
+def admin_delete_category(category_id: uuid.UUID, auth: AdminAuth):
+    with session_scope() as s:
+        admin_categories.delete(s, auth.user.id, category_id)
+    return Response(status_code=204)
+
+
+@router.get("/products/{product_id}/inventory", response_model=InventoryOut)
+def get_inventory(product_id: uuid.UUID, auth: SellerAuth):
+    with session_scope() as s:
+        shop = shops.my_shop(s, auth.user.id)
+        return InventoryOut.model_validate(inventory.owned_stock(s, shop.id, product_id))
+
+
+@router.put("/products/{product_id}/inventory", response_model=InventoryOut)
+def put_inventory(product_id: uuid.UUID, body: InventoryUpdateRequest, auth: SellerAuth):
+    with session_scope() as s:
+        shop = shops.my_shop(s, auth.user.id)
+        inventory.owned_stock(s, shop.id, product_id, lock=True)
+        inventory.put_quantity(s, product_id, body.quantity)
+        s.flush()
+        s.expire_all()
+        return InventoryOut.model_validate(inventory.owned_stock(s, shop.id, product_id))

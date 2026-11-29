@@ -1,0 +1,26 @@
+# Lint OpenAPI (B8 — Spectral). Chạy: npx @stoplight/spectral-cli lint apps/backend/openapi.yaml --ruleset .spectral.yaml
+extends: ["spectral:oas"]
+rules:
+  # Mọi operation phải có tóm tắt và tag để Swagger UI nhóm được.
+  operation-summary:
+    description: Operation cần có summary.
+    given: "$.paths[*][get,post,put,patch,delete]"
+    severity: error
+    then: { field: summary, function: truthy }
+  operation-tags: error
+  # Lỗi 4xx/5xx phải dùng problem+json (RFC 9457) — kiểm tra cả trong test_openapi_contract.py.
+  error-responses-problem-json:
+    description: Response lỗi phải là application/problem+json.
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content"
+    severity: error
+    then: { field: application/problem+json, function: truthy }
+  # Path chữ thường, kebab-case.
+  paths-kebab-case:
+    description: Path dùng chữ thường và kebab-case.
+    given: "$.paths[*]~"
+    severity: error
+    then: { function: pattern, functionOptions: { match: "^(/[a-z0-9-]+|/\\{[a-z_]+\\})+$" } }
+  # Đặc tả viết tay chưa đặt operationId cho mọi operation; chỉ cảnh báo.
+  operation-operationId: warn
+  operation-description: off
+  oas3-api-servers: warn
