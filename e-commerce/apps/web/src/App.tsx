@@ -6,10 +6,7 @@ import BuyerHomePage from './buyer/BuyerHomePage'
 import CatalogProductsPage from './buyer/catalog/CatalogProductsPage'
 import BuyerCartPage from './buyer/commerce/BuyerCartPage'
 import BuyerCheckoutPage from './buyer/commerce/BuyerCheckoutPage'
-import BuyerCheckoutResultPage from './buyer/commerce/BuyerCheckoutResultPage'
 import BuyerOrdersPage from './buyer/commerce/BuyerOrdersPage'
-import BuyerOrderDetailPage from './buyer/commerce/BuyerOrderDetailPage'
-import SellerRegisterPage from './seller/SellerRegisterPage'
 import SellerShopPage from './seller/SellerShopPage'
 import SellerProductsPage from './seller/products/SellerProductsPage'
 import SellerOrdersPage from './seller/orders/SellerOrdersPage'
@@ -28,6 +25,9 @@ import RegisterPage from './shared/auth/pages/RegisterPage'
 import { Spinner } from './shared/auth/components/ui'
 
 const CatalogProductDetailPage = lazy(() => import('./buyer/catalog/CatalogProductDetailPage'))
+const BuyerOrderDetailPage = lazy(() => import('./buyer/commerce/BuyerOrderDetailPage'))
+const SellerRegisterPage = lazy(() => import('./seller/SellerRegisterPage'))
+const BuyerCheckoutResultPage = lazy(() => import('./buyer/commerce/BuyerCheckoutResultPage'))
 
 /** Đưa từng vai trò về khu vực phù hợp nếu truy cập trực tiếp trang mua sắm. */
 function HomeRedirect() {
@@ -68,12 +68,24 @@ export function AppRoutes() {
               <Route element={<RoleRoute roles={['buyer']} redirectTo="/account" />}>
                 <Route path="/cart" element={<BuyerCartPage />} />
                 <Route path="/checkout" element={<BuyerCheckoutPage />} />
-                <Route path="/checkout/:checkoutId" element={<BuyerCheckoutResultPage />} />
+                <Route path="/checkout/:checkoutId" element={
+                  <Suspense fallback={<div className="grid min-h-full place-items-center"><Spinner label="Đang tải kết quả mua hàng…" /></div>}>
+                    <BuyerCheckoutResultPage />
+                  </Suspense>
+                } />
                 <Route path="/orders" element={<BuyerOrdersPage />} />
-                <Route path="/orders/:orderId" element={<BuyerOrderDetailPage />} />
+                <Route path="/orders/:orderId" element={
+                  <Suspense fallback={<div className="grid min-h-full place-items-center"><Spinner label="Đang tải chi tiết đơn hàng…" /></div>}>
+                    <BuyerOrderDetailPage />
+                  </Suspense>
+                } />
               </Route>
               <Route element={<RoleRoute roles={['buyer', 'seller']} />}>
-                <Route path="/seller/register" element={<SellerRegisterPage />} />
+                <Route path="/seller/register" element={
+                  <Suspense fallback={<div className="grid min-h-full place-items-center"><Spinner label="Đang tải trang mở shop…" /></div>}>
+                    <SellerRegisterPage />
+                  </Suspense>
+                } />
                 <Route element={<RoleRoute roles={['seller']} redirectTo="/seller/register" />}>
                   <Route path="/seller" element={<SellerShopPage />} />
                   <Route path="/seller/products" element={<SellerProductsPage />} />

@@ -30,8 +30,9 @@ it('opens a product from the public catalog and preserves the filters on return'
   const query = 'q=Book&sort=price-asc'
   const detail: CatalogProductDetail = {
     id: product.id, name: product.name, brand: product.brand, price: product.price,
-    in_stock: true, shop: product.shop, description: 'A test product description', images: [],
+    in_stock: true, available_quantity: 4, shop: product.shop, description: 'A test product description', images: [],
     category: { name: 'Sách', slug: 'sach' }, parent_category: null,
+    reviews: { average: null, count: 0, recent: [] },
   }
   renderCatalog(`/products?${query}`, (url) => {
     if (url === `/api/v1/products?${query}`) return Response.json({ items: [product], has_more: false })
