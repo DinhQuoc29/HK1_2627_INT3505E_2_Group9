@@ -23,6 +23,9 @@ const shapes = {
   star: <path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9L12 3Z" />,
   plus: <path d="M5 12h14m-7-7v14" />,
   minus: <path d="M5 12h14" />,
+  store: <><path d="M3 10h18l-1.4-5H4.4L3 10Z" /><path d="M5 10v10h14V10M9 20v-6h6v6" /><path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0" /></>,
+  wallet: <><rect x="3" y="6" width="18" height="14" rx="2" /><path d="M3 9h18M16 14h2" /><path d="M6 6V4h12v2" /></>,
+  truck: <><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z" /><circle cx="7.5" cy="18" r="1.5" /><circle cx="17.5" cy="18" r="1.5" /></>,
 }
 
 export function StoreIcon({ name, className = 'size-6', filled = false }: { name: keyof typeof shapes; className?: string; filled?: boolean }) {
