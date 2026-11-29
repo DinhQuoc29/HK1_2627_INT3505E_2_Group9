@@ -1,6 +1,7 @@
-import { useCallback, useState, type ComponentProps, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type CatalogProductCard, type CatalogProductPage } from '../shared/api/client'
+import { api, type CatalogProductCard, type FallbackReason, type RecommendationList } from '../shared/api/client'
+import { sessionId, track } from '../shared/analytics/tracker'
 import { BuyerStoreLayout } from '../shared/layout/BuyerStoreLayout'
 import { StoreIcon } from '../shared/layout/StoreIcon'
 import { BuyerEmptyState, BuyerLoading, BuyerRequestError } from './BuyerFeedback'
@@ -18,15 +19,15 @@ const categoryIcons = new Map<string, ComponentProps<typeof StoreIcon>['name']>(
   ['nha-cua-va-doi-song', 'chair'],
 ])
 
-const budgetRanges = [
-  { label: 'Tất cả' },
-  { label: 'Dưới 200.000 ₫', max: '199999' },
-  { label: '200.000 ₫ – 500.000 ₫', min: '200000', max: '500000' },
-  { label: 'Trên 500.000 ₫', min: '500001' },
+// Ngân sách = giá tối đa cho mỗi sản phẩm (REQ-09); mọi gợi ý đều không vượt mức này.
+const budgetOptions: { label: string; max?: number }[] = [
+  { label: 'Mọi mức giá' },
+  { label: 'Tới 200.000 ₫', max: 200_000 },
+  { label: 'Tới 500.000 ₫', max: 500_000 },
+  { label: 'Tới 1.000.000 ₫', max: 1_000_000 },
 ]
 
 const cardsPerSection = 4
-const loadHomeProducts = () => api.catalogProducts(new URLSearchParams({ limit: String(cardsPerSection * 2) }))
 const sectionLinkClass = 'inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-sm font-semibold text-(--store-primary) hover:text-(--store-primary-hover)'
 const productGridClass = 'grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4'
 
@@ -123,37 +124,38 @@ function HomeCategories() {
   )
 }
 
+const fallbackNotes: Partial<Record<FallbackReason, string>> = {
+  guest: 'Đang hiện sản phẩm được mua nhiều. Đăng nhập để nhận gợi ý theo sở thích.',
+  cold_start: 'Xem thêm vài sản phẩm để chúng tôi hiểu sở thích của bạn.',
+  personalization_off: 'Bạn đã tắt cá nhân hóa nên đây là sản phẩm phổ biến.',
+  timeout: 'Gợi ý riêng đang bận, tạm hiện sản phẩm phổ biến.',
+  model_error: 'Gợi ý riêng tạm thời gián đoạn, tạm hiện sản phẩm phổ biến.',
+}
+
 function HomeProducts() {
-  const request = useBuyerRequest(loadHomeProducts)
-  const [range, setRange] = useState(budgetRanges[0])
+  const [budget, setBudget] = useState(budgetOptions[0])
   const { favorites, toggleFavorite } = useProductFavorites()
+  const loadHome = useCallback(
+    () => api.homeRecommendations({ limit: cardsPerSection * 2, max_price: budget.max, sessionId: sessionId() }),
+    [budget],
+  )
+  const loadPopular = useCallback(() => api.popularProducts({ limit: cardsPerSection, sessionId: sessionId() }), [])
+  const home = useBuyerRequest(loadHome)
+  const popular = useBuyerRequest(loadPopular)
+  const personal = home.state.status === 'ready' && home.state.data.source === 'model'
+  const note = home.state.status === 'ready' && home.state.data.fallback_reason ? fallbackNotes[home.state.data.fallback_reason] : undefined
 
   return (
     <>
       <section id="san-pham-noi-bat" aria-labelledby="buyer-featured" className="mt-12 scroll-mt-32 md:scroll-mt-24 lg:mt-16">
-        <SectionHeading id="buyer-featured" label="Tuyển chọn" title="Sản phẩm nổi bật">
-          <Link to="/products" className={sectionLinkClass}>Xem tất cả <StoreIcon name="chevron" className="size-[18px]" /></Link>
-        </SectionHeading>
-        <HomeProductResults request={request} emptyTitle="Chưa có sản phẩm nổi bật">
-          {(items) => (
-            <ul className={productGridClass}>
-              {items.slice(0, cardsPerSection).map((product) => (
-                <HomeProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={() => toggleFavorite(product.id)} />
-              ))}
-            </ul>
-          )}
-        </HomeProductResults>
-      </section>
-
-      <section aria-labelledby="buyer-budget" className="mt-12 lg:mt-16">
-        <SectionHeading id="buyer-budget" label="Gợi ý cho bạn" title="Sản phẩm phù hợp ngân sách">
-          <div role="group" aria-label="Khoảng giá" className="flex flex-wrap gap-2">
-            {budgetRanges.map((option) => (
+        <SectionHeading id="buyer-featured" label={personal ? 'Dành riêng cho bạn' : 'Gợi ý cho bạn'} title="Sản phẩm phù hợp ngân sách">
+          <div role="group" aria-label="Ngân sách mỗi sản phẩm" className="flex flex-wrap gap-2">
+            {budgetOptions.map((option) => (
               <button
                 type="button"
                 key={option.label}
-                onClick={() => setRange(option)}
-                aria-pressed={range === option}
+                onClick={() => setBudget(option)}
+                aria-pressed={budget === option}
                 className="min-h-9 cursor-pointer rounded-full bg-(--store-soft) px-4 py-1.5 text-xs font-semibold text-(--store-muted) transition-colors hover:bg-(--store-soft-hover) aria-pressed:bg-(--store-primary) aria-pressed:text-white sm:min-h-7"
               >
                 {option.label}
@@ -161,55 +163,63 @@ function HomeProducts() {
             ))}
           </div>
         </SectionHeading>
+        {note && <p className="-mt-2 mb-4 text-sm text-(--store-muted)">{note}</p>}
+        <RecommendationResults request={home} placement="home" emptyTitle="Chưa có sản phẩm trong ngân sách này">
+          {(list) => (
+            <ul className={productGridClass}>
+              {list.items.map((product, position) => (
+                <HomeProductCard key={product.id} product={product} favorite={favorites.includes(product.id)}
+                  onFavorite={() => toggleFavorite(product.id)}
+                  onOpen={() => track({ event_type: 'click', product_id: product.id, rec_request_id: list.request_id, placement: 'home', position })} />
+              ))}
+            </ul>
+          )}
+        </RecommendationResults>
+      </section>
 
-        {range === budgetRanges[0] ? (
-          <HomeProductResults request={request} emptyTitle="Chưa có sản phẩm để gợi ý">
-            {(items) => {
-              const suggestions = items.slice(cardsPerSection)
-              const remaining = cardsPerSection - suggestions.length
-              return <BudgetProductGrid items={[...suggestions, ...items.slice(0, remaining)]} />
-            }}
-          </HomeProductResults>
-        ) : <FilteredBudgetProducts key={range.label} range={range} />}
+      <section aria-labelledby="buyer-popular" className="mt-12 lg:mt-16">
+        <SectionHeading id="buyer-popular" label="Được mua nhiều" title="Đang thịnh hành">
+          <Link to="/products" className={sectionLinkClass}>Xem tất cả <StoreIcon name="chevron" className="size-[18px]" /></Link>
+        </SectionHeading>
+        <RecommendationResults request={popular} placement="popular" emptyTitle="Chưa có sản phẩm phổ biến">
+          {(list) => (
+            <ul className={productGridClass}>
+              {list.items.map((product, position) => (
+                <HomeProductCard key={product.id} product={product}
+                  onOpen={() => track({ event_type: 'click', product_id: product.id, rec_request_id: list.request_id, placement: 'popular', position })} />
+              ))}
+            </ul>
+          )}
+        </RecommendationResults>
       </section>
     </>
   )
 }
 
-function FilteredBudgetProducts({ range }: { range: (typeof budgetRanges)[number] }) {
-  const load = useCallback(() => {
-    const params = new URLSearchParams({ limit: String(cardsPerSection) })
-    if (range.min) params.set('min_price', range.min)
-    if (range.max) params.set('max_price', range.max)
-    return api.catalogProducts(params)
-  }, [range])
-  const request = useBuyerRequest(load)
-  return (
-    <HomeProductResults request={request} emptyTitle="Chưa có sản phẩm trong khoảng giá này">
-      {(items) => <BudgetProductGrid items={items} />}
-    </HomeProductResults>
-  )
-}
-
-function HomeProductResults({ request, emptyTitle, children }: {
-  request: ReturnType<typeof useBuyerRequest<CatalogProductPage>>
+function RecommendationResults({ request, placement, emptyTitle, children }: {
+  request: ReturnType<typeof useBuyerRequest<RecommendationList>>
+  placement: 'home' | 'popular'
   emptyTitle: string
-  children: (items: CatalogProductCard[]) => ReactNode
+  children: (list: RecommendationList) => ReactNode
 }) {
   const { state, retry } = request
+  const list = state.status === 'ready' ? state.data : undefined
+  useEffect(() => {
+    // Ghi lượt hiển thị một lần cho mỗi danh sách trả về (đo tỷ lệ click của gợi ý).
+    list?.items.forEach((item, position) =>
+      track({ event_type: 'impression', product_id: item.id, rec_request_id: list.request_id, placement, position }))
+  }, [list, placement])
   if (state.status === 'loading') return <BuyerLoading label="Đang tải sản phẩm…" />
   if (state.status === 'error') return <BuyerRequestError message="Không tải được sản phẩm." retry={retry} />
-  return state.data.items.length ? children(state.data.items) : <BuyerEmptyState title={emptyTitle} />
+  return state.data.items.length ? children(state.data) : <BuyerEmptyState title={emptyTitle} />
 }
 
-function BudgetProductGrid({ items }: { items: CatalogProductCard[] }) {
-  return <ul className={productGridClass}>{items.map((product) => <HomeProductCard key={product.id} product={product} />)}</ul>
-}
-
-function HomeProductCard({ product, favorite, onFavorite }: { product: CatalogProductCard; favorite?: boolean; onFavorite?: () => void }) {
+function HomeProductCard({ product, favorite, onFavorite, onOpen }: {
+  product: CatalogProductCard; favorite?: boolean; onFavorite?: () => void; onOpen?: () => void
+}) {
   return (
     <li className="group relative min-w-0 rounded-xl bg-white p-3 shadow-xs transition-shadow hover:shadow-md sm:p-4">
-      <Link to={`/products/${product.id}`} className="flex h-full min-w-0 flex-col rounded-lg">
+      <Link to={`/products/${product.id}`} onClick={onOpen} className="flex h-full min-w-0 flex-col rounded-lg">
         <div className="mb-3 aspect-square overflow-hidden rounded-lg bg-(--store-soft) sm:mb-4">
           <ProductPhoto url={product.image_url} alt="" lazy cover />
         </div>

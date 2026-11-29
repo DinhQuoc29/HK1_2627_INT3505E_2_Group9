@@ -9,7 +9,7 @@ import { homeFor, roleLabel } from '../auth/roles'
 import { BuyerStoreLayout } from './BuyerStoreLayout'
 import { SellerShell } from './SellerShell'
 
-const adminNav = [{ to: '/admin', label: 'Người dùng' }, { to: '/admin/sellers', label: 'Duyệt người bán' }, { to: '/account', label: 'Tài khoản' }] as const
+const adminNav = [{ to: '/admin', label: 'Người dùng' }, { to: '/admin/sellers', label: 'Duyệt người bán' }, { to: '/admin/categories', label: 'Danh mục' }, { to: '/account', label: 'Tài khoản' }] as const
 
 /** Nhắc xác minh email (cần để đăng ký bán hàng) kèm nút gửi lại. */
 function VerifyEmailBanner() {

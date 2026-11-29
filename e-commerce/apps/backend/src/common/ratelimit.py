@@ -17,10 +17,22 @@ class SlidingWindowLimiter:
         self._hits: dict[str, deque] = defaultdict(deque)
         self._lock = threading.Lock()
 
+    def _purge(self, now: float) -> None:
+        """Bỏ các khóa đã hết hạn để bộ nhớ không tăng mãi theo số IP/người dùng."""
+        if len(self._hits) < 10_000:
+            return
+        for key in [k for k, q in self._hits.items() if not q or now - q[-1] >= self.window]:
+            del self._hits[key]
+
+    def remaining(self, key: str, limit: int) -> int:
+        with self._lock:
+            return max(0, limit - len(self._hits.get(key, ())))
+
     def hit(self, key: str, limit: int) -> int:
         """Ghi một lượt; trả 0 nếu cho phép, ngược lại số giây phải chờ."""
         now = time.monotonic()
         with self._lock:
+            self._purge(now)
             q = self._hits[key]
             while q and now - q[0] >= self.window:
                 q.popleft()
@@ -30,11 +42,14 @@ class SlidingWindowLimiter:
             return 0
 
 
-def rate_limited(scope: str):
-    """Dependency FastAPI: giới hạn `rate_limit_per_minute` request mỗi IP cho mỗi scope (0 = tắt)."""
+def rate_limited(scope: str, setting: str = "rate_limit_per_minute"):
+    """Dependency FastAPI: giới hạn số request mỗi IP mỗi phút cho mỗi scope (0 = tắt).
+
+    `setting` là tên trường trong Settings chứa ngưỡng (mặc định dùng ngưỡng của đăng ký/đăng nhập).
+    """
 
     def dependency(request: Request) -> None:
-        limit = request.app.state.settings.rate_limit_per_minute
+        limit = getattr(request.app.state.settings, setting)
         if limit <= 0:
             return
         ip = request.client.host if request.client else "unknown"

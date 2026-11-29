@@ -97,7 +97,7 @@ describe('phân quyền route', () => {
 
   it('buyer vào /seller được chuyển sang đăng ký bán hàng', async () => {
     const calls = setup({ restore: 'buyer', initial: '/seller', route: (c) => (c.path === '/provinces' ? json([{ code: '01', name: 'Hà Nội' }]) : undefined) })
-    expect(await screen.findByRole('heading', { name: 'Đăng ký bán hàng' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mở shop trên E-Market' })).toBeInTheDocument()
     expect(calls.some((c) => c.path === '/shops/me')).toBe(false)
   })
 

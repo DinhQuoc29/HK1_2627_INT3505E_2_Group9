@@ -130,6 +130,28 @@ hoàn bị loại khỏi doanh thu. Số tiền VND được trả về dưới 
 
 Luồng này xử lý đơn đã có trong database. Hai thao tác xác nhận kiểm tra trạng thái trong cùng giao dịch với cập nhật và trả `409` nếu trạng thái hiện tại không cho phép chuyển.
 
+## Dữ liệu mẫu (sản phẩm thật + hoạt động giả lập)
+```bash
+.venv/bin/python scripts/seed_catalog.py         # ~1.850 sản phẩm Tiki thật, 252 shop (tự tải CSV về seed_data/, không commit)
+.venv/bin/python scripts/simulate_activity.py    # 45 ngày hoạt động: 800 buyer, đơn, đánh giá, event; --reset để sinh lại
+.venv/bin/python scripts/compute_popularity.py   # tính điểm Phổ biến một lần
+```
+Chỉ chạy với DB local. Tài khoản: `seller.tiki1@example.com` / `Seller12345` (shop Tiki Trading), `buyer.sim0001@example.com` / `Buyer12345`.
+`simulate_activity.py` cài sẵn các tình huống để kiểm tra Popular (đang hot, hết hot, bot, đơn bị hủy, hàng ẩn/hết hàng), danh sách ở `seed_data/scenarios.json`.
+
+## Phổ biến và gợi ý người mới (`/api/v1/recommendations`)
+| Method | Path | Mô tả |
+| --- | --- | --- |
+| GET | `/recommendations/popular` | Tab Phổ biến và fallback khi model lỗi. `limit` (≤50), `max_price`, `category` |
+| GET | `/recommendations/new-user` | Người mới: 10 danh mục cấp 2 ngẫu nhiên, lấy luân phiên món phổ biến nhất. `limit`, `max_price` |
+
+- Công khai (khách dùng được); có token thì phải hợp lệ. Header tùy chọn `X-Session-Id`. Mỗi lần gọi ghi `recommendation_requests`, trả `request_id` để FE gửi kèm impression/click.
+- Điểm do job tính sẵn: `scripts/compute_popularity.py --every 15` (để chạy cạnh backend). Job lỗi thì API vẫn đọc bản tính gần nhất; chưa chạy lần nào thì vẫn trả sản phẩm (xếp theo số đánh giá rồi độ mới).
+- Công thức (`src/discovery/popular/scoring.py`): 30 ngày, mỗi ngày `1·người xem + 0.5·người bấm + 3·người thêm giỏ + 10·đơn hợp lệ`, nhân `0.5^(tuổi/7)`, nhân hệ số đánh giá Bayes. Đếm **người khác nhau** mỗi ngày nên bot xem/bấm lặp chỉ tính 1; đơn bị hủy không tính.
+- Lúc đọc (`service.py`): chỉ sản phẩm đang bán, còn hàng, giá ≤ `max_price`; mỗi shop tối đa ceil(limit/5) (ít nhất 2) món ở phần đầu. Không đọc lịch sử người dùng nên người tắt cá nhân hóa vẫn nhận cùng danh sách.
+- Module gợi ý khác dùng làm fallback: `discovery.popular.service.ranked(...)` và `log_request(..., fallback_reason=...)`.
+- Migration `006_popularity_unique_counts.sql` thêm `unique_clickers`, `unique_cart_adders`. DB đang chạy từ trước: `docker exec -i ecommerce-db psql -U ecommerce -d ecommerce < apps/backend/migrations/006_popularity_unique_counts.sql`.
+
 ## Entity
 - `src/accounts/model.py`: User, UserIdentity, AuthSession, PrivacySettings
 - `src/catalog/model.py`: Province, Shop, Category, Product, ProductImage
@@ -137,3 +159,4 @@ Luồng này xử lý đơn đã có trong database. Hai thao tác xác nhận k
 - `src/orders/model.py`: Inventory, Checkout, Order, OrderItem
 - `src/orders/payments/model.py`: Payment, PaymentAllocation
 - `src/reviews/model.py`: Review
+- `src/discovery/popular/`: job tính điểm (`scoring.py`), đọc danh sách (`service.py`), API (`routes.py`); bảng `product_daily_stats`, `product_popularity`, `recommendation_requests/items` dùng SQL trực tiếp

@@ -22,6 +22,16 @@ class Settings:
     facebook_app_secret: str = ""
     # Giới hạn số request ghi (đăng ký, đăng nhập) mỗi IP mỗi phút; 0 = tắt. Bộ nhớ trong tiến trình.
     rate_limit_per_minute: int = 20
+    # Lô sự kiện hành vi (POST /events) mỗi IP mỗi phút; trình duyệt gửi theo lô nên ngưỡng cao hơn.
+    events_rate_limit_per_minute: int = 120
+    # Giới hạn chung cho mọi request /api (mỗi người dùng hoặc IP mỗi phút); 0 = tắt.
+    api_rate_limit_per_minute: int = 600
+    # Gợi ý cá nhân hóa: quá thời gian này thì trả danh sách Phổ biến (fallback_reason = timeout).
+    recommendation_timeout_ms: int = 300
+    # CORS: danh sách origin được gọi API từ trình duyệt, phân tách bằng dấu phẩy (rỗng = chỉ cùng origin).
+    cors_origins: str = ""
+    # /metrics: nếu đặt thì Prometheus phải gửi Authorization: Bearer <token>; rỗng = chỉ mạng nội bộ.
+    metrics_token: str = ""
     # Email: backend = console (ghi log, mặc định cho dev) | smtp | memory (test). Link trong email trỏ về app_base_url.
     app_base_url: str = "http://localhost:5173"
     email_backend: str = "console"
@@ -49,6 +59,11 @@ class Settings:
             facebook_app_id=e("FACEBOOK_APP_ID", ""),
             facebook_app_secret=e("FACEBOOK_APP_SECRET", ""),
             rate_limit_per_minute=int(e("RATE_LIMIT_PER_MINUTE", "20")),
+            events_rate_limit_per_minute=int(e("EVENTS_RATE_LIMIT_PER_MINUTE", "120")),
+            api_rate_limit_per_minute=int(e("API_RATE_LIMIT_PER_MINUTE", "600")),
+            recommendation_timeout_ms=int(e("RECOMMENDATION_TIMEOUT_MS", "300")),
+            cors_origins=e("CORS_ORIGINS", ""),
+            metrics_token=e("METRICS_TOKEN", ""),
             app_base_url=e("APP_BASE_URL", "http://localhost:5173").rstrip("/"),
             email_backend=e("EMAIL_BACKEND", "console").lower(),
             email_from=e("EMAIL_FROM", "E-Market <no-reply@e-market.local>"),

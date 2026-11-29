@@ -9,7 +9,7 @@ import { buyerErrorMessage } from '../useBuyerRequest'
 const quantityButton = 'grid size-9 shrink-0 cursor-pointer place-items-center rounded-md transition-colors hover:bg-(--store-soft) disabled:cursor-default disabled:opacity-40'
 const purchaseButton = 'flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-60'
 
-export function AddToCart({ productId, limit, onAdded }: { productId: string; limit: number; onAdded: (cart: Cart) => void }) {
+export function AddToCart({ productId, limit, onAdded }: { productId: string; limit: number; onAdded: (cart: Cart, quantity: number) => void }) {
   const { status, user } = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
@@ -37,7 +37,7 @@ export function AddToCart({ productId, limit, onAdded }: { productId: string; li
     setAction(nextAction)
     setMessage(undefined)
     try {
-      onAdded(await api.addCartItem(productId, Number(quantity)))
+      onAdded(await api.addCartItem(productId, Number(quantity)), Number(quantity))
       if (nextAction === 'checkout') navigate('/checkout')
       else setMessage({ tone: 'success', text: 'Đã thêm sản phẩm vào giỏ hàng.' })
     } catch (error) {

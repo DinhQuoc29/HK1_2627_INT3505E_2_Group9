@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { flush, sessionId, track } from '../../shared/analytics/tracker'
+import { useAuth } from '../../shared/auth/AuthContext'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ApiError, api, type Cart, type CatalogProductDetail, type ProductReviewSummary } from '../../shared/api/client'
+import { ApiError, api, type Cart, type CatalogProductDetail, type ProductReviewSummary, type Review } from '../../shared/api/client'
 import { BuyerStoreLayout } from '../../shared/layout/BuyerStoreLayout'
 import { StoreIcon } from '../../shared/layout/StoreIcon'
 import { AddToCart } from '../commerce/AddToCart'
@@ -87,6 +89,22 @@ function ProductBreadcrumbs({ back, product }: { back: string; product?: Catalog
 function ProductContent({ product, onAdded }: { product: CatalogProductDetail; onAdded: (cart: Cart) => void }) {
   const { shop, reviews, available_quantity: stock } = product
 
+  useEffect(() => {
+    // Lượt xem + thời gian ở lại trang: tín hiệu chính của gợi ý cá nhân hóa. Ghi khi rời trang (điều hướng trong
+    // app hoặc đóng/tải lại tab). Bỏ qua lượt < 300 ms (lướt qua, hoặc StrictMode chạy cleanup ngay khi dev).
+    const started = Date.now()
+    let sent = false
+    const send = () => {
+      const dwell = Date.now() - started
+      if (sent || dwell < 300) return
+      sent = true
+      track({ event_type: 'product_view', product_id: product.id, placement: 'product_detail', dwell_ms: dwell })
+      flush()
+    }
+    window.addEventListener('pagehide', send)
+    return () => { window.removeEventListener('pagehide', send); send() }
+  }, [product.id])
+
   return (
     <article>
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-10">
@@ -132,7 +150,10 @@ function ProductContent({ product, onAdded }: { product: CatalogProductDetail; o
             <StoreIcon name="chevron" className="size-5 text-(--store-muted)" />
           </a>
 
-          <AddToCart productId={product.id} limit={stock} onAdded={onAdded} />
+          <AddToCart productId={product.id} limit={stock} onAdded={(cart, quantity) => {
+            track({ event_type: 'add_to_cart', product_id: product.id, quantity, placement: 'product_detail' })
+            onAdded(cart)
+          }} />
         </div>
       </div>
 
@@ -156,8 +177,8 @@ function ProductContent({ product, onAdded }: { product: CatalogProductDetail; o
         </div>
       </DetailSection>
 
-      <ProductReviews reviews={reviews} />
-      <RelatedProducts id={product.id} category={product.parent_category ?? product.category} />
+      <ProductReviews productId={product.id} reviews={reviews} />
+      <SimilarProducts id={product.id} category={product.parent_category ?? product.category} />
     </article>
   )
 }
@@ -223,8 +244,44 @@ function Stars({ rating }: { rating: number }) {
   )
 }
 
-function ProductReviews({ reviews }: { reviews: ProductReviewSummary }) {
+function ProductReviews({ productId, reviews }: { productId: string; reviews: ProductReviewSummary }) {
   const average = reviews.average
+  const { user } = useAuth()
+  const [items, setItems] = useState<Review[]>()
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string>()
+
+  const loadMore = useCallback(async (after?: string | null) => {
+    setLoading(true)
+    setError(undefined)
+    try {
+      const page = await api.productReviews(productId, after ?? undefined)
+      setItems((current) => (after ? [...(current ?? []), ...page.items] : page.items))
+      setCursor(page.next_cursor)
+    } catch (e) {
+      setError(buyerErrorMessage(e, 'Không tải được đánh giá.'))
+    } finally {
+      setLoading(false)
+    }
+  }, [productId])
+
+  useEffect(() => { if (reviews.count > 0) void loadMore(null) }, [loadMore, reviews.count])
+
+  async function hide(review: Review) {
+    try {
+      await api.setReviewVisibility(review.id, 'hidden')
+      setItems((current) => current?.filter((item) => item.id !== review.id))
+    } catch (e) {
+      setError(buyerErrorMessage(e, 'Không ẩn được đánh giá.'))
+    }
+  }
+
+  const shown = items ?? reviews.recent.map((r) => ({
+    id: r.id, product_id: productId, order_item_id: '', author: { full_name: r.author_name }, rating: r.rating,
+    content: r.content, status: 'visible' as const, created_at: r.created_at, updated_at: r.created_at,
+  }))
+
   return (
     <DetailSection
       id="danh-gia"
@@ -240,49 +297,71 @@ function ProductReviews({ reviews }: { reviews: ProductReviewSummary }) {
         </div>
       )}
     >
-      {reviews.recent.length ? (
-        <ul className="space-y-4">
-          {reviews.recent.map((review) => (
-            <li key={review.id} className="space-y-2 rounded-xl bg-white p-4 shadow-xs sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <p className="font-semibold wrap-anywhere">{review.author_name} <span className="text-xs font-normal text-[#006947]">· Đã mua hàng</span></p>
-                <time dateTime={review.created_at} className="text-xs text-(--store-muted)">{reviewDate.format(new Date(review.created_at))}</time>
-              </div>
-              <div className="flex items-center">
-                <span className="sr-only">{review.rating} trên 5 sao</span>
-                <Stars rating={review.rating} />
-              </div>
-              {review.content?.trim() && <p className="text-sm leading-5 wrap-anywhere whitespace-pre-wrap text-(--store-muted)">{review.content}</p>}
-            </li>
-          ))}
-        </ul>
+      {shown.length ? (
+        <>
+          <ul className="space-y-4">
+            {shown.map((review) => (
+              <li key={review.id} className="space-y-2 rounded-xl bg-white p-4 shadow-xs sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <p className="font-semibold wrap-anywhere">{review.author.full_name} <span className="text-xs font-normal text-[#006947]">· Đã mua hàng</span></p>
+                  <time dateTime={review.created_at} className="text-xs text-(--store-muted)">{reviewDate.format(new Date(review.created_at))}</time>
+                </div>
+                <div className="flex items-center">
+                  <span className="sr-only">{review.rating} trên 5 sao</span>
+                  <Stars rating={review.rating} />
+                </div>
+                {review.content?.trim() && <p className="text-sm leading-5 wrap-anywhere whitespace-pre-wrap text-(--store-muted)">{review.content}</p>}
+                {user?.role === 'admin' && (
+                  <button type="button" onClick={() => void hide(review)} className="text-xs font-semibold text-(--store-primary) hover:underline">
+                    Ẩn đánh giá này
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {error && <p role="alert" className="mt-3 text-sm text-[#ba1a1a]">{error}</p>}
+          {cursor && (
+            <button type="button" disabled={loading} onClick={() => void loadMore(cursor)}
+              className="mt-4 min-h-10 rounded-lg bg-white px-4 text-sm font-semibold shadow-xs hover:bg-(--store-soft) disabled:opacity-60">
+              {loading ? 'Đang tải…' : 'Xem thêm đánh giá'}
+            </button>
+          )}
+        </>
       ) : <p className="rounded-xl bg-white p-4 text-sm text-(--store-muted) shadow-xs sm:p-6">Sản phẩm này chưa có đánh giá.</p>}
     </DetailSection>
   )
 }
 
-function RelatedProducts({ id, category }: { id: string; category: CatalogProductDetail['category'] }) {
+/** Sản phẩm tương tự (GET /products/{id}/similar): cùng danh mục, thương hiệu, tên và tầm giá. */
+function SimilarProducts({ id, category }: { id: string; category: CatalogProductDetail['category'] }) {
   const slug = category.slug
-  const load = useCallback(() => api.catalogProducts(new URLSearchParams({ category: slug, limit: '5' })), [slug])
+  const load = useCallback(() => api.similarProducts(id, { limit: 4, sessionId: sessionId() }), [id])
   const { state, retry } = useBuyerRequest(load)
-  const products = state.status === 'ready' ? state.data.items.filter((item) => item.id !== id).slice(0, 4) : []
+  const list = state.status === 'ready' ? state.data : undefined
+
+  useEffect(() => {
+    list?.items.forEach((item, position) =>
+      track({ event_type: 'impression', product_id: item.id, rec_request_id: list.request_id, placement: 'similar', position }))
+  }, [list])
 
   return (
     <section aria-labelledby="related-products-title" className={sectionBorder}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
         <div>
           <p className={eyebrow}>Gợi ý</p>
-          <h2 id="related-products-title" className={`mt-1 ${sectionHeading}`}>Sản phẩm liên quan</h2>
+          <h2 id="related-products-title" className={`mt-1 ${sectionHeading}`}>Sản phẩm tương tự</h2>
         </div>
         <Link to={categoryHref(slug)} className={sectionLink}>Xem tất cả <StoreIcon name="arrow" className="size-[18px]" /></Link>
       </div>
-      {state.status === 'loading' && <BuyerLoading label="Đang tải sản phẩm liên quan…" />}
-      {state.status === 'error' && <BuyerRequestError message="Không tải được sản phẩm liên quan." retry={retry} />}
-      {state.status === 'ready' && (products.length ? (
+      {state.status === 'loading' && <BuyerLoading label="Đang tải sản phẩm tương tự…" />}
+      {state.status === 'error' && <BuyerRequestError message="Không tải được sản phẩm tương tự." retry={retry} />}
+      {list && (list.items.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-          {products.map((item) => (
+          {list.items.map((item, position) => (
             <li key={item.id} className="min-w-0">
-              <Link to={`/products/${item.id}`} className="group flex h-full flex-col gap-2 rounded-xl bg-white p-3 shadow-xs transition hover:shadow-md sm:p-4">
+              <Link to={`/products/${item.id}`}
+                onClick={() => track({ event_type: 'click', product_id: item.id, rec_request_id: list.request_id, placement: 'similar', position })}
+                className="group flex h-full flex-col gap-2 rounded-xl bg-white p-3 shadow-xs transition hover:shadow-md sm:p-4">
                 <div className="aspect-square overflow-hidden rounded-lg bg-(--store-soft)"><ProductPhoto url={item.image_url} alt="" lazy cover /></div>
                 <h3 className="line-clamp-2 text-sm font-semibold wrap-anywhere transition-colors group-hover:text-(--store-primary) sm:text-base">{item.name}</h3>
                 <p className="mt-auto font-semibold wrap-anywhere text-(--store-primary) tabular-nums sm:text-xl">{productPrice.format(item.price)}</p>
@@ -290,7 +369,7 @@ function RelatedProducts({ id, category }: { id: string; category: CatalogProduc
             </li>
           ))}
         </ul>
-      ) : <p className="rounded-xl bg-white p-4 text-sm text-(--store-muted) shadow-xs sm:p-6">Chưa có sản phẩm khác trong danh mục này.</p>)}
+      ) : <p className="rounded-xl bg-white p-4 text-sm text-(--store-muted) shadow-xs sm:p-6">Chưa có sản phẩm tương tự còn hàng.</p>)}
     </section>
   )
 }

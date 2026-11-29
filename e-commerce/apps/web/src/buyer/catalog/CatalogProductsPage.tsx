@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
+import { track } from '../../shared/analytics/tracker'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, type CatalogProductCard } from '../../shared/api/client'
 import { BuyerStoreLayout } from '../../shared/layout/BuyerStoreLayout'
@@ -23,6 +24,22 @@ export default function CatalogProductsPage() {
   const load = useCallback(() => api.catalogProducts(new URLSearchParams(search)), [search])
   const { state, retry } = useBuyerRequest(load)
   const { favorites, toggleFavorite } = useProductFavorites()
+  const categories = params.getAll('category').join(',')
+  const priceFilter = [params.get('min_price'), params.get('max_price'), params.get('brand'), params.get('province_code')].join('|')
+
+  // Tìm kiếm và lọc là tín hiệu sở thích cho gợi ý (server bỏ qua nếu người dùng tắt cá nhân hóa).
+  useEffect(() => { if (query) track({ event_type: 'search', search_query: query.slice(0, 200), placement: 'search' }) }, [query])
+  useEffect(() => {
+    const [category] = categories ? categories.split(',') : []
+    const filters = Object.fromEntries(['min_price', 'max_price', 'brand', 'province_code'].flatMap((key) => {
+      const value = new URLSearchParams(search).get(key)
+      return value ? [[key, value]] : []
+    }))
+    if (category || Object.keys(filters).length) {
+      track({ event_type: 'filter', category, filters: Object.keys(filters).length ? filters : undefined, placement: 'category' })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories, priceFilter])
 
   const filtered = catalogFilterKeys.some((key) => params.has(key))
   const cleared = new URLSearchParams(params)

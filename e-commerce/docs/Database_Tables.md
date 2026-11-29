@@ -339,13 +339,16 @@ Số liệu theo ngày (UTC) cho từng sản phẩm; job upsert. **Mức:** P1.
 | view\_count | INTEGER | không | 0 |   | Số product\_view | POP-1 (view) |
 | unique\_viewers | INTEGER | không | 0 |   | Số người xem khác nhau trong ngày (user\_id, hoặc session\_id nếu là khách) | POP-1 (giảm tương tác lặp) |
 | click\_count | INTEGER | không | 0 |   | Số click | POP-1 (click) |
+| unique\_clickers | INTEGER | không | 0 |   | Số người bấm khác nhau trong ngày (user\_id, hoặc session\_id nếu là khách); dùng cho điểm thay cho click\_count (migration 006) | POP-1 (giảm tương tác lặp) |
 | add\_to\_cart\_count | INTEGER | không | 0 |   | Số add\_to\_cart | POP-1 (add-to-cart) |
+| unique\_cart\_adders | INTEGER | không | 0 |   | Số người thêm giỏ khác nhau trong ngày; dùng cho điểm thay cho add\_to\_cart\_count (migration 006) | POP-1 (giảm tương tác lặp) |
 | order\_count | INTEGER | không | 0 |   | Số đơn hợp lệ (paid/shipping/completed) chứa sản phẩm, theo ngày paid\_at | POP-1 (chỉ tính giao dịch hợp lệ) |
 | units\_sold | INTEGER | không | 0 |   | Số lượng bán trong các đơn đó | POP-1 (số lượng bán) |
 | updated\_at | TIMESTAMPTZ | không | now() |   | Thời điểm sửa gần nhất (ORM onupdate) |   |
 
 > * pk\_product\_daily\_stats PRIMARY KEY (product\_id, stat\_date)  
 > * ck\_product\_daily\_stats\_nonneg CHECK (view\_count \>= 0 AND unique\_viewers \>= 0 AND click\_count \>= 0 AND add\_to\_cart\_count \>= 0 AND order\_count \>= 0 AND units\_sold \>= 0)  
+> * ck\_product\_daily\_stats\_unique\_nonneg CHECK (unique\_clickers \>= 0 AND unique\_cart\_adders \>= 0)  
 
 #### **product_popularity**
 
@@ -364,7 +367,7 @@ Chỉ số phổ biến 30 ngày và điểm có time decay; danh sách tính tr
 | conversion\_rate | DOUBLE PRECISION | không | 0 |   | orders\_30d / max(views\_30d, 1) | POP-1 |
 | rating\_avg | NUMERIC(3,2) | không | 0 |   | Snapshot từ products lúc tính | POP-1 |
 | rating\_count | INTEGER | không | 0 |   | Snapshot từ products lúc tính | POP-1 |
-| score | DOUBLE PRECISION | không |   |   | Điểm phổ biến có time decay (công thức ở thẻ Nghiệp vụ) | POP-1 (time decay) |
+| score | DOUBLE PRECISION | không |   |   | Điểm phổ biến có time decay: Σ30 ngày 0.5^(tuổi/7)·(1·unique\_viewers + 0.5·unique\_clickers + 3·unique\_cart\_adders + 10·order\_count)·(1 + 0.1(R − 3)), R = (5m + Σsao)/(5 + n). Job: `src/discovery/popular/scoring.py` | POP-1 (time decay) |
 | computed\_at | TIMESTAMPTZ | không |   |   | Lần tính gần nhất | POP-2 |
 
 ### **Recommendation & Budget**

@@ -157,3 +157,11 @@ def current_auth(
     if user.status != "active":
         raise ProblemError(403, "account-suspended", "Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ quản trị viên.")
     return CurrentAuth(user=user, session=session)
+
+
+def optional_auth(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    st: Settings = Depends(get_settings),
+) -> CurrentAuth | None:
+    """Cho endpoint công khai: không có token là khách; có token thì phải hợp lệ (401 như các API khác)."""
+    return None if creds is None else current_auth(creds, st)

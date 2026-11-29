@@ -1,26 +1,37 @@
 openapi: 3.0.3
 info:
   title: E-commerce API
-  version: 1.0.0
+  contact: { name: Nhóm 9 — INT3505E 2, url: 'https://github.com/DinhQuoc29/HK1_2627_INT3505E_2_Group9' }
+  version: 1.2.0
   description: |
-    Accounts (đăng ký, đăng nhập, phiên), Checkout và Orders, Payments (giả lập), Inventory và Reviews.
-    Đã có danh sách đơn của shop, chi tiết đơn và cập nhật giao hàng.
-    Đã có xác nhận giỏ hàng và ghi thanh toán mô phỏng trong cùng giao dịch.
-    Buyer xem lịch sử, theo dõi và hủy đơn trước khi bàn giao. Reviews và API Inventory riêng mới có đặc tả.
+    API sàn thương mại điện tử nhiều cửa hàng: tài khoản và phiên, catalog và tìm kiếm, gợi ý sản phẩm (cá nhân hóa,
+    tương tự, phổ biến), giỏ hàng nhiều shop, checkout có Idempotency-Key, thanh toán giả lập, xử lý và hủy đơn,
+    tồn kho, đánh giá sau mua, kênh người bán và quản trị (người dùng, hồ sơ người bán, danh mục, kiểm duyệt đánh giá).
 
-    **Quy ước.** Path chữ thường, kebab-case, danh từ số nhiều; query snake_case. Tiền là số nguyên VND.
-    Danh sách phân trang cursor `?limit=&cursor=` trả `{items, next_cursor}`. Chuyển trạng thái đơn mô hình hóa
-    như tài nguyên con (`/orders/{id}/cancellation`, `/shipment`, `/completion`).
-    Danh sách sản phẩm dùng `?page=&limit=` và trả `{items, has_more}`.
+    **Phiên bản.** Đường dẫn mang phiên bản chính (`/api/v1`, `/api/v2`). Thay đổi bổ sung (thêm endpoint, thêm trường
+    tùy chọn) giữ nguyên `/api/v1` và tăng `info.version` (semver). Thay đổi phá vỡ tương thích ra phiên bản đường dẫn
+    mới; endpoint cũ trả `Deprecation`, `Sunset` và `Link: rel="successor-version"` ít nhất 6 tháng trước khi gỡ.
+    Hiện `GET /api/v1/products` và `GET /api/v1/products/{product_id}` đã deprecated, thay bằng `/api/v2/products`.
+
+    **Quy ước.** Path chữ thường, kebab-case, danh từ số nhiều; query snake_case. Tiền là số nguyên VND (v2: đối tượng
+    `MoneyAmount`). Danh sách phân trang cursor `?limit=&cursor=` trả `{items, next_cursor}`. Chuyển trạng thái đơn mô hình
+    hóa như tài nguyên con (`/orders/{id}/cancellation`, `/shipment`, `/completion`).
 
     **Xác thực.** Access token là JWT (HS256, 15 phút) gửi qua `Authorization: Bearer`. Claim `sid` trỏ tới
     `auth_sessions`; mỗi request được bảo vệ đều kiểm tra phiên còn hiệu lực nên logout có hiệu lực ngay.
     Refresh token là chuỗi ngẫu nhiên (DB chỉ lưu SHA-256), nằm trong cookie `HttpOnly; SameSite=Lax; Path=/api/v1/auth`
-    và được xoay vòng ở mỗi lần làm mới.
+    và được xoay vòng ở mỗi lần làm mới. Phân quyền theo vai trò (`buyer`, `seller`, `admin`) và theo chủ sở hữu tài nguyên.
 
-    **Lỗi.** Mọi lỗi trả `application/problem+json` (RFC 9457).
+    **Lỗi.** Mọi lỗi trả `application/problem+json` (RFC 9457) với `type`, `title`, `status`, `detail`, `instance`.
+
+    **Giới hạn tốc độ.** Mỗi người dùng (hoặc IP nếu chưa đăng nhập) tối đa `API_RATE_LIMIT_PER_MINUTE` (mặc định 600)
+    request/phút; đăng ký/đăng nhập 20/phút/IP. Response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`; vượt ngưỡng
+    trả 429 kèm `Retry-After`. Mọi response có `X-Request-ID` để đối chiếu log.
 servers:
   - url: http://localhost:5000
+    description: Dev (backend chạy trực tiếp)
+  - url: http://localhost:8080
+    description: Docker Compose (nginx phục vụ web + proxy /api)
 tags:
   - name: users
   - name: auth
@@ -34,9 +45,16 @@ tags:
   - name: payments
   - name: inventory
   - name: reviews
+  - name: recommendations
+    description: Gợi ý trang chủ (cá nhân hóa), sản phẩm tương tự, danh sách Phổ biến và gợi ý cho người mới.
+  - name: catalog-v2
+    description: Phiên bản 2 của catalog công khai (Money, availability, next_page). Xem docs/API_Lifecycle.md.
+  - name: events
+    description: Thu thập sự kiện hành vi cho gợi ý; tôn trọng lựa chọn tắt cá nhân hóa.
 paths:
   /api/v1/users:
     post:
+      operationId: postUsers
       tags: [users]
       summary: Đăng ký tài khoản buyer (và mở phiên đăng nhập)
       requestBody:
@@ -69,6 +87,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/users/me:
     get:
+      operationId: getUsersMe
       tags: [users]
       summary: Hồ sơ của người dùng đang đăng nhập
       security: [{ bearerAuth: [] }]
@@ -80,6 +99,7 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     patch:
+      operationId: patchUsersMe
       tags: [users]
       summary: Cập nhật họ tên của người mua đang đăng nhập
       security: [{ bearerAuth: [] }]
@@ -105,6 +125,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/users/me/privacy-settings:
     get:
+      operationId: getUsersMePrivacySettings
       tags: [users]
       summary: Xem tùy chọn cá nhân hóa của người mua
       description: Đọc tùy chọn theo tài khoản hiện tại. Mặc định bật nếu tài khoản cũ chưa có bản ghi.
@@ -114,6 +135,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     put:
+      operationId: putUsersMePrivacySettings
       tags: [users]
       summary: Bật hoặc tắt cá nhân hóa cho tài khoản người mua hiện tại
       security: [{ bearerAuth: [] }]
@@ -130,6 +152,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/users/me/identities:
     post:
+      operationId: postUsersMeIdentities
       tags: [users]
       summary: Liên kết tài khoản Google hoặc Facebook với người dùng đang đăng nhập
       description: |
@@ -168,6 +191,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/users/me/identities/{provider}:
     delete:
+      operationId: deleteUsersMeIdentitiesByProvider
       tags: [users]
       summary: Hủy liên kết một nhà cung cấp đăng nhập
       description: Không cho hủy khi đó là cách đăng nhập duy nhất (không có mật khẩu và không còn nhà cung cấp nào khác) để không bị khóa khỏi tài khoản.
@@ -192,6 +216,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/sessions:
     post:
+      operationId: postAuthSessions
       tags: [auth]
       summary: Đăng nhập bằng email và mật khẩu
       description: Sai 5 lần liên tiếp thì khóa 15 phút (429 + Retry-After). Email sai và mật khẩu sai trả cùng một lỗi.
@@ -223,6 +248,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/sessions/google:
     post:
+      operationId: postAuthSessionsGoogle
       tags: [auth]
       summary: Đăng nhập bằng Google (ID token từ Google Identity Services)
       description: |
@@ -256,6 +282,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/sessions/facebook:
     post:
+      operationId: postAuthSessionsFacebook
       tags: [auth]
       summary: Đăng nhập hoặc đăng ký bằng Facebook (access token từ Facebook Login)
       description: |
@@ -301,6 +328,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/sessions/current:
     delete:
+      operationId: deleteAuthSessionsCurrent
       tags: [auth]
       summary: Đăng xuất (thu hồi phiên hiện tại)
       security: [{ bearerAuth: [] }]
@@ -310,6 +338,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/auth/tokens:
     post:
+      operationId: postAuthTokens
       tags: [auth]
       summary: Đổi refresh token (cookie) lấy access token mới
       description: Refresh token được xoay vòng; token cũ dùng lại sẽ bị từ chối.
@@ -319,6 +348,7 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
   /api/v1/users/me/password:
     put:
+      operationId: putUsersMePassword
       tags: [users]
       summary: Đổi mật khẩu (hoặc đặt mật khẩu lần đầu cho tài khoản chỉ đăng nhập social)
       description: Thành công thì mọi phiên khác của người dùng bị thu hồi; phiên hiện tại giữ nguyên.
@@ -336,6 +366,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/admin/users:
     get:
+      operationId: getAdminUsers
       tags: [admin]
       summary: Danh sách người dùng (admin)
       description: Mới nhất trước, phân trang cursor. **Vai trò:** admin.
@@ -359,6 +390,7 @@ paths:
     parameters:
       - { name: user_id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
+      operationId: getAdminUsersByUserId
       tags: [admin]
       summary: Chi tiết một người dùng (admin)
       security: [{ bearerAuth: [] }]
@@ -376,6 +408,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     patch:
+      operationId: patchAdminUsersByUserId
       tags: [admin]
       summary: Khóa/mở khóa tài khoản hoặc cấp/thu quyền admin
       description: |
@@ -409,6 +442,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/auth/email-verifications:
     post:
+      operationId: postAuthEmailVerifications
       tags: [auth]
       summary: Gửi lại email xác minh (người đang đăng nhập)
       description: Email chứa liên kết có hiệu lực vài giờ. Hai lần gửi cách nhau tối thiểu vài chục giây (429).
@@ -431,6 +465,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/email-verifications/confirmation:
     post:
+      operationId: postAuthEmailVerificationsConfirmation
       tags: [auth]
       summary: Xác minh email bằng token trong liên kết
       requestBody:
@@ -453,6 +488,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/password-resets:
     post:
+      operationId: postAuthPasswordResets
       tags: [auth]
       summary: Yêu cầu đặt lại mật khẩu (gửi email)
       description: Luôn trả 202 dù email có tồn tại hay không, để không lộ danh sách tài khoản.
@@ -471,6 +507,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/auth/password-resets/confirmation:
     post:
+      operationId: postAuthPasswordResetsConfirmation
       tags: [auth]
       summary: Đặt mật khẩu mới bằng token trong email
       description: Token dùng một lần. Thành công thì mọi phiên của người dùng bị thu hồi và email được coi là đã xác minh.
@@ -494,6 +531,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/seller-applications:
     post:
+      operationId: postSellerApplications
       tags: [sellers]
       summary: Nộp hồ sơ đăng ký người bán
       description: |
@@ -526,6 +564,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/seller-applications/me:
     get:
+      operationId: getSellerApplicationsMe
       tags: [sellers]
       summary: Hồ sơ người bán gần nhất của tôi
       security: [{ bearerAuth: [] }]
@@ -543,6 +582,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/admin/seller-applications:
     get:
+      operationId: getAdminSellerApplications
       tags: [sellers]
       summary: Danh sách hồ sơ người bán (admin)
       description: Mới nhất trước, phân trang cursor. **Vai trò:** admin.
@@ -563,6 +603,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/admin/seller-applications/{application_id}/approval:
     post:
+      operationId: postAdminSellerApplicationsByApplicationIdApproval
       tags: [sellers]
       summary: Duyệt hồ sơ (tạo shop và nâng người nộp lên seller)
       description: Gửi email thông báo cho người nộp. **Vai trò:** admin.
@@ -589,6 +630,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/admin/seller-applications/{application_id}/rejection:
     post:
+      operationId: postAdminSellerApplicationsByApplicationIdRejection
       tags: [sellers]
       summary: Từ chối hồ sơ kèm lý do
       description: Gửi email lý do cho người nộp; họ có thể nộp lại. **Vai trò:** admin.
@@ -621,6 +663,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/provinces:
     get:
+      operationId: getProvinces
       tags: [shops]
       summary: Danh sách tỉnh/thành (dùng cho form đăng ký người bán)
       responses:
@@ -633,6 +676,7 @@ paths:
                 items: { $ref: '#/components/schemas/Province' }
   /api/v1/categories:
     get:
+      operationId: getCategories
       tags: [catalog]
       summary: Duyệt cây danh mục sản phẩm
       security: []
@@ -646,7 +690,9 @@ paths:
                 items: { $ref: '#/components/schemas/CatalogCategoryGroup' }
   /api/v1/products:
     get:
+      operationId: getProducts
       tags: [catalog]
+      deprecated: true
       summary: Tìm và lọc sản phẩm đang đăng bán
       description: |
         Áp dụng đồng thời các bộ lọc. Sản phẩm hết hàng vẫn hiển thị.
@@ -673,13 +719,19 @@ paths:
       responses:
         '200':
           description: Trang kết quả.
+          headers:
+            Deprecation: { description: 'RFC 9745: thời điểm bắt đầu deprecated, dạng @<unix time>.', schema: { type: string, example: '@1796083200' } }
+            Sunset: { description: 'RFC 8594: sau thời điểm này endpoint có thể bị gỡ.', schema: { type: string, example: 'Wed, 30 Jun 2027 00:00:00 GMT' } }
+            Link: { description: 'rel="successor-version" trỏ tới endpoint v2.', schema: { type: string } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogProductPage' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/products/{product_id}:
     get:
+      operationId: getProductsByProductId
       tags: [catalog]
+      deprecated: true
       summary: Xem chi tiết sản phẩm đang đăng bán
       security: []
       parameters:
@@ -687,13 +739,160 @@ paths:
       responses:
         '200':
           description: Thông tin sản phẩm, ảnh, gian hàng, giá, tồn kho và tóm tắt đánh giá công khai.
+          headers:
+            Deprecation: { description: 'RFC 9745: thời điểm bắt đầu deprecated, dạng @<unix time>.', schema: { type: string, example: '@1796083200' } }
+            Sunset: { description: 'RFC 8594: sau thời điểm này endpoint có thể bị gỡ.', schema: { type: string, example: 'Wed, 30 Jun 2027 00:00:00 GMT' } }
+            Link: { description: 'rel="successor-version" trỏ tới endpoint v2.', schema: { type: string } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogProductDetail' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/recommendations/popular:
+    get:
+      operationId: getRecommendationsPopular
+      tags: [recommendations]
+      summary: Danh sách sản phẩm phổ biến (tab Phổ biến, fallback khi model lỗi)
+      description: |
+        Đọc bảng `product_popularity` do job tính sẵn 15 phút/lần (POP-1, SPEC-08), không phụ thuộc model.
+        Chỉ trả sản phẩm đang bán, còn hàng và giá không vượt `max_price` (SPEC-09). Sản phẩm chưa có điểm vẫn được
+        xếp sau theo số đánh giá rồi độ mới. Mỗi shop tối đa ceil(limit/5) (ít nhất 2) sản phẩm ở phần đầu danh sách.
+        Không đọc lịch sử người dùng nên người tắt cá nhân hóa vẫn nhận cùng danh sách (SPEC-10).
+        Mỗi lần gọi ghi một `recommendation_requests`; gửi `request_id` kèm impression/click (`rec_request_id`).
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: category, in: query, description: 'Slug danh mục cấp 1 hoặc cấp 2.', schema: { type: string, minLength: 1, maxLength: 120 } }
+        - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: Danh sách đã lọc, có thể ít hơn `limit` nếu không đủ sản phẩm phù hợp.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/recommendations/new-user:
+    get:
+      operationId: getRecommendationsNewUser
+      tags: [recommendations]
+      summary: Gợi ý cho người mới (chưa có lịch sử)
+      description: |
+        Chọn ngẫu nhiên 10 danh mục cấp 2 còn hàng, lấy luân phiên sản phẩm phổ biến nhất của từng danh mục
+        (ĐB-NEW20). Cùng người dùng (hoặc cùng `X-Session-Id`) trong cùng ngày UTC thấy cùng danh sách.
+        Áp cùng bộ lọc với `/recommendations/popular`.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: Danh sách đa dạng danh mục.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/recommendations/home:
+    get:
+      operationId: getRecommendationsHome
+      tags: [recommendations]
+      summary: Gợi ý trang chủ (cá nhân hóa khi được phép)
+      description: |
+        SPEC-08/09/10. Thứ tự nguồn: danh sách model tính sẵn (`user_recommendations`, còn mới trong 7 ngày) →
+        model nội dung `content-v1` (sở thích từ lịch sử xem/giỏ/mua 90 ngày) → danh sách Phổ biến.
+        Trả về Phổ biến kèm `fallback_reason`: `guest` (khách), `personalization_off` (đã tắt cá nhân hóa — không đọc
+        lịch sử), `cold_start` (chưa có lịch sử), `timeout` (quá `RECOMMENDATION_TIMEOUT_MS`, mặc định 300 ms),
+        `model_error`. Mọi phần tử đều qua cùng bộ lọc: đang bán, còn hàng, giá ≤ `max_price`.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: Danh sách đã lọc, có thể ít hơn `limit`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationResult' }
+              example:
+                request_id: 0190a1b2-0000-7000-8000-0000000000f1
+                placement: home
+                source: model
+                fallback_reason: null
+                model_version: content-v1
+                computed_at: '2026-11-29T08:00:00Z'
+                items:
+                  - id: 0190a1b2-0000-7000-8000-00000000a001
+                    name: Tai nghe Bluetooth
+                    brand: Sony
+                    price: 890000
+                    in_stock: true
+                    image_url: https://example.com/a.jpg
+                    score: 0.8123
+                    shop: { id: 0190a1b2-0000-7000-8000-00000000d001, name: Sony Store, province: { code: '01', name: Hà Nội } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/products/{product_id}/similar:
+    get:
+      operationId: getProductsByProductIdSimilar
+      tags: [recommendations]
+      summary: Sản phẩm tương tự
+      description: |
+        Dùng `product_similarities` nếu pipeline đã tính; không thì xếp theo thuộc tính chung (`attributes-v1`):
+        cùng danh mục, cùng thương hiệu, tên gần giống, giá gần, rồi độ phổ biến. Luôn loại chính sản phẩm đang xem
+        và áp cùng bộ lọc với trang chủ. Không đọc lịch sử người dùng.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+        - { name: max_price, in: query, schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
+        - { name: X-Session-Id, in: header, schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/events:
+    post:
+      operationId: postEvents
+      tags: [events]
+      summary: Ghi lô sự kiện hành vi (xem, click, tìm kiếm, lọc, giỏ hàng)
+      description: |
+        EVT-1, SPEC-10. Tối đa 50 sự kiện mỗi lô; `client_event_id` giúp gửi lại không tạo bản trùng.
+        Người dùng đã tắt cá nhân hóa: server trả 202 nhưng **không lưu** sự kiện nào (`stored = 0`).
+        Khách được lưu theo `X-Session-Id`; sự kiện giỏ hàng của khách bị bỏ qua. `purchase` chỉ do server ghi khi
+        checkout thành công. Giới hạn `EVENTS_RATE_LIMIT_PER_MINUTE` (mặc định 120) lô mỗi IP mỗi phút.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - { name: X-Session-Id, in: header, required: true, description: 'UUID phiên do FE sinh và lưu lại.', schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventBatch' }
+            example:
+              events:
+                - { client_event_id: 0190a1b2-0000-7000-8000-0000000000e1, event_type: product_view, product_id: 0190a1b2-0000-7000-8000-00000000a001, placement: home, position: 0, dwell_ms: 5400 }
+                - { client_event_id: 0190a1b2-0000-7000-8000-0000000000e2, event_type: search, search_query: tai nghe }
+      responses:
+        '202':
+          description: Đã nhận; `stored` là số sự kiện được lưu mới.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventBatchResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+        '429': { $ref: '#/components/responses/Problem' }
   /api/v1/shops/me:
     get:
+      operationId: getShopsMe
       tags: [shops]
       summary: Shop của seller đang đăng nhập
       description: '**Vai trò:** seller.'
@@ -712,6 +911,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     put:
+      operationId: putShopsMe
       tags: [shops]
       summary: Cập nhật tên và tỉnh/thành của shop
       description: Chỉ chủ shop được cập nhật thông tin gian hàng của mình.
@@ -734,6 +934,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/shops/me/statistics:
     get:
+      operationId: getShopsMeStatistics
       tags: [shops]
       summary: Thống kê đơn hàng và thanh toán của shop
       description: |
@@ -751,6 +952,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/shops/me/product-categories:
     get:
+      operationId: getShopsMeProductCategories
       tags: [catalog]
       summary: Danh mục cấp 2 được chọn khi đăng sản phẩm
       security: [{ bearerAuth: [] }]
@@ -767,6 +969,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/shops/me/products:
     get:
+      operationId: getShopsMeProducts
       tags: [catalog]
       summary: Danh sách sản phẩm của người bán
       security: [{ bearerAuth: [] }]
@@ -793,6 +996,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
     post:
+      operationId: postShopsMeProducts
       tags: [catalog]
       summary: Đăng sản phẩm cùng ảnh và tồn kho
       security: [{ bearerAuth: [] }]
@@ -816,6 +1020,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ProductId'
     put:
+      operationId: putShopsMeProductsByProductId
       tags: [catalog]
       summary: Sửa thông tin, ảnh và tồn kho của sản phẩm trong gian hàng
       security: [{ bearerAuth: [] }]
@@ -839,6 +1044,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ProductId'
     patch:
+      operationId: patchShopsMeProductsByProductIdStatus
       tags: [catalog]
       summary: Ẩn hoặc hiển thị lại sản phẩm
       security: [{ bearerAuth: [] }]
@@ -865,6 +1071,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/cart:
     get:
+      operationId: getCart
       tags: [cart]
       summary: Xem giỏ hàng của người mua
       description: Nhóm sản phẩm theo shop. Đơn giá lấy từ catalog hiện tại. Tạm tính chỉ gồm các dòng đủ hàng và đang bán.
@@ -875,6 +1082,7 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
   /api/v1/cart/items:
     post:
+      operationId: postCartItems
       tags: [cart]
       summary: Thêm sản phẩm hoặc cộng thêm vào số lượng hiện có
       security: [{ bearerAuth: [] }]
@@ -895,6 +1103,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ProductId'
     patch:
+      operationId: patchCartItemsByProductId
       tags: [cart]
       summary: Đặt số lượng mới cho một dòng giỏ hàng
       security: [{ bearerAuth: [] }]
@@ -912,6 +1121,7 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
     delete:
+      operationId: deleteCartItemsByProductId
       tags: [cart]
       summary: Xóa sản phẩm khỏi giỏ hàng
       description: Nếu sản phẩm đã được xóa, trả giỏ hàng hiện tại.
@@ -923,6 +1133,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/checkouts:
     get:
+      operationId: getCheckouts
       tags: [checkouts]
       summary: Tìm kết quả bằng mã xác nhận của buyer
       security: [{ bearerAuth: [] }]
@@ -942,6 +1153,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
     post:
+      operationId: postCheckouts
       tags: [checkouts]
       summary: Xác nhận mua và thu tiền mô phỏng
       description: |
@@ -1013,6 +1225,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/checkouts/{checkout_id}:
     get:
+      operationId: getCheckoutsByCheckoutId
       tags: [checkouts]
       summary: Xem một lượt mua (kèm các đơn và payment)
       description: '**Vai trò:** buyer sở hữu lượt mua.'
@@ -1030,6 +1243,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/checkouts/{checkout_id}/payment:
     get:
+      operationId: getCheckoutsByCheckoutIdPayment
       tags: [payments]
       summary: Trạng thái thanh toán của lượt mua
       description: '**Vai trò:** buyer sở hữu lượt mua.'
@@ -1045,43 +1259,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /api/v1/checkouts/{checkout_id}/payment-attempts:
-    post:
-      tags: [payments]
-      deprecated: true
-      summary: Thanh toán giả lập (demo, không chuyển tiền thật)
-      description: |
-        Đặc tả dự kiến. Luồng hiện tại thu tiền trực tiếp qua POST /api/v1/checkouts.
-        Khóa payment trước rồi mới tới đơn. Thành công: `amount` = tổng các đơn còn `pending_payment`, tạo phân bổ cho từng đơn
-        và chuyển đơn sang `paid`. Thất bại: payment sang `failed` (có thể thử lại). Payment đã `succeeded` thì trả kết quả cũ,
-        không ghi nhận trùng. `simulate` chỉ dùng cho demo/kiểm thử. **Vai trò:** buyer sở hữu lượt mua.
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - $ref: '#/components/parameters/CheckoutId'
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                simulate: { type: string, enum: [succeeded, failed], default: succeeded }
-      responses:
-        '200':
-          description: Kết quả lần thanh toán (kiểm tra `status`)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Payment' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409':
-          description: Payment đã `cancelled` (mọi đơn đã bị hủy)
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/orders:
     get:
+      operationId: getOrders
       tags: [orders]
       summary: Lịch sử đơn của buyer
       description: Chỉ trả đơn của buyer đang đăng nhập. Mỗi đơn thuộc một shop. Sắp xếp mới nhất trước, phân trang cursor theo `(created_at, id)`.
@@ -1102,6 +1282,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/orders/{order_id}:
     get:
+      operationId: getOrdersByOrderId
       tags: [orders]
       summary: Chi tiết một đơn
       description: '**Vai trò:** buyer của đơn hoặc seller sở hữu shop của đơn. Người khác nhận 403.'
@@ -1120,6 +1301,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/orders/{order_id}/cancellation:
     post:
+      operationId: postOrdersByOrderIdCancellation
       tags: [orders]
       summary: Hủy đơn (pending_payment hoặc paid)
       description: |
@@ -1147,6 +1329,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/orders/{order_id}/shipment:
     post:
+      operationId: postOrdersByOrderIdShipment
       tags: [orders]
       summary: Seller chuyển đơn đã thanh toán sang đang giao (paid → shipping)
       description: '**Vai trò:** seller sở hữu shop của đơn.'
@@ -1166,6 +1349,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/orders/{order_id}/completion:
     post:
+      operationId: postOrdersByOrderIdCompletion
       tags: [orders]
       summary: Seller xác nhận đã giao (shipping → completed, mở quyền đánh giá)
       description: Không nhảy thẳng từ `paid` sang `completed`. **Vai trò:** seller sở hữu shop của đơn.
@@ -1185,6 +1369,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/shops/me/orders:
     get:
+      operationId: getShopsMeOrders
       tags: [orders]
       summary: Đơn của shop (seller xem và lọc theo trạng thái)
       description: Mới nhất trước, phân trang cursor. **Vai trò:** seller.
@@ -1206,6 +1391,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/products/{product_id}/inventory:
     get:
+      operationId: getProductsByProductIdInventory
       tags: [inventory]
       summary: Tồn kho hiện tại (chưa có dòng nghĩa là 0)
       description: '**Vai trò:** seller sở hữu sản phẩm.'
@@ -1222,6 +1408,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     put:
+      operationId: putProductsByProductIdInventory
       tags: [inventory]
       summary: Đặt số lượng tồn kho
       description: '**Vai trò:** seller sở hữu sản phẩm. Số lượng không được âm.'
@@ -1249,6 +1436,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/products/{product_id}/reviews:
     get:
+      operationId: getProductsByProductIdReviews
       tags: [reviews]
       summary: Đánh giá của sản phẩm (chỉ review `visible`)
       description: Công khai, không cần đăng nhập. Mới nhất trước, phân trang cursor.
@@ -1266,6 +1454,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/order-items/{order_item_id}/review:
     post:
+      operationId: postOrderItemsByOrderItemIdReview
       tags: [reviews]
       summary: Đánh giá một dòng hàng đã mua
       description: |
@@ -1299,6 +1488,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/reviews/{review_id}:
     patch:
+      operationId: patchReviewsByReviewId
       tags: [reviews]
       summary: Tác giả sửa đánh giá
       description: '**Vai trò:** tác giả của review.'
@@ -1326,6 +1516,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
     delete:
+      operationId: deleteReviewsByReviewId
       tags: [reviews]
       summary: Gỡ đánh giá
       description: |
@@ -1341,6 +1532,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/reviews/{review_id}/visibility:
     put:
+      operationId: putReviewsByReviewIdVisibility
       tags: [reviews]
       summary: Admin ẩn hoặc hiện lại một đánh giá
       description: '`hidden` không tính vào điểm sản phẩm. **Vai trò:** admin.'
@@ -1368,6 +1560,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationProblem' }
   /api/v1/users/me/reviews:
     get:
+      operationId: getUsersMeReviews
       tags: [reviews]
       summary: Đánh giá của tôi
       security: [{ bearerAuth: [] }]
@@ -1381,6 +1574,146 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ReviewPage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/admin/categories:
+    get:
+      operationId: getAdminCategories
+      tags: [admin]
+      summary: Danh sách phẳng mọi danh mục (kèm số sản phẩm và số danh mục con)
+      description: '**Vai trò:** admin.'
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminCategory' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postAdminCategories
+      tags: [admin]
+      summary: Tạo danh mục (cấp 1 nếu không có `parent_id`, cấp 2 nếu có)
+      description: |
+        REQ-04/SPEC-04. Cây có đúng 2 cấp; cha phải là danh mục cấp 1. `slug` tự sinh từ tên nếu bỏ trống.
+        **Vai trò:** admin.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryCreateRequest' }
+            example: { name: Bóng đá, parent_id: 0190a1b2-0000-7000-8000-0000000000c1 }
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategory' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Trùng tên trong cùng cha (`category-name-taken`), trùng slug (`category-slug-taken`) hoặc cha không phải cấp 1 (`category-depth`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v1/admin/categories/{category_id}:
+    parameters:
+      - { name: category_id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: patchAdminCategoriesByCategoryId
+      tags: [admin]
+      summary: Đổi tên hoặc chuyển danh mục sang cha khác
+      description: |
+        Giữ nguyên id nên sản phẩm đang gắn vẫn giữ danh mục. Từ chối (409): làm cha của chính nó (`category-cycle`),
+        chuyển danh mục đang có con vào dưới danh mục khác (`category-cycle`), chuyển danh mục có sản phẩm lên cấp 1
+        (`category-has-products`). **Vai trò:** admin.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryUpdateRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCategory' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+    delete:
+      operationId: deleteAdminCategoriesByCategoryId
+      tags: [admin]
+      summary: Xóa danh mục không còn danh mục con và sản phẩm
+      description: '**Vai trò:** admin. Còn con hoặc sản phẩm thì 409 `category-in-use`.'
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/v2/products:
+    get:
+      operationId: getProductsV2
+      tags: [catalog-v2]
+      summary: Tìm và duyệt sản phẩm (v2)
+      description: |
+        Thay thế `GET /api/v1/products` (deprecated từ 01/12/2026, sunset 30/06/2027). Thay đổi phá vỡ tương thích:
+        `price` là đối tượng `MoneyAmount`, tình trạng hàng nằm trong `availability`, phân trang trả `page` và `next_page`
+        (null khi hết) thay cho `has_more`. Tham số truy vấn giữ nguyên như v1.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 255 } }
+        - { name: category, in: query, style: form, explode: true, schema: { type: array, items: { type: string, maxLength: 120 } } }
+        - { name: min_price, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: max_price, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: brand, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: province_code, in: query, schema: { type: string, maxLength: 4 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, price-asc, price-desc] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPageV2' }
+              example:
+                page: 1
+                next_page: 2
+                items:
+                  - id: 0190a1b2-0000-7000-8000-00000000a001
+                    name: Tai nghe Bluetooth
+                    brand: Sony
+                    price: { amount: 890000, currency: VND }
+                    availability: { in_stock: true, quantity: null }
+                    image_url: https://example.com/a.jpg
+                    shop: { id: 0190a1b2-0000-7000-8000-00000000d001, name: Sony Store, province: { code: '01', name: Hà Nội } }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+  /api/v2/products/{product_id}:
+    get:
+      operationId: getProductsByProductIdV2
+      tags: [catalog-v2]
+      summary: Chi tiết sản phẩm (v2)
+      description: Thay thế `GET /api/v1/products/{product_id}`. `availability.quantity` là số lượng còn bán được.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetailV2' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
 components:
   securitySchemes:
@@ -1482,6 +1815,147 @@ components:
             detail: Chỉ có thể hủy đơn trước khi shop bàn giao để vận chuyển.
             instance: /api/v1/orders/0190a1b2-0000-7000-8000-00000000c003/cancellation
   schemas:
+    ProductReviewSummary:
+      type: object
+      required: [average, count, recent]
+      properties:
+        average: { type: number, nullable: true, minimum: 1, maximum: 5 }
+        count: { type: integer, minimum: 0 }
+        recent:
+          type: array
+          description: Tối đa hai đánh giá công khai mới nhất.
+          maxItems: 2
+          items:
+            type: object
+            required: [id, author_name, rating, content, created_at]
+            properties:
+              id: { type: string, format: uuid }
+              author_name: { type: string }
+              rating: { type: integer, minimum: 1, maximum: 5 }
+              content: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+    MoneyAmount:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, format: int64, minimum: 0, description: 'Số nguyên theo đơn vị nhỏ nhất của tiền tệ (VND không có xu).' }
+        currency: { type: string, enum: [VND] }
+    Availability:
+      type: object
+      required: [in_stock]
+      properties:
+        in_stock: { type: boolean }
+        quantity: { type: integer, minimum: 0, nullable: true, description: 'Chỉ có ở chi tiết sản phẩm.' }
+    ProductCardV2:
+      type: object
+      required: [id, name, brand, price, availability, shop, image_url]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        brand: { type: string, nullable: true }
+        price: { $ref: '#/components/schemas/MoneyAmount' }
+        availability: { $ref: '#/components/schemas/Availability' }
+        shop: { $ref: '#/components/schemas/CatalogShop' }
+        image_url: { type: string, nullable: true }
+    ProductPageV2:
+      type: object
+      required: [items, page, next_page]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ProductCardV2' } }
+        page: { type: integer, minimum: 1 }
+        next_page: { type: integer, nullable: true }
+    ProductDetailV2:
+      type: object
+      required: [id, name, brand, description, price, availability, shop, images, category, parent_category, reviews]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        brand: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        price: { $ref: '#/components/schemas/MoneyAmount' }
+        availability: { $ref: '#/components/schemas/Availability' }
+        shop: { $ref: '#/components/schemas/CatalogShop' }
+        images: { type: array, items: { type: string } }
+        category: { $ref: '#/components/schemas/CatalogCategory' }
+        parent_category: { allOf: [{ $ref: '#/components/schemas/CatalogCategory' }], nullable: true }
+        reviews: { $ref: '#/components/schemas/ProductReviewSummary' }
+    RecommendationResult:
+      type: object
+      required: [request_id, placement, source, fallback_reason, model_version, items, computed_at]
+      properties:
+        request_id: { type: string, format: uuid, description: 'Gửi kèm impression/click dưới dạng rec_request_id.' }
+        placement: { type: string, enum: [home, similar] }
+        source: { type: string, enum: [model, popular] }
+        fallback_reason:
+          type: string
+          nullable: true
+          enum: [cold_start, personalization_off, guest, model_error, timeout, stale_model, null]
+        model_version: { type: string, nullable: true, example: content-v1 }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PopularProduct' }
+        computed_at: { type: string, format: date-time, nullable: true }
+    Event:
+      type: object
+      required: [client_event_id, event_type]
+      additionalProperties: false
+      properties:
+        client_event_id: { type: string, format: uuid }
+        event_type: { type: string, enum: [click, product_view, search, filter, impression, view_review, add_to_cart, remove_from_cart] }
+        occurred_at: { type: string, format: date-time, description: 'Lệch quá 5 phút về tương lai hoặc cũ hơn 1 ngày thì dùng giờ server.' }
+        product_id: { type: string, format: uuid, description: 'Bắt buộc với click, product_view, impression, view_review, add/remove_from_cart.' }
+        category: { type: string, description: 'Slug danh mục (sự kiện filter).' }
+        rec_request_id: { type: string, format: uuid }
+        placement: { type: string, enum: [home, similar, popular, new_user, search, category, cart, product_detail, other] }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        search_query: { type: string, minLength: 1, maxLength: 200, description: 'Bắt buộc với search.' }
+        filters: { type: object, additionalProperties: true }
+        dwell_ms: { type: integer, minimum: 0, description: 'Chỉ dùng cho product_view.' }
+        quantity: { type: integer, minimum: 1, description: 'Bắt buộc với add_to_cart/remove_from_cart.' }
+    EventBatch:
+      type: object
+      required: [events]
+      additionalProperties: false
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/Event' }
+    EventBatchResult:
+      type: object
+      required: [received, stored, personalization_enabled]
+      properties:
+        received: { type: integer }
+        stored: { type: integer }
+        personalization_enabled: { type: boolean, nullable: true, description: 'null với khách.' }
+    AdminCategory:
+      type: object
+      required: [id, name, slug, level, parent_id, product_count, child_count, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        level: { type: integer, enum: [1, 2] }
+        parent_id: { type: string, format: uuid, nullable: true }
+        product_count: { type: integer, minimum: 0 }
+        child_count: { type: integer, minimum: 0 }
+        updated_at: { type: string, format: date-time }
+    CategoryCreateRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        slug: { type: string, minLength: 2, maxLength: 120, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        parent_id: { type: string, format: uuid, nullable: true }
+    CategoryUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        parent_id: { type: string, format: uuid, nullable: true, description: 'null để chuyển thành danh mục cấp 1.' }
     ShopStatistics:
       type: object
       required: [total_orders, orders_by_status, captured_orders, recorded_revenue_vnd]
@@ -1592,6 +2066,23 @@ components:
           type: array
           items: { $ref: '#/components/schemas/CatalogProductCard' }
         has_more: { type: boolean }
+    PopularProduct:
+      allOf:
+        - $ref: '#/components/schemas/CatalogProductCard'
+        - type: object
+          required: [score]
+          properties:
+            score: { type: number, description: 'Điểm phổ biến 30 ngày có time decay; 0 nếu chưa có tương tác.' }
+    RecommendationList:
+      type: object
+      required: [request_id, placement, items, computed_at]
+      properties:
+        request_id: { type: string, format: uuid, description: 'Gửi kèm impression/click dưới dạng rec_request_id.' }
+        placement: { type: string, enum: [popular, new_user] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PopularProduct' }
+        computed_at: { type: string, format: date-time, nullable: true, description: 'Lần job tính điểm gần nhất; null nếu chưa chạy.' }
     CatalogProductDetail:
       allOf:
         - $ref: '#/components/schemas/CatalogProduct'
@@ -1604,25 +2095,7 @@ components:
               type: array
               items: { type: string, format: uri }
             category: { $ref: '#/components/schemas/CatalogCategory' }
-            reviews:
-              type: object
-              required: [average, count, recent]
-              properties:
-                average: { type: number, nullable: true, minimum: 1, maximum: 5 }
-                count: { type: integer, minimum: 0 }
-                recent:
-                  type: array
-                  description: Tối đa hai đánh giá công khai mới nhất.
-                  maxItems: 2
-                  items:
-                    type: object
-                    required: [id, author_name, rating, content, created_at]
-                    properties:
-                      id: { type: string, format: uuid }
-                      author_name: { type: string }
-                      rating: { type: integer, minimum: 1, maximum: 5 }
-                      content: { type: string, nullable: true }
-                      created_at: { type: string, format: date-time }
+            reviews: { $ref: '#/components/schemas/ProductReviewSummary' }
             parent_category:
               type: object
               nullable: true

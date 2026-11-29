@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from reviews.schema import ProductReviewSummary
 
@@ -165,3 +165,54 @@ class CatalogProductDetail(CatalogProduct):
     category: CatalogCategory
     parent_category: CatalogCategory | None
     reviews: ProductReviewSummary
+
+
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+CategorySlugInput = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120,
+                                                     pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
+
+
+class CategoryCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: CategoryName
+    slug: CategorySlugInput | None = None
+    parent_id: uuid.UUID | None = None
+
+
+class CategoryUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: CategoryName | None = None
+    parent_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self):
+        if not self.model_fields_set:
+            raise ValueError("Cần ít nhất một trường name hoặc parent_id.")
+        return self
+
+
+class AdminCategoryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    slug: str
+    level: int
+    parent_id: uuid.UUID | None
+    product_count: int
+    child_count: int
+    updated_at: datetime
+
+
+class InventoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID
+    quantity: int
+    updated_at: datetime
+
+
+class InventoryUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantity: int = Field(ge=0, le=1_000_000)

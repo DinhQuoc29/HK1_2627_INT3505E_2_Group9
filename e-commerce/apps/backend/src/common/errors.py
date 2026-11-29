@@ -65,13 +65,15 @@ def register_error_handlers(app: FastAPI) -> None:
     async def _validation(request: Request, exc: RequestValidationError):
         errors = exc.errors()
         # JSON hỏng hoặc body không phải object: lỗi cú pháp (400), không phải lỗi dữ liệu (422).
-        if any(e["type"] == "json_invalid" or tuple(e["loc"]) == ("body",) for e in errors):
+        not_an_object = {"model_type", "model_attributes_type", "dict_type", "missing"}
+        if any(e["type"] == "json_invalid" or (tuple(e["loc"]) == ("body",) and e["type"] in not_an_object)
+               for e in errors):
             return problem_response(
                 ProblemError(400, "invalid-json", "Body phải là một JSON object hợp lệ (Content-Type: application/json)."),
                 request,
             )
         fields = [
-            {"field": ".".join(str(p) for p in e["loc"][1:]), "message": _field_message(e)}
+            {"field": ".".join(str(p) for p in e["loc"][1:]) or "body", "message": _field_message(e)}
             for e in errors
         ]
         return problem_response(

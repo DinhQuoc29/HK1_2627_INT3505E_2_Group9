@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useEffect, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate } from 'react-router-dom'
 import { ApiError, api, type Province, type SellerApplication } from '../shared/api/client'
@@ -243,15 +243,17 @@ function ApplicationStep({ number, title, description }: { number: string; title
   )
 }
 
-function ShopField({ id, label, error, ...inputProps }: {
+// forwardRef: react-hook-form cần ref của <input> để đọc giá trị (thiếu ref thì giá trị luôn là undefined).
+const ShopField = forwardRef<HTMLInputElement, {
   id: string
   label: string
   error?: string
-} & React.InputHTMLAttributes<HTMLInputElement>) {
+} & React.InputHTMLAttributes<HTMLInputElement>>(function ShopField({ id, label, error, ...inputProps }, ref) {
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-semibold text-[#121c2a]">{label}</label>
       <input
+        ref={ref}
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? id + '-error' : undefined}
@@ -261,7 +263,7 @@ function ShopField({ id, label, error, ...inputProps }: {
       {error && <p id={id + '-error'} className="mt-1.5 text-xs text-[#ba1a1a]">{error}</p>}
     </div>
   )
-}
+})
 
 function ShopNotice({ tone, children }: { tone: 'error' | 'info' | 'success' | 'warning'; children: React.ReactNode }) {
   const styles = {

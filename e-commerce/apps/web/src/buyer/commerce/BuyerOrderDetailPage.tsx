@@ -198,9 +198,16 @@ function BuyerOrder({ initial, listSearch }: { initial: Order; listSearch: strin
                     <p className="mt-1 text-sm text-[#5b403b]">Số lượng x{item.quantity}</p>
                     <p className="mt-1 text-sm text-[#5b403b]">Đơn giá: {orderMoney.format(item.unit_price)}</p>
                   </div>
-                  <strong className="shrink-0 text-right text-lg font-bold tabular-nums text-[#b32007]">
-                    {orderMoney.format(item.line_total)}
-                  </strong>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <strong className="text-right text-lg font-bold tabular-nums text-[#b32007]">
+                      {orderMoney.format(item.line_total)}
+                    </strong>
+                    {order.status === 'completed' && (item.has_review
+                      ? <span className="text-xs font-semibold text-[#006947]">Đã đánh giá</span>
+                      : <ReviewButton itemId={item.id} productName={item.product_name} onDone={() => setOrder((current) => ({
+                          ...current, items: current.items.map((line) => line.id === item.id ? { ...line, has_review: true } : line),
+                        }))} />)}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -219,6 +226,57 @@ function BuyerOrder({ initial, listSearch }: { initial: Order; listSearch: strin
         </aside>
       </div>
     </div>
+  )
+}
+
+/** Đánh giá một dòng hàng của đơn đã hoàn tất (mỗi dòng một lần). */
+function ReviewButton({ itemId, productName, onDone }: { itemId: string; productName: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [rating, setRating] = useState(5)
+  const [content, setContent] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string>()
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    setError(undefined)
+    try {
+      await api.createReview(itemId, { rating, content: content.trim() || null })
+      onDone()
+    } catch (e) {
+      if (e instanceof ApiError && e.slug === 'already-reviewed') onDone()
+      else setError(buyerErrorMessage(e, 'Không gửi được đánh giá.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!open) {
+    return <button type="button" className={secondaryAction} onClick={() => setOpen(true)}>Viết đánh giá</button>
+  }
+  return (
+    <form onSubmit={submit} aria-label={`Đánh giá ${productName}`} className="w-64 space-y-2 rounded-xl bg-white p-3 text-left shadow-sm">
+      <fieldset>
+        <legend className="mb-1 text-xs font-semibold text-[#121c2a]">Chấm điểm</legend>
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <button key={value} type="button" aria-label={`${value} sao`} aria-pressed={rating === value} onClick={() => setRating(value)}
+              className={`size-8 rounded-lg text-sm font-bold ${value <= rating ? 'bg-[#ffdad3] text-[#b32007]' : 'bg-[#eff4ff] text-[#5b403b]'}`}>
+              {value}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block text-xs font-semibold text-[#121c2a]" htmlFor={`review-${itemId}`}>Nhận xét (không bắt buộc)</label>
+      <textarea id={`review-${itemId}`} maxLength={2000} rows={3} value={content} onChange={(e) => setContent(e.target.value)}
+        className="w-full rounded-lg border border-[#d9e3f6] bg-[#f8f9ff] p-2 text-sm" />
+      {error && <p role="alert" className="text-xs text-[#ba1a1a]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving} className={dangerAction}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
+        <button type="button" className={secondaryAction} onClick={() => setOpen(false)}>Hủy</button>
+      </div>
+    </form>
   )
 }
 

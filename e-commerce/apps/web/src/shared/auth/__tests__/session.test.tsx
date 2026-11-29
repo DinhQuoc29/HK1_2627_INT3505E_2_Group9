@@ -100,7 +100,7 @@ describe('Trang tài khoản', () => {
     })
     renderAt('/account')
     await userEvent.click(await screen.findByRole('button', { name: 'Hủy liên kết Google' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('không thể hủy liên kết')
+    await waitFor(() => expect(screen.getAllByRole('alert').some((a) => (a.textContent ?? '').includes('không thể hủy liên kết'))).toBe(true))
   })
 
   it('phiên hết hạn giữa chừng thì về trang đăng nhập kèm thông báo', async () => {
