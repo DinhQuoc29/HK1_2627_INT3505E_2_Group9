@@ -1,6 +1,194 @@
-# Database Tables
+# Database – Schema, Migration và Seed
 
-## **Data dictionary**
+Tài liệu mô tả cơ sở dữ liệu PostgreSQL của E-Market, các migration tạo và cập nhật schema, cùng quy trình nạp và kiểm tra dữ liệu mẫu. SQL migration và seed trong repository là mã nguồn có thể chạy lại để tái tạo database.
+
+## 1. Tổng quan
+
+- **Hệ quản trị:** PostgreSQL 16.
+- **Công nghệ truy cập:** SQLAlchemy và psycopg trong backend FastAPI.
+- **Schema ứng dụng:** 26 bảng. Migration đầu tiên tạo 24 bảng, migration 004 thêm 2 bảng. Các migration sau bổ sung dữ liệu danh mục, cột thống kê và cột tìm kiếm.
+- **Theo dõi phiên bản:** script `apps/backend/scripts/migrate.py` tạo bảng hạ tầng `schema_migrations` để lưu các migration đã áp dụng. Bảng này không thuộc 26 bảng nghiệp vụ.
+- **Đơn vị tiền:** VND, lưu bằng số nguyên `BIGINT`.
+- **Thời gian:** kiểu `TIMESTAMPTZ`; mốc UTC được dùng cho sự kiện và thống kê.
+- **Định danh:** khóa UUID do ứng dụng sinh, ngoại trừ khóa tự tăng của `behavior_events`.
+
+## 2. ERD
+
+Sơ đồ thể hiện các bảng ứng dụng và quan hệ khóa ngoại đã khai báo trong database. Một số cột của nhóm phân tích và sự kiện lưu định danh tham chiếu nhưng cố ý không đặt khóa ngoại để giữ log độc lập với dữ liệu giao dịch.
+
+```mermaid
+erDiagram
+    users ||--o{ user_identities : links
+    users ||--o{ auth_sessions : owns
+    users ||--o{ email_tokens : receives
+    users ||--o{ seller_applications : submits
+    users ||--o| shops : owns
+    users ||--o{ cart_items : fills
+    products ||--o{ cart_items : appears_in
+    products ||--o| inventories : stocked_as
+    provinces ||--o{ shops : locates
+    shops ||--o{ products : sells
+    categories ||--o{ categories : parent_of
+    categories ||--o{ products : classifies
+    products ||--o{ product_images : pictured_by
+    users ||--o{ checkouts : places
+    checkouts ||--o{ orders : splits_into
+    users ||--o{ orders : buys
+    shops ||--o{ orders : fulfills
+    orders ||--o{ order_items : contains
+    products ||--o{ order_items : ordered_as
+    checkouts ||--o| payments : paid_by
+    payments ||--o{ payment_allocations : allocates
+    orders ||--o| payment_allocations : charged_for
+    order_items ||--o| reviews : reviewed_by
+    products ||--o{ reviews : receives
+    users ||--o{ reviews : writes
+    users ||--o| privacy_settings : configures
+    recommendation_requests ||--o{ recommendation_items : returns
+    behavior_events {
+        BIGINT id PK
+        UUID client_event_id UK
+    }
+    product_daily_stats {
+        UUID product_id PK
+        DATE stat_date PK
+    }
+    product_popularity {
+        UUID product_id PK
+    }
+    user_recommendations {
+        UUID user_id PK
+        UUID product_id PK
+    }
+    product_similarities {
+        UUID product_id PK
+        UUID similar_product_id PK
+    }
+```
+
+Tệp [ERD.drawio](ERD.drawio) có sơ đồ quan hệ trước đó. Data dictionary phía dưới là chi tiết cột của schema hiện hành theo migration 001–007.
+
+## 3. Danh sách migration
+
+Các tệp nằm trong [`apps/backend/migrations/`](../apps/backend/migrations/). Compose gắn thư mục này vào `/docker-entrypoint-initdb.d`, nên PostgreSQL chạy các tệp SQL theo thứ tự tên khi tạo volume database mới. Với database đã có dữ liệu, backend dùng `scripts/migrate.py` để áp phiên bản còn thiếu và ghi nhận chúng trong `schema_migrations`.
+
+| Phiên bản | Tệp | Nội dung |
+| --- | --- | --- |
+| 001 | [001_initial_commerce.sql](../apps/backend/migrations/001_initial_commerce.sql) | Tạo 24 bảng cốt lõi, ràng buộc và chỉ mục ban đầu; nạp 34 tỉnh/thành. |
+| 002 | [002_add_facebook_identity_provider.sql](../apps/backend/migrations/002_add_facebook_identity_provider.sql) | Mở rộng `user_identities.provider` để chấp nhận Google và Facebook. |
+| 003 | [003_add_user_status.sql](../apps/backend/migrations/003_add_user_status.sql) | Thêm trạng thái tài khoản `active` hoặc `suspended` và chỉ mục phân trang người dùng. |
+| 004 | [004_email_tokens_and_seller_applications.sql](../apps/backend/migrations/004_email_tokens_and_seller_applications.sql) | Thêm `users.email_verified_at`, bảng `email_tokens` và `seller_applications` cùng các ràng buộc duyệt hồ sơ. |
+| 005 | [005_seed_product_categories.sql](../apps/backend/migrations/005_seed_product_categories.sql) | Nạp 4 danh mục cha và 12 danh mục con, an toàn khi chạy lại. |
+| 006 | [006_popularity_unique_counts.sql](../apps/backend/migrations/006_popularity_unique_counts.sql) | Thêm số người bấm và thêm giỏ khác nhau vào thống kê ngày, cùng chỉ mục đơn hàng đã thanh toán. |
+| 007 | [007_search_normalized_columns.sql](../apps/backend/migrations/007_search_normalized_columns.sql) | Bật `pg_trgm`, thêm các cột chuẩn hóa sinh tự động và chỉ mục phục vụ tìm kiếm. |
+
+Các tệp 005–007 được thiết kế để có thể chạy lại. `migrate.py` áp file còn thiếu theo thứ tự số phiên bản. Với database cũ đã có bảng `users` nhưng chưa có `schema_migrations`, script đánh dấu 001–004 là phiên bản nền và áp các migration sau. Bảng theo dõi này được script tạo tự động, không phải migration nghiệp vụ:
+
+| Bảng | Cột | Kiểu | Khóa / mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `schema_migrations` | `version` | TEXT | PK | Mã phiên bản, lấy từ ba chữ số đầu của tên file migration. |
+| `schema_migrations` | `name` | TEXT | NOT NULL | Tên file migration đã áp dụng. |
+| `schema_migrations` | `applied_at` | TIMESTAMPTZ | NOT NULL, `now()` | Thời điểm ghi nhận migration. |
+
+## 4. Seed và dữ liệu mẫu
+
+### 4.1. Seed danh mục và tỉnh/thành
+
+Migration 001 nạp 34 mã tỉnh/thành vào `provinces`. Migration 005 nạp cây danh mục gồm 4 danh mục cha và 12 danh mục cấp hai. Sản phẩm trong catalog demo gắn vào danh mục cấp hai.
+
+### 4.2. Catalog sản phẩm demo
+
+Catalog tái tạo được lưu trong [`product-catalog-demo.json`](product-catalog-demo.json), nội dung và phân bố theo nguồn/danh mục được mô tả tại [Product_Data.md](Product_Data.md). Tệp có 598 sản phẩm thuộc 8 trong 12 danh mục con, gồm 122 sản phẩm DummyJSON và 476 đầu sách Open Library. Giá và tồn kho của các bản ghi Open Library là dữ liệu tổng hợp. Mỗi bản ghi JSON giữ `source` và `source_id` để truy vết nguồn.
+
+| Danh mục cha | Danh mục con | Slug | DummyJSON | Open Library | Tổng |
+| --- | --- | --- | ---: | ---: | ---: |
+| Điện tử | Điện thoại và phụ kiện | `dien-thoai-va-phu-kien` | 30 | 0 | 30 |
+| Điện tử | Thiết bị âm thanh | `thiet-bi-am-thanh` | 0 | 0 | 0 |
+| Điện tử | Máy tính và phụ kiện | `may-tinh-va-phu-kien` | 8 | 0 | 8 |
+| Thời trang | Quần áo | `quan-ao` | 15 | 0 | 15 |
+| Thời trang | Giày dép | `giay-dep` | 10 | 0 | 10 |
+| Thời trang | Túi và phụ kiện | `tui-va-phu-kien` | 24 | 0 | 24 |
+| Nhà cửa và đời sống | Đồ dùng nhà bếp | `do-dung-nha-bep` | 30 | 0 | 30 |
+| Nhà cửa và đời sống | Trang trí nhà cửa | `trang-tri-nha-cua` | 5 | 0 | 5 |
+| Nhà cửa và đời sống | Đồ gia dụng | `do-gia-dung` | 0 | 0 | 0 |
+| Sách và văn phòng phẩm | Sách | `sach` | 0 | 476 | 476 |
+| Sách và văn phòng phẩm | Dụng cụ học tập | `dung-cu-hoc-tap` | 0 | 0 | 0 |
+| Sách và văn phòng phẩm | Văn phòng phẩm | `van-phong-pham` | 0 | 0 | 0 |
+| **Tổng** | | | **122** | **476** | **598** |
+
+DummyJSON cung cấp tên, thương hiệu tùy chọn, mô tả, tồn kho và URL ảnh. Giá demo được quy đổi sang VND; mã gốc được giữ trong JSON. Open Library cung cấp 476 tác phẩm sách đã loại bản ghi trùng, còn giá và tồn kho được tạo tổng hợp cho mục đích demo. Thông tin về các nguồn dữ liệu và quyền sử dụng ảnh được ghi tại [Product_Data.md](Product_Data.md).
+
+Seed SQL là [`006_demo_product_catalog.sql`](../apps/backend/seeds/006_demo_product_catalog.sql), nằm trong `apps/backend/seeds/`, tách biệt với migration cùng số phiên bản trong `apps/backend/migrations/`. Seed đọc JSON từ đường dẫn trong container PostgreSQL, ánh xạ sản phẩm sang `products`, tồn kho sang `inventories`, ảnh sang `product_images`, rồi tạo 4 tài khoản chủ shop và shop demo. Tài khoản chủ shop của catalog này không có mật khẩu đăng nhập. ID ổn định và `ON CONFLICT DO NOTHING` giúp chạy lại mà không thêm trùng hoặc ghi đè dữ liệu đã nạp. Seed catalog không tạo giỏ hàng, đơn, đánh giá hay event hành vi.
+
+Ví dụ một bản ghi nguồn DummyJSON và một bản ghi Open Library trong JSON:
+
+| Nguồn | Mã nguồn | Tên | Danh mục | Giá (VND) | Tồn kho |
+| --- | --- | --- | --- | ---: | ---: |
+| DummyJSON | `43` | Decoration Swing | `trang-tri-nha-cua` | 1.500.000 | 47 |
+| Open Library | `/works/OL66554W` | Pride and Prejudice | `sach` | 139.000 | 32 |
+
+### 4.3. Dựng database và nạp catalog bằng Docker
+
+Chạy lệnh từ thư mục `e-commerce/`. Cấu hình Compose mặc định dùng database `ecommerce`, tài khoản `ecommerce` và cổng host 5432. Nếu chưa có `.env`, sao chép `.env.example` trước. Có thể chỉnh thông tin kết nối trong `.env` nếu môi trường đang dùng giá trị khác.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d --wait db
+docker compose cp docs/product-catalog-demo.json db:/tmp/ecommerce-product-catalog-demo.json
+docker compose cp apps/backend/seeds/006_demo_product_catalog.sql db:/tmp/006_demo_product_catalog.sql
+docker compose exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/006_demo_product_catalog.sql'
+```
+
+Database mới áp migration 001–007 khi PostgreSQL khởi tạo. Nếu database đang chạy với volume cũ, áp migration còn thiếu từ thư mục `e-commerce/` bằng Python backend đã cài dependencies:
+
+```powershell
+Set-Location apps/backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\migrate.py
+.\.venv\Scripts\python.exe scripts\migrate.py --status
+Set-Location ../..
+```
+
+Tạo virtual environment và cài dependencies chỉ cần làm một lần. Nếu đã có `.venv` đầy đủ, chạy trực tiếp hai lệnh `migrate.py`.
+
+Sau khi migrate, chạy ba lệnh `docker compose cp` và `docker compose exec` ở trên để nạp catalog. Lệnh `migrate.py --reset` xóa toàn bộ schema `public`, chỉ dùng khi chủ động dựng lại database local từ đầu.
+
+### 4.4. Kiểm tra kết quả nạp
+
+Các truy vấn sau chạy trong `psql` sau khi migrations và seed hoàn tất:
+
+```sql
+SELECT 'provinces' AS table_name, count(*) AS row_count FROM provinces
+UNION ALL SELECT 'categories', count(*) FROM categories
+UNION ALL SELECT 'shops', count(*) FROM shops
+UNION ALL SELECT 'products', count(*) FROM products
+UNION ALL SELECT 'inventories', count(*) FROM inventories
+UNION ALL SELECT 'product_images', count(*) FROM product_images
+ORDER BY table_name;
+
+SELECT p.name AS product_name,
+       c.name AS category_name,
+       s.name AS shop_name,
+       i.quantity AS stock,
+       p.price AS price_vnd
+FROM products AS p
+JOIN categories AS c ON c.id = p.category_id
+JOIN shops AS s ON s.id = p.shop_id
+LEFT JOIN inventories AS i ON i.product_id = p.id
+ORDER BY c.slug, p.name
+LIMIT 10;
+```
+
+Số dòng kỳ vọng sau lần nạp đầu là 34 tỉnh/thành, 16 danh mục, 4 shop demo, 598 sản phẩm, 598 dòng tồn kho và 802 ảnh. Seed sản phẩm có thể chạy lại. Khi kiểm tra trên database đã có dữ liệu ứng dụng trước đó, tổng số dòng của bảng có thể lớn hơn các con số này.
+
+### 4.5. Seed hoạt động nghiệp vụ tùy chọn
+
+`apps/backend/scripts/demo_reset.py` dựng một dataset demo khác cho mục đích trình diễn, gồm catalog Tiki tải từ nguồn ngoài, hoạt động giả lập 45 ngày, điểm phổ biến và tài khoản admin/seller/buyer. Script có thể tải CSV vào `apps/backend/seed_data/` và chỉ dành cho database local. Tài liệu chạy, nguồn và thông tin tài khoản hiện có trong [README dự án](../README.md) và [README backend](../apps/backend/README.md).
+
+## 5. Từ điển dữ liệu
+
+Quy ước trong các bảng bên dưới: `Null = không` nghĩa là `NOT NULL`; `Default` là giá trị mặc định SQL. Các cột khóa ngoại ghi kèm hành động xóa của database. Các luật nghiệp vụ không thể biểu diễn bằng ràng buộc SQL được ghi trong phần mô tả.
 
 ### **Auth**
 
@@ -12,9 +200,11 @@ Tài khoản người dùng, role và trạng thái khóa đăng nhập. **Mức
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
 | id | UUID | không |  | PK | UUIDv7 sinh ở app; dùng làm id công khai | AUTH-1 |
 | email | VARCHAR(255) | không |  | UNIQUE | Email đăng nhập, lưu chữ thường | AUTH-1 |
-| password\_hash | VARCHAR(100) | có |  |  | BCrypt hash; NULL nếu tài khoản chỉ đăng nhập Google | AUTH-1, NFR bảo mật |
+| password\_hash | VARCHAR(100) | có |  |  | BCrypt hash; NULL nếu tài khoản chỉ đăng nhập Google hoặc Facebook | AUTH-1, NFR bảo mật |
 | full\_name | VARCHAR(100) | không |  |  | Tên hiển thị | AUTH-1 |
 | role | TEXT | không | 'buyer' | CHECK (role IN ('buyer','seller','admin')) | Một role mỗi user; admin chỉ cấp qua luồng quản trị | AUTH-3 |
+| status | TEXT | không | 'active' | CHECK (status IN ('active','suspended')) | Trạng thái tài khoản, được thêm ở migration 003 | AUTH-3 |
+| email\_verified\_at | TIMESTAMPTZ | có |  |  | Thời điểm xác minh email, được thêm ở migration 004 | AUTH-1 |
 | failed\_login\_count | SMALLINT | không | 0 | CHECK (failed\_login\_count \>= 0\) | Số lần đăng nhập sai liên tiếp, về 0 khi đăng nhập đúng | AUTH-1 (RISK chiếm đoạt) |
 | locked\_until | TIMESTAMPTZ | có |  |  | Khóa đăng nhập tạm thời đến thời điểm này | AUTH-1 (RISK chiếm đoạt) |
 | created\_at | TIMESTAMPTZ | không | now() |  | Thời điểm tạo (UTC) |  |
@@ -51,6 +241,41 @@ Phiên đăng nhập: refresh token (hash) và trạng thái thu hồi; id \= cl
 | created\_at | TIMESTAMPTZ | không | now() |  | Thời điểm tạo (UTC) |  |
 | updated\_at | TIMESTAMPTZ | không | now() |  | Thời điểm sửa gần nhất (ORM onupdate) |  |
 
+#### **email\_tokens**
+
+Token xác minh email hoặc đặt lại mật khẩu. Database chỉ lưu hash, thời hạn và thời điểm đã sử dụng. **Tạo bởi:** migration 004.
+
+| Cột | Kiểu | Null | Default | Khóa/ràng buộc | Mô tả |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| id | UUID | không |  | PK | Định danh token |
+| user\_id | UUID | không |  | FK → users.id (CASCADE) | Chủ token |
+| purpose | TEXT | không |  | CHECK (purpose IN ('verify_email','reset_password')) | Mục đích token |
+| token\_hash | CHAR(64) | không |  | UNIQUE | SHA-256 dạng hex của token gốc |
+| expires\_at | TIMESTAMPTZ | không |  |  | Thời hạn token |
+| used\_at | TIMESTAMPTZ | có |  |  | NULL khi chưa dùng; có giá trị sau khi xác nhận thành công |
+| created\_at | TIMESTAMPTZ | không | now() |  | Thời điểm tạo |
+
+Chỉ mục `ix_email_tokens_user_purpose` hỗ trợ tìm token mới nhất theo người dùng và mục đích.
+
+#### **seller\_applications**
+
+Hồ sơ người dùng xin mở gian hàng; lưu người duyệt và kết quả xử lý. **Tạo bởi:** migration 004.
+
+| Cột | Kiểu | Null | Default | Khóa/ràng buộc | Mô tả |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| id | UUID | không |  | PK | Định danh hồ sơ |
+| user\_id | UUID | không |  | FK → users.id (CASCADE) | Người nộp hồ sơ |
+| shop\_name | VARCHAR(150) | không |  |  | Tên shop đề nghị |
+| province\_code | VARCHAR(4) | không |  | FK → provinces.code (RESTRICT) | Tỉnh/thành đăng ký shop |
+| status | TEXT | không | 'pending' | CHECK (status IN ('pending','approved','rejected')) | Trạng thái xét duyệt |
+| reject\_reason | VARCHAR(500) | có |  | CHECK theo trạng thái | Lý do từ chối, chỉ có giá trị khi hồ sơ bị từ chối |
+| reviewed\_by | UUID | có |  | FK → users.id (SET NULL) | Admin xét duyệt; được đặt NULL nếu tài khoản admin bị xóa |
+| reviewed\_at | TIMESTAMPTZ | có |  | CHECK theo trạng thái | Thời điểm duyệt hoặc từ chối; NULL khi đang chờ |
+| created\_at | TIMESTAMPTZ | không | now() |  | Thời điểm nộp |
+| updated\_at | TIMESTAMPTZ | không | now() |  | Thời điểm cập nhật gần nhất |
+
+Ràng buộc `ck_seller_applications_review` yêu cầu hồ sơ `pending` chưa có `reviewed_at`, còn hồ sơ đã xử lý phải có thời điểm xét. Ràng buộc `ck_seller_applications_reason` chỉ cho phép lý do từ chối ở trạng thái `rejected`. Chỉ mục duy nhất có điều kiện `uq_seller_applications_pending_user` giới hạn một hồ sơ chờ duyệt trên mỗi user.
+
 ### **Catalog**
 
 #### **provinces**
@@ -86,6 +311,7 @@ Danh mục 2 cấp (cha-con); sản phẩm chỉ gắn vào danh mục cấp 2 (
 | name | VARCHAR(100) | không |  |  | Tên danh mục | CAT-1 |
 | slug | VARCHAR(120) | không |  | UNIQUE | Định danh dạng chữ cho URL | CAT-1 |
 | level | SMALLINT | không |  | CHECK (level IN (1, 2)) | 1 \= cha, 2 \= con (lá) | CAT-1 |
+| name\_normalized | TEXT | có | sinh tự động | GENERATED | Tên chữ thường, bỏ dấu và chuẩn hóa `đ` thành `d`; được thêm ở migration 007 | SRCH-1 |
 | created\_at | TIMESTAMPTZ | không | now() |  | Thời điểm tạo (UTC) |  |
 | updated\_at | TIMESTAMPTZ | không | now() |  | Thời điểm sửa gần nhất (ORM onupdate) |  |
 
@@ -102,9 +328,11 @@ Sản phẩm đang bán; ngừng bán bằng status thay vì xóa. **Mức:** P0
 | shop\_id | UUID | không |  | FK → shops.id (RESTRICT) | Shop sở hữu | CAT-2, ORD-3 |
 | category\_id | UUID | không |  | FK → categories.id (RESTRICT) | Danh mục lá (cấp 2), kiểm tra ở service | CAT-1, SRCH-1 |
 | brand | VARCHAR(100) | có |  |  | Tên thương hiệu dùng để lọc sản phẩm, NULL nếu không có | SRCH-2 |
+| brand\_normalized | TEXT | có | sinh tự động | GENERATED | Thương hiệu chữ thường, bỏ dấu; được thêm ở migration 007 | SRCH-2 |
 | name | VARCHAR(255) | không |  |  | Tên sản phẩm | CAT-1 |
 | name\_normalized | VARCHAR(255) | không |  |  | Tên chữ thường, bỏ dấu (app tính khi ghi); dùng cho tìm kiếm trigram | SRCH-1 |
 | description | TEXT | có |  |  | Mô tả | CAT-1 |
+| description\_normalized | TEXT | có | sinh tự động | GENERATED | Mô tả chữ thường, bỏ dấu; được thêm ở migration 007 | SRCH-1 |
 | price | BIGINT | không |  | CHECK (price \> 0\) | Giá hiện tại, VND (số nguyên) | CAT-2, REC-2 |
 | status | TEXT | không | 'active' | CHECK (status IN ('active','inactive')) | inactive \= ngừng bán; chặn đặt hàng, ẩn khỏi tìm kiếm và gợi ý | CAT-2 (chặn đặt sp ngừng bán) |
 | rating\_avg | NUMERIC(3,2) | không | 0 | CHECK (rating\_avg BETWEEN 0 AND 5\) | Điểm TB các review visible; Reviews cập nhật qua catalog.service | SRCH-2, POP-1 |
@@ -440,3 +668,17 @@ Các sản phẩm đã trả trong một lượt gợi ý, kèm giá tại thờ
 | price\_at\_time | BIGINT | không |   | CHECK (price\_at\_time \> 0) | Giá lúc trả; dùng đo Budget Violation Rate | Q04 (ghi thời điểm giá) |
 
 > * pk\_recommendation\_items PRIMARY KEY (request\_id, rank)  
+
+## 6. Ràng buộc và chỉ mục chính
+
+Các bảng giao dịch dùng khóa ngoại để giữ toàn vẹn người dùng, shop, sản phẩm, checkout, đơn hàng và thanh toán. Ràng buộc `CHECK` giới hạn các giá trị trạng thái, số lượng dương và tổng tiền hợp lệ. Các bảng ghi sự kiện, thống kê và kết quả gợi ý không đặt khóa ngoại tới `products` hay `users`, theo chủ đích ghi log độc lập.
+
+Các chỉ mục phụ trợ đáng chú ý:
+
+- `ix_users_created_at_id`, `ix_orders_buyer_id` và `ix_orders_shop_id` hỗ trợ phân trang tài khoản và tra cứu đơn theo người mua hoặc shop.
+- `ix_products_name_trgm` và `ix_products_description_trgm` là chỉ mục GIN trigram cho tìm kiếm. `ix_products_active_created` hỗ trợ lấy danh sách sản phẩm đang bán theo thời gian tạo.
+- `ix_events_occurred_brin` và `ix_rec_requests_created_brin` hỗ trợ lọc log theo thời gian. `ix_events_user_time`, `ix_events_rec_request` và `ix_rec_requests_user` phục vụ truy xuất theo user hoặc lượt gợi ý.
+- `ix_product_daily_stats_date`, `ix_product_popularity_score` và `ix_orders_paid_at` hỗ trợ tính độ phổ biến, sắp xếp sản phẩm và thống kê đơn đã thanh toán.
+- `ix_email_tokens_user_purpose`, `uq_seller_applications_pending_user` và `ix_seller_applications_status_created` hỗ trợ luồng xác thực email và duyệt hồ sơ người bán.
+
+Khóa chính và `UNIQUE` cũng tạo chỉ mục để chống trùng email, định danh OAuth, token, checkout, dòng sản phẩm trong đơn và vị trí ảnh.
