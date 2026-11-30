@@ -1,395 +1,395 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="E-Market API — luồng nghiệp vụ chính" tests="55" time="2.607">
-  <testsuite name="00 Sức khỏe hệ thống / Liveness" id="4a476798-2963-40fd-ae39-44203c1a53f5" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.021">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.021" classname="00ScKheHThngLiveness"/>
-    <testcase name="Header bảo mật nosniff" time="0.021" classname="00ScKheHThngLiveness"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.021" classname="00ScKheHThngLiveness"/>
-    <testcase name="HTTP 200" time="0.021" classname="00ScKheHThngLiveness"/>
+<testsuites name="E-Market API — luồng nghiệp vụ chính" tests="55" time="3.562">
+  <testsuite name="00 Sức khỏe hệ thống / Liveness" id="edceed10-6a11-4590-8e57-ae841ceee588" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.179">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.179" classname="00ScKheHThngLiveness"/>
+    <testcase name="Header bảo mật nosniff" time="0.179" classname="00ScKheHThngLiveness"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.179" classname="00ScKheHThngLiveness"/>
+    <testcase name="HTTP 200" time="0.179" classname="00ScKheHThngLiveness"/>
   </testsuite>
-  <testsuite name="00 Sức khỏe hệ thống / Readiness (DB + migration)" id="ac266a6b-353d-49fc-935e-483901d5036a" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.007">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="00ScKheHThngReadinessDbMigration"/>
-    <testcase name="Header bảo mật nosniff" time="0.007" classname="00ScKheHThngReadinessDbMigration"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="00ScKheHThngReadinessDbMigration"/>
-    <testcase name="HTTP 200" time="0.007" classname="00ScKheHThngReadinessDbMigration"/>
-    <testcase name="ready" time="0.007" classname="00ScKheHThngReadinessDbMigration"/>
+  <testsuite name="00 Sức khỏe hệ thống / Readiness (DB + migration)" id="2cff57b6-8320-4a52-8ae1-160953d51166" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.056">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.056" classname="00ScKheHThngReadinessDbMigration"/>
+    <testcase name="Header bảo mật nosniff" time="0.056" classname="00ScKheHThngReadinessDbMigration"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.056" classname="00ScKheHThngReadinessDbMigration"/>
+    <testcase name="HTTP 200" time="0.056" classname="00ScKheHThngReadinessDbMigration"/>
+    <testcase name="ready" time="0.056" classname="00ScKheHThngReadinessDbMigration"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Đăng nhập admin@test.com" id="a83cc6dd-b835-4e94-8c44-7ff93f065188" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.364">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
-    <testcase name="Header bảo mật nosniff" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
-    <testcase name="HTTP 201" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
-    <testcase name="Có access token và user" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
-    <testcase name="Refresh token chỉ nằm trong cookie HttpOnly" time="0.364" classname="01XacThcDangNhpAdminTestCom"/>
+  <testsuite name="01 Xác thực / Đăng nhập admin@test.com" id="cd559a55-dae9-46ea-8fec-8c7d8179440e" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.372">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
+    <testcase name="Header bảo mật nosniff" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
+    <testcase name="HTTP 201" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
+    <testcase name="Có access token và user" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
+    <testcase name="Refresh token chỉ nằm trong cookie HttpOnly" time="0.372" classname="01XacThcDangNhpAdminTestCom"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Đăng nhập seller@test.com" id="5cbbb877-9a5e-47d0-a7bb-b9a2d6bc9d9d" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.342">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
-    <testcase name="Header bảo mật nosniff" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
-    <testcase name="HTTP 201" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
-    <testcase name="Có access token và user" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
-    <testcase name="Refresh token chỉ nằm trong cookie HttpOnly" time="0.342" classname="01XacThcDangNhpSellerTestCom"/>
+  <testsuite name="01 Xác thực / Đăng nhập seller@test.com" id="64063608-1f5a-428c-afa0-ebbe8fb2e055" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.376">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
+    <testcase name="Header bảo mật nosniff" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
+    <testcase name="HTTP 201" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
+    <testcase name="Có access token và user" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
+    <testcase name="Refresh token chỉ nằm trong cookie HttpOnly" time="0.376" classname="01XacThcDangNhpSellerTestCom"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Đăng ký người mua mới" id="f670c988-1839-489a-a5af-b69f011ce675" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.319">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.319" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Header bảo mật nosniff" time="0.319" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.319" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="HTTP 201" time="0.319" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Tài khoản mới là buyer" time="0.319" classname="01XacThcDangKyNgiMuaMi"/>
+  <testsuite name="01 Xác thực / Đăng ký người mua mới" id="4f5a0347-b9f3-43b9-b947-3ef4644a8297" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.346">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.346" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Header bảo mật nosniff" time="0.346" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.346" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="HTTP 201" time="0.346" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Tài khoản mới là buyer" time="0.346" classname="01XacThcDangKyNgiMuaMi"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Đăng ký người mua mới" id="1784ad65-83a2-4e4f-8591-c6a0d47d754d" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.293">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.293" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Header bảo mật nosniff" time="0.293" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.293" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="HTTP 201" time="0.293" classname="01XacThcDangKyNgiMuaMi"/>
-    <testcase name="Tài khoản mới là buyer" time="0.293" classname="01XacThcDangKyNgiMuaMi"/>
+  <testsuite name="01 Xác thực / Đăng ký người mua mới" id="21f8addf-7aca-4027-8689-832b3bfadd93" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.314">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.314" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Header bảo mật nosniff" time="0.314" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.314" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="HTTP 201" time="0.314" classname="01XacThcDangKyNgiMuaMi"/>
+    <testcase name="Tài khoản mới là buyer" time="0.314" classname="01XacThcDangKyNgiMuaMi"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Sai mật khẩu → 401" id="d9e701a9-6b34-4ed6-abc5-819f261678f8" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.273">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.273" classname="01XacThcSaiMtKhu401"/>
-    <testcase name="Header bảo mật nosniff" time="0.273" classname="01XacThcSaiMtKhu401"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.273" classname="01XacThcSaiMtKhu401"/>
-    <testcase name="HTTP 401" time="0.273" classname="01XacThcSaiMtKhu401"/>
-    <testcase name="Lỗi dạng problem+json" time="0.273" classname="01XacThcSaiMtKhu401"/>
-    <testcase name="type = invalid-credentials" time="0.273" classname="01XacThcSaiMtKhu401"/>
+  <testsuite name="01 Xác thực / Sai mật khẩu → 401" id="063d9f53-2f71-4e55-a40b-9c1ecb29d1fc" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.327">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.327" classname="01XacThcSaiMtKhu401"/>
+    <testcase name="Header bảo mật nosniff" time="0.327" classname="01XacThcSaiMtKhu401"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.327" classname="01XacThcSaiMtKhu401"/>
+    <testcase name="HTTP 401" time="0.327" classname="01XacThcSaiMtKhu401"/>
+    <testcase name="Lỗi dạng problem+json" time="0.327" classname="01XacThcSaiMtKhu401"/>
+    <testcase name="type = invalid-credentials" time="0.327" classname="01XacThcSaiMtKhu401"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Không gửi token → 401" id="54441478-df6a-46b5-b4ba-1fdf267ee613" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.003">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.003" classname="01XacThcKhongGiToken401"/>
-    <testcase name="Header bảo mật nosniff" time="0.003" classname="01XacThcKhongGiToken401"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.003" classname="01XacThcKhongGiToken401"/>
-    <testcase name="HTTP 401" time="0.003" classname="01XacThcKhongGiToken401"/>
-    <testcase name="Lỗi dạng problem+json" time="0.003" classname="01XacThcKhongGiToken401"/>
+  <testsuite name="01 Xác thực / Không gửi token → 401" id="d9b2d1a3-3495-4638-87fb-25d0c7cb2fef" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.005">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.005" classname="01XacThcKhongGiToken401"/>
+    <testcase name="Header bảo mật nosniff" time="0.005" classname="01XacThcKhongGiToken401"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.005" classname="01XacThcKhongGiToken401"/>
+    <testcase name="HTTP 401" time="0.005" classname="01XacThcKhongGiToken401"/>
+    <testcase name="Lỗi dạng problem+json" time="0.005" classname="01XacThcKhongGiToken401"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Hồ sơ của tôi" id="b891417c-ee13-4cfd-a69f-1d4c9711fc59" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.010">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.010" classname="01XacThcHSCaToi"/>
-    <testcase name="Header bảo mật nosniff" time="0.010" classname="01XacThcHSCaToi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.010" classname="01XacThcHSCaToi"/>
-    <testcase name="HTTP 200" time="0.010" classname="01XacThcHSCaToi"/>
-    <testcase name="Không lộ password_hash" time="0.010" classname="01XacThcHSCaToi"/>
+  <testsuite name="01 Xác thực / Hồ sơ của tôi" id="a9d770e6-d13f-4d9e-b442-2a8f494b1257" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.018">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.018" classname="01XacThcHSCaToi"/>
+    <testcase name="Header bảo mật nosniff" time="0.018" classname="01XacThcHSCaToi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.018" classname="01XacThcHSCaToi"/>
+    <testcase name="HTTP 200" time="0.018" classname="01XacThcHSCaToi"/>
+    <testcase name="Không lộ password_hash" time="0.018" classname="01XacThcHSCaToi"/>
   </testsuite>
-  <testsuite name="01 Xác thực / Tự gán role admin khi đăng ký → 422 (mass assignment)" id="f846fa4b-68aa-4d3c-80ad-e815ae25568a" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.004">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
-    <testcase name="Header bảo mật nosniff" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
-    <testcase name="HTTP 422" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
-    <testcase name="Lỗi dạng problem+json" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
-    <testcase name="type = validation-error" time="0.004" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+  <testsuite name="01 Xác thực / Tự gán role admin khi đăng ký → 422 (mass assignment)" id="2c649ced-1824-41c9-8ac3-3e615787e04b" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.005">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+    <testcase name="Header bảo mật nosniff" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+    <testcase name="HTTP 422" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+    <testcase name="Lỗi dạng problem+json" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
+    <testcase name="type = validation-error" time="0.005" classname="01XacThcTGanRoleAdminKhiDangKy422MassAssignment"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Cây danh mục" id="76ef3355-ac83-4190-b453-ca4cd52073c2" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.007">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="02CatalogV2VaPhienBnCayDanhMc"/>
-    <testcase name="Header bảo mật nosniff" time="0.007" classname="02CatalogV2VaPhienBnCayDanhMc"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="02CatalogV2VaPhienBnCayDanhMc"/>
-    <testcase name="HTTP 200" time="0.007" classname="02CatalogV2VaPhienBnCayDanhMc"/>
-    <testcase name="Có danh mục" time="0.007" classname="02CatalogV2VaPhienBnCayDanhMc"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Cây danh mục" id="df97d4c9-9c78-424a-b50a-00adabb97eed" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.015">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.015" classname="02CatalogV2VaPhienBnCayDanhMc"/>
+    <testcase name="Header bảo mật nosniff" time="0.015" classname="02CatalogV2VaPhienBnCayDanhMc"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.015" classname="02CatalogV2VaPhienBnCayDanhMc"/>
+    <testcase name="HTTP 200" time="0.015" classname="02CatalogV2VaPhienBnCayDanhMc"/>
+    <testcase name="Có danh mục" time="0.015" classname="02CatalogV2VaPhienBnCayDanhMc"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Tìm sản phẩm của Test Shop" id="48304c0e-0eb6-433c-8428-11cedf13f16e" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.064">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
-    <testcase name="Header bảo mật nosniff" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
-    <testcase name="HTTP 200" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
-    <testcase name="Có sản phẩm demo của Test Shop" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
-    <testcase name="Giá là đối tượng Money (v2)" time="0.064" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Tìm sản phẩm của Test Shop" id="8a9a5ff6-b7c6-4931-9541-ee50edf97133" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.045">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+    <testcase name="Header bảo mật nosniff" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+    <testcase name="HTTP 200" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+    <testcase name="Có sản phẩm demo của Test Shop" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
+    <testcase name="Giá là đối tượng Money (v2)" time="0.045" classname="02CatalogV2VaPhienBnTimSnPhmCaTestShop"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Tìm sản phẩm của shop khác" id="e696ed10-c44d-4fe2-9140-bdf704d67795" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.057">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.057" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
-    <testcase name="Header bảo mật nosniff" time="0.057" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.057" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
-    <testcase name="HTTP 200" time="0.057" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
-    <testcase name="Có sản phẩm còn hàng của shop khác" time="0.057" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Tìm sản phẩm của shop khác" id="60a69cce-9336-4d4d-aa3e-a4d0042c2c0a" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.051">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.051" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
+    <testcase name="Header bảo mật nosniff" time="0.051" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.051" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
+    <testcase name="HTTP 200" time="0.051" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
+    <testcase name="Có sản phẩm còn hàng của shop khác" time="0.051" classname="02CatalogV2VaPhienBnTimSnPhmCaShopKhac"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Chi tiết sản phẩm (v2)" id="bdbc29bc-6eac-4a23-891f-ebe6395c4b2e" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.009">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
-    <testcase name="Header bảo mật nosniff" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
-    <testcase name="HTTP 200" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
-    <testcase name="availability.quantity > 0" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
-    <testcase name="Có tóm tắt đánh giá" time="0.009" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Chi tiết sản phẩm (v2)" id="6c7e191b-407b-4500-a5af-284e46484608" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.026">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+    <testcase name="Header bảo mật nosniff" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+    <testcase name="HTTP 200" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+    <testcase name="availability.quantity > 0" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
+    <testcase name="Có tóm tắt đánh giá" time="0.026" classname="02CatalogV2VaPhienBnChiTitSnPhmV2"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Endpoint v1 đã deprecated có Sunset + successor" id="854d3750-8607-470a-9fb7-f9b0586ea705" timestamp="2026-11-29T09:06:57.354Z" tests="7" failures="0" errors="0" time="0.010">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="Header bảo mật nosniff" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="HTTP 200" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="Deprecation header" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="Sunset header" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
-    <testcase name="Link successor-version" time="0.010" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Endpoint v1 đã deprecated có Sunset + successor" id="1e4f8f4c-3231-4500-af6c-9e44a5e6f3d1" timestamp="2026-11-30T14:44:45.777Z" tests="7" failures="0" errors="0" time="0.018">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="Header bảo mật nosniff" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="HTTP 200" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="Deprecation header" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="Sunset header" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
+    <testcase name="Link successor-version" time="0.018" classname="02CatalogV2VaPhienBnEndpointV1DaDeprecatedCoSunsetSuccessor"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Tham số sai → 422 có danh sách lỗi" id="3bb1a311-23ee-4cb9-b323-99cf1d64c8c9" timestamp="2026-11-29T09:06:57.354Z" tests="7" failures="0" errors="0" time="0.002">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="Header bảo mật nosniff" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="HTTP 422" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="Lỗi dạng problem+json" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="type = validation-error" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
-    <testcase name="errors[].field" time="0.002" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Tham số sai → 422 có danh sách lỗi" id="ee0d3ba6-41c3-4cda-ab23-9120e8ddae29" timestamp="2026-11-30T14:44:45.777Z" tests="7" failures="0" errors="0" time="0.004">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="Header bảo mật nosniff" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="HTTP 422" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="Lỗi dạng problem+json" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="type = validation-error" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
+    <testcase name="errors[].field" time="0.004" classname="02CatalogV2VaPhienBnThamSSai422CoDanhSachLi"/>
   </testsuite>
-  <testsuite name="02 Catalog (v2) và phiên bản / Sản phẩm không tồn tại → 404" id="2f0c6fa7-fec4-4d5f-8634-3886263d7137" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.007">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
-    <testcase name="Header bảo mật nosniff" time="0.007" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
-    <testcase name="HTTP 404" time="0.007" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
-    <testcase name="Lỗi dạng problem+json" time="0.007" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
+  <testsuite name="02 Catalog (v2) và phiên bản / Sản phẩm không tồn tại → 404" id="823165fa-1f86-4e6a-b4ac-40b2617626c2" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.012">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.012" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
+    <testcase name="Header bảo mật nosniff" time="0.012" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.012" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
+    <testcase name="HTTP 404" time="0.012" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
+    <testcase name="Lỗi dạng problem+json" time="0.012" classname="02CatalogV2VaPhienBnSnPhmKhongTnTi404"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Khách: fallback Phổ biến (guest)" id="37434cdf-b965-4bd7-bfbe-7deec5fea0ae" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.015">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.015" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
-    <testcase name="Header bảo mật nosniff" time="0.015" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.015" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
-    <testcase name="HTTP 200" time="0.015" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
-    <testcase name="source=popular, fallback_reason=guest" time="0.015" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
+  <testsuite name="03 Gợi ý và sự kiện / Khách: fallback Phổ biến (guest)" id="001369da-ae8d-49ae-abcf-92151c1921fa" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.082">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.082" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
+    <testcase name="Header bảo mật nosniff" time="0.082" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.082" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
+    <testcase name="HTTP 200" time="0.082" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
+    <testcase name="source=popular, fallback_reason=guest" time="0.082" classname="03GiYVaSKinKhachFallbackPhBinGuest"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Ghi sự kiện xem sản phẩm" id="c80d6d47-5be4-409f-90ee-f4ab142bf76e" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.010">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.010" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
-    <testcase name="Header bảo mật nosniff" time="0.010" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.010" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
-    <testcase name="HTTP 202" time="0.010" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
-    <testcase name="Đã nhận 2 sự kiện" time="0.010" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
+  <testsuite name="03 Gợi ý và sự kiện / Ghi sự kiện xem sản phẩm" id="13d93c4b-85b2-4b08-bb3e-057590be3977" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.026">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.026" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
+    <testcase name="Header bảo mật nosniff" time="0.026" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.026" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
+    <testcase name="HTTP 202" time="0.026" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
+    <testcase name="Đã nhận 2 sự kiện" time="0.026" classname="03GiYVaSKinGhiSKinXemSnPhm"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Gợi ý trang chủ với ngân sách 200.000đ" id="021827b1-c882-4c8f-8123-20e2ca03fbe7" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.024">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
-    <testcase name="Header bảo mật nosniff" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
-    <testcase name="HTTP 200" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
-    <testcase name="Mọi sản phẩm ≤ ngân sách và còn hàng (SPEC-09)" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
-    <testcase name="Có request_id để gắn click" time="0.024" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+  <testsuite name="03 Gợi ý và sự kiện / Gợi ý trang chủ với ngân sách 200.000đ" id="752b4e99-1748-443c-a856-c219daf180e4" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.100">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+    <testcase name="Header bảo mật nosniff" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+    <testcase name="HTTP 200" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+    <testcase name="Mọi sản phẩm ≤ ngân sách và còn hàng (SPEC-09)" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
+    <testcase name="Có request_id để gắn click" time="0.100" classname="03GiYVaSKinGiYTrangChViNganSach200000D"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Sản phẩm tương tự không chứa chính nó" id="204dfcfe-2d97-4419-8074-2d1d62baec69" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.027">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.027" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
-    <testcase name="Header bảo mật nosniff" time="0.027" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.027" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
-    <testcase name="HTTP 200" time="0.027" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
-    <testcase name="Loại sản phẩm đang xem" time="0.027" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
+  <testsuite name="03 Gợi ý và sự kiện / Sản phẩm tương tự không chứa chính nó" id="9f7c8017-53ef-4690-a3a7-2376345d470a" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.094">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.094" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
+    <testcase name="Header bảo mật nosniff" time="0.094" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.094" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
+    <testcase name="HTTP 200" time="0.094" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
+    <testcase name="Loại sản phẩm đang xem" time="0.094" classname="03GiYVaSKinSnPhmTngTKhongChaChinhNo"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Danh sách Phổ biến" id="fa232d12-1687-445c-89ee-5769b348b43b" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.025">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.025" classname="03GiYVaSKinDanhSachPhBin"/>
-    <testcase name="Header bảo mật nosniff" time="0.025" classname="03GiYVaSKinDanhSachPhBin"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.025" classname="03GiYVaSKinDanhSachPhBin"/>
-    <testcase name="HTTP 200" time="0.025" classname="03GiYVaSKinDanhSachPhBin"/>
+  <testsuite name="03 Gợi ý và sự kiện / Danh sách Phổ biến" id="e8d7aed9-0041-414c-9bf5-da9b50eb7f84" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.074">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.074" classname="03GiYVaSKinDanhSachPhBin"/>
+    <testcase name="Header bảo mật nosniff" time="0.074" classname="03GiYVaSKinDanhSachPhBin"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.074" classname="03GiYVaSKinDanhSachPhBin"/>
+    <testcase name="HTTP 200" time="0.074" classname="03GiYVaSKinDanhSachPhBin"/>
   </testsuite>
-  <testsuite name="03 Gợi ý và sự kiện / Sự kiện thiếu product_id → 422" id="554de667-0a4a-432c-b217-be1136de5df2" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.006">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.006" classname="03GiYVaSKinSKinThiuProductId422"/>
-    <testcase name="Header bảo mật nosniff" time="0.006" classname="03GiYVaSKinSKinThiuProductId422"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.006" classname="03GiYVaSKinSKinThiuProductId422"/>
-    <testcase name="HTTP 422" time="0.006" classname="03GiYVaSKinSKinThiuProductId422"/>
-    <testcase name="Lỗi dạng problem+json" time="0.006" classname="03GiYVaSKinSKinThiuProductId422"/>
+  <testsuite name="03 Gợi ý và sự kiện / Sự kiện thiếu product_id → 422" id="822a3b6f-4e31-409a-b078-ed552baf416f" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.005">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.005" classname="03GiYVaSKinSKinThiuProductId422"/>
+    <testcase name="Header bảo mật nosniff" time="0.005" classname="03GiYVaSKinSKinThiuProductId422"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.005" classname="03GiYVaSKinSKinThiuProductId422"/>
+    <testcase name="HTTP 422" time="0.005" classname="03GiYVaSKinSKinThiuProductId422"/>
+    <testcase name="Lỗi dạng problem+json" time="0.005" classname="03GiYVaSKinSKinThiuProductId422"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Thêm sản phẩm Test Shop vào giỏ" id="fb531a4a-f9d2-495b-b2c1-354910ca6f34" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.039">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.039" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
-    <testcase name="Header bảo mật nosniff" time="0.039" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.039" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
-    <testcase name="HTTP 200" time="0.039" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Thêm sản phẩm Test Shop vào giỏ" id="c45af005-138f-4a7e-8244-8deac5a74a7e" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.044">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.044" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
+    <testcase name="Header bảo mật nosniff" time="0.044" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.044" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
+    <testcase name="HTTP 200" time="0.044" classname="04GiHangVaCheckoutLungChinhThemSnPhmTestShopVaoGi"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Thêm sản phẩm shop khác vào giỏ" id="fd2320de-9dde-4184-91c1-16323b9ccf39" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.015">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.015" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
-    <testcase name="Header bảo mật nosniff" time="0.015" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.015" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
-    <testcase name="HTTP 200" time="0.015" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
-    <testcase name="Giỏ chia theo 2 shop" time="0.015" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Thêm sản phẩm shop khác vào giỏ" id="0aa4f659-3102-4937-99f5-c8ba5915324f" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.030">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.030" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
+    <testcase name="Header bảo mật nosniff" time="0.030" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.030" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
+    <testcase name="HTTP 200" time="0.030" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
+    <testcase name="Giỏ chia theo 2 shop" time="0.030" classname="04GiHangVaCheckoutLungChinhThemSnPhmShopKhacVaoGi"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Giá đã đổi → 409 price-changed" id="5167e6ad-c872-4741-900b-e066e6eb35c7" timestamp="2026-11-29T09:06:57.354Z" tests="7" failures="0" errors="0" time="0.026">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="Header bảo mật nosniff" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="HTTP 409" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="Lỗi dạng problem+json" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="type = price-changed" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
-    <testcase name="Trả giá mới" time="0.026" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Giá đã đổi → 409 price-changed" id="6dc46569-b3ad-4046-a2ce-aacb01f189ea" timestamp="2026-11-30T14:44:45.777Z" tests="7" failures="0" errors="0" time="0.031">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="Header bảo mật nosniff" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="HTTP 409" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="Lỗi dạng problem+json" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="type = price-changed" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
+    <testcase name="Trả giá mới" time="0.031" classname="04GiHangVaCheckoutLungChinhGiaDaDi409PriceChanged"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Xác nhận mua (tạo 2 đơn + 1 thanh toán)" id="c43ce227-d166-494f-9ae2-66282b8ffc10" timestamp="2026-11-29T09:06:57.354Z" tests="7" failures="0" errors="0" time="0.045">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="Header bảo mật nosniff" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="HTTP 201" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="Một đơn cho mỗi shop" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="Thanh toán giả lập thành công" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
-    <testcase name="Tổng phân bổ = tổng tiền" time="0.045" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Xác nhận mua (tạo 2 đơn + 1 thanh toán)" id="d8755638-4f6f-4ec5-ab44-f84bdbd41e68" timestamp="2026-11-30T14:44:45.777Z" tests="7" failures="0" errors="0" time="0.194">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="Header bảo mật nosniff" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="HTTP 201" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="Một đơn cho mỗi shop" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="Thanh toán giả lập thành công" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
+    <testcase name="Tổng phân bổ = tổng tiền" time="0.194" classname="04GiHangVaCheckoutLungChinhXacNhnMuaTo2Dn1ThanhToan"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Gửi lại cùng Idempotency-Key → 200, không tạo đơn mới" id="8120d5cd-69de-4bd7-b3f4-503536131380" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.033">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.033" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
-    <testcase name="Header bảo mật nosniff" time="0.033" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.033" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
-    <testcase name="HTTP 200" time="0.033" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
-    <testcase name="Cùng checkout cũ" time="0.033" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Gửi lại cùng Idempotency-Key → 200, không tạo đơn mới" id="a5972da1-0eae-40ed-b199-9c1f655dc320" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.042">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.042" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
+    <testcase name="Header bảo mật nosniff" time="0.042" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.042" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
+    <testcase name="HTTP 200" time="0.042" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
+    <testcase name="Cùng checkout cũ" time="0.042" classname="04GiHangVaCheckoutLungChinhGiLiCungIdempotencyKey200KhongToDnMi"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Người mua khác xem lượt mua → 403" id="39fbbc45-8aaa-4540-bb8e-c3c8dcd30489" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.014">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.014" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
-    <testcase name="Header bảo mật nosniff" time="0.014" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.014" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
-    <testcase name="HTTP 403" time="0.014" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
-    <testcase name="Lỗi dạng problem+json" time="0.014" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Người mua khác xem lượt mua → 403" id="16313139-7179-4870-a047-14bc7c7a0478" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.024">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.024" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
+    <testcase name="Header bảo mật nosniff" time="0.024" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.024" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
+    <testcase name="HTTP 403" time="0.024" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
+    <testcase name="Lỗi dạng problem+json" time="0.024" classname="04GiHangVaCheckoutLungChinhNgiMuaKhacXemLtMua403"/>
   </testsuite>
-  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Giỏ hàng trống sau checkout" id="106fd023-3b83-4d84-aaa1-98203585e951" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.017">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.017" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
-    <testcase name="Header bảo mật nosniff" time="0.017" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.017" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
-    <testcase name="HTTP 200" time="0.017" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
-    <testcase name="Không còn dòng nào" time="0.017" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
+  <testsuite name="04 Giỏ hàng và checkout (luồng chính) / Giỏ hàng trống sau checkout" id="91e329a3-3041-44e8-849a-b440483b86f8" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.028">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.028" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
+    <testcase name="Header bảo mật nosniff" time="0.028" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.028" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
+    <testcase name="HTTP 200" time="0.028" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
+    <testcase name="Không còn dòng nào" time="0.028" classname="04GiHangVaCheckoutLungChinhGiHangTrngSauCheckout"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Lịch sử đơn của người mua" id="2356d6ba-87fc-446e-94dc-b4801aaf3563" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.023">
+  <testsuite name="05 Xử lý đơn / Lịch sử đơn của người mua" id="4b7c78e8-6082-4610-9bd8-4f3f4da43ad2" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.023">
     <testcase name="Có X-Request-ID để truy vết log" time="0.023" classname="05XLyDnLchSDnCaNgiMua"/>
     <testcase name="Header bảo mật nosniff" time="0.023" classname="05XLyDnLchSDnCaNgiMua"/>
     <testcase name="Thời gian phản hồi &lt; 2s" time="0.023" classname="05XLyDnLchSDnCaNgiMua"/>
     <testcase name="HTTP 200" time="0.023" classname="05XLyDnLchSDnCaNgiMua"/>
     <testcase name="Có cả 2 đơn" time="0.023" classname="05XLyDnLchSDnCaNgiMua"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Người mua khác đọc đơn → bị chặn (BOLA)" id="725c0d7b-8f6f-4f3c-a0ed-36724cc7969d" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.009">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.009" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
-    <testcase name="Header bảo mật nosniff" time="0.009" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.009" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
-    <testcase name="403/404" time="0.009" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
-    <testcase name="Lỗi dạng problem+json" time="0.009" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
+  <testsuite name="05 Xử lý đơn / Người mua khác đọc đơn → bị chặn (BOLA)" id="339f09b4-3119-4644-8aa6-babe6fbf6cf5" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.018">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.018" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
+    <testcase name="Header bảo mật nosniff" time="0.018" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.018" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
+    <testcase name="403/404" time="0.018" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
+    <testcase name="Lỗi dạng problem+json" time="0.018" classname="05XLyDnNgiMuaKhacDcDnBChnBola"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Hủy đơn shop khác (còn paid) → hoàn tiền" id="e63e831c-68fa-4bea-88de-963c4c5ecd26" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.039">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.039" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
-    <testcase name="Header bảo mật nosniff" time="0.039" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.039" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
-    <testcase name="HTTP 200" time="0.039" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
-    <testcase name="cancelled" time="0.039" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
+  <testsuite name="05 Xử lý đơn / Hủy đơn shop khác (còn paid) → hoàn tiền" id="9cab778c-5084-49f0-88fe-fd40d738864e" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.054">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.054" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
+    <testcase name="Header bảo mật nosniff" time="0.054" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.054" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
+    <testcase name="HTTP 200" time="0.054" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
+    <testcase name="cancelled" time="0.054" classname="05XLyDnHyDnShopKhacConPaidHoanTin"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Seller giao đơn của shop mình" id="3804c1f3-13bf-460b-9cfb-7ff1e0204eac" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.029">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.029" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
-    <testcase name="Header bảo mật nosniff" time="0.029" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.029" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
-    <testcase name="HTTP 200" time="0.029" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
-    <testcase name="shipping" time="0.029" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
+  <testsuite name="05 Xử lý đơn / Seller giao đơn của shop mình" id="93dad80f-7276-46e2-a5a8-8730aa1f168c" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.025">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.025" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
+    <testcase name="Header bảo mật nosniff" time="0.025" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.025" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
+    <testcase name="HTTP 200" time="0.025" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
+    <testcase name="shipping" time="0.025" classname="05XLyDnSellerGiaoDnCaShopMinh"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Hủy đơn đã giao cho vận chuyển → 409" id="1f930a36-2df3-4d68-8e48-b7d6e15e771f" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.019">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
-    <testcase name="Header bảo mật nosniff" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
-    <testcase name="HTTP 409" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
-    <testcase name="Lỗi dạng problem+json" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
-    <testcase name="type = invalid-order-transition" time="0.019" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+  <testsuite name="05 Xử lý đơn / Hủy đơn đã giao cho vận chuyển → 409" id="da2a96c5-4e86-4001-8208-c68a99983a58" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.020">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+    <testcase name="Header bảo mật nosniff" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+    <testcase name="HTTP 409" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+    <testcase name="Lỗi dạng problem+json" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
+    <testcase name="type = invalid-order-transition" time="0.020" classname="05XLyDnHyDnDaGiaoChoVnChuyn409"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Seller xác nhận hoàn tất" id="69ad54e4-989c-43bc-b679-1d78fb0267a7" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.029">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.029" classname="05XLyDnSellerXacNhnHoanTt"/>
-    <testcase name="Header bảo mật nosniff" time="0.029" classname="05XLyDnSellerXacNhnHoanTt"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.029" classname="05XLyDnSellerXacNhnHoanTt"/>
-    <testcase name="HTTP 200" time="0.029" classname="05XLyDnSellerXacNhnHoanTt"/>
-    <testcase name="completed" time="0.029" classname="05XLyDnSellerXacNhnHoanTt"/>
+  <testsuite name="05 Xử lý đơn / Seller xác nhận hoàn tất" id="174827d0-f724-4b1b-b6cd-bb3d7c042ce4" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.026">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.026" classname="05XLyDnSellerXacNhnHoanTt"/>
+    <testcase name="Header bảo mật nosniff" time="0.026" classname="05XLyDnSellerXacNhnHoanTt"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.026" classname="05XLyDnSellerXacNhnHoanTt"/>
+    <testcase name="HTTP 200" time="0.026" classname="05XLyDnSellerXacNhnHoanTt"/>
+    <testcase name="completed" time="0.026" classname="05XLyDnSellerXacNhnHoanTt"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Seller xem đơn của shop" id="dd0e4ac6-4753-4584-bf13-ebf9291824c7" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.008">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.008" classname="05XLyDnSellerXemDnCaShop"/>
-    <testcase name="Header bảo mật nosniff" time="0.008" classname="05XLyDnSellerXemDnCaShop"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.008" classname="05XLyDnSellerXemDnCaShop"/>
-    <testcase name="HTTP 200" time="0.008" classname="05XLyDnSellerXemDnCaShop"/>
+  <testsuite name="05 Xử lý đơn / Seller xem đơn của shop" id="cc51361a-9835-41f3-88b3-782253f1908b" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.025">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.025" classname="05XLyDnSellerXemDnCaShop"/>
+    <testcase name="Header bảo mật nosniff" time="0.025" classname="05XLyDnSellerXemDnCaShop"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.025" classname="05XLyDnSellerXemDnCaShop"/>
+    <testcase name="HTTP 200" time="0.025" classname="05XLyDnSellerXemDnCaShop"/>
   </testsuite>
-  <testsuite name="05 Xử lý đơn / Buyer gọi API của seller → 403" id="f77114c1-ed8a-4ad7-8a83-e1ced01e39eb" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.005">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.005" classname="05XLyDnBuyerGiApiCaSeller403"/>
-    <testcase name="Header bảo mật nosniff" time="0.005" classname="05XLyDnBuyerGiApiCaSeller403"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.005" classname="05XLyDnBuyerGiApiCaSeller403"/>
-    <testcase name="HTTP 403" time="0.005" classname="05XLyDnBuyerGiApiCaSeller403"/>
-    <testcase name="Lỗi dạng problem+json" time="0.005" classname="05XLyDnBuyerGiApiCaSeller403"/>
+  <testsuite name="05 Xử lý đơn / Buyer gọi API của seller → 403" id="0c22f62c-2112-472e-af64-acfd03bebb8c" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.012">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.012" classname="05XLyDnBuyerGiApiCaSeller403"/>
+    <testcase name="Header bảo mật nosniff" time="0.012" classname="05XLyDnBuyerGiApiCaSeller403"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.012" classname="05XLyDnBuyerGiApiCaSeller403"/>
+    <testcase name="HTTP 403" time="0.012" classname="05XLyDnBuyerGiApiCaSeller403"/>
+    <testcase name="Lỗi dạng problem+json" time="0.012" classname="05XLyDnBuyerGiApiCaSeller403"/>
   </testsuite>
-  <testsuite name="06 Đánh giá / Đánh giá dòng hàng đã hoàn tất" id="b13505f5-25dc-4dcd-bb68-b8069b3136a9" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.025">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.025" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
-    <testcase name="Header bảo mật nosniff" time="0.025" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.025" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
-    <testcase name="HTTP 201" time="0.025" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
-    <testcase name="Chỉ lộ tên hiển thị" time="0.025" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
+  <testsuite name="06 Đánh giá / Đánh giá dòng hàng đã hoàn tất" id="a1cc1562-547c-4c2f-b5b5-99bfa54b952c" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.055">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.055" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
+    <testcase name="Header bảo mật nosniff" time="0.055" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.055" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
+    <testcase name="HTTP 201" time="0.055" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
+    <testcase name="Chỉ lộ tên hiển thị" time="0.055" classname="06DanhGiaDanhGiaDongHangDaHoanTt"/>
   </testsuite>
-  <testsuite name="06 Đánh giá / Đánh giá lần hai → 409" id="6c5e832c-971e-457b-9037-9077c56b0d91" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.020">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
-    <testcase name="Header bảo mật nosniff" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
-    <testcase name="HTTP 409" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
-    <testcase name="Lỗi dạng problem+json" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
-    <testcase name="type = already-reviewed" time="0.020" classname="06DanhGiaDanhGiaLnHai409"/>
+  <testsuite name="06 Đánh giá / Đánh giá lần hai → 409" id="25fd6b6f-f7ef-4309-819e-de129375161b" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.017">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
+    <testcase name="Header bảo mật nosniff" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
+    <testcase name="HTTP 409" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
+    <testcase name="Lỗi dạng problem+json" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
+    <testcase name="type = already-reviewed" time="0.017" classname="06DanhGiaDanhGiaLnHai409"/>
   </testsuite>
-  <testsuite name="06 Đánh giá / Đánh giá công khai của sản phẩm" id="f12cbbe5-781b-4828-9e8b-96b57729e138" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.014">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.014" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
-    <testcase name="Header bảo mật nosniff" time="0.014" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.014" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
-    <testcase name="HTTP 200" time="0.014" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
-    <testcase name="Có đánh giá vừa gửi" time="0.014" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
+  <testsuite name="06 Đánh giá / Đánh giá công khai của sản phẩm" id="e2fab477-5037-40f0-acfe-29252364702e" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.016">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.016" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
+    <testcase name="Header bảo mật nosniff" time="0.016" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.016" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
+    <testcase name="HTTP 200" time="0.016" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
+    <testcase name="Có đánh giá vừa gửi" time="0.016" classname="06DanhGiaDanhGiaCongKhaiCaSnPhm"/>
   </testsuite>
-  <testsuite name="06 Đánh giá / Admin ẩn đánh giá" id="b212c778-4c3d-40db-9db5-29aa106e137f" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.044">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.044" classname="06DanhGiaAdminnDanhGia"/>
-    <testcase name="Header bảo mật nosniff" time="0.044" classname="06DanhGiaAdminnDanhGia"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.044" classname="06DanhGiaAdminnDanhGia"/>
-    <testcase name="HTTP 200" time="0.044" classname="06DanhGiaAdminnDanhGia"/>
+  <testsuite name="06 Đánh giá / Admin ẩn đánh giá" id="a1fad116-8824-4fee-b371-b178eefe09ce" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.034">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.034" classname="06DanhGiaAdminnDanhGia"/>
+    <testcase name="Header bảo mật nosniff" time="0.034" classname="06DanhGiaAdminnDanhGia"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.034" classname="06DanhGiaAdminnDanhGia"/>
+    <testcase name="HTTP 200" time="0.034" classname="06DanhGiaAdminnDanhGia"/>
   </testsuite>
-  <testsuite name="07 Người bán và tồn kho / Xem tồn kho" id="f5ada97d-a4e7-4300-a32a-a2ba28d415d6" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.016">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.016" classname="07NgiBanVaTnKhoXemTnKho"/>
-    <testcase name="Header bảo mật nosniff" time="0.016" classname="07NgiBanVaTnKhoXemTnKho"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.016" classname="07NgiBanVaTnKhoXemTnKho"/>
-    <testcase name="HTTP 200" time="0.016" classname="07NgiBanVaTnKhoXemTnKho"/>
-    <testcase name="quantity là số nguyên ≥ 0" time="0.016" classname="07NgiBanVaTnKhoXemTnKho"/>
+  <testsuite name="07 Người bán và tồn kho / Xem tồn kho" id="f34f51b0-4a20-4b25-8d77-961bbf51aaa9" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.024">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.024" classname="07NgiBanVaTnKhoXemTnKho"/>
+    <testcase name="Header bảo mật nosniff" time="0.024" classname="07NgiBanVaTnKhoXemTnKho"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.024" classname="07NgiBanVaTnKhoXemTnKho"/>
+    <testcase name="HTTP 200" time="0.024" classname="07NgiBanVaTnKhoXemTnKho"/>
+    <testcase name="quantity là số nguyên ≥ 0" time="0.024" classname="07NgiBanVaTnKhoXemTnKho"/>
   </testsuite>
-  <testsuite name="07 Người bán và tồn kho / Đặt lại tồn kho = 100" id="acc3ec0c-d7de-4f36-baf1-8717f5d6b574" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.034">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.034" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
-    <testcase name="Header bảo mật nosniff" time="0.034" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.034" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
-    <testcase name="HTTP 200" time="0.034" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
+  <testsuite name="07 Người bán và tồn kho / Đặt lại tồn kho = 100" id="1ddeb2c4-62cf-440c-ac8b-bed9bb5a07e7" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.032">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.032" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
+    <testcase name="Header bảo mật nosniff" time="0.032" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.032" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
+    <testcase name="HTTP 200" time="0.032" classname="07NgiBanVaTnKhoDtLiTnKho100"/>
   </testsuite>
-  <testsuite name="07 Người bán và tồn kho / Sửa tồn kho shop khác → 403" id="ef0d3b7e-9937-4eb2-89a1-5139143cdf3f" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.017">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.017" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
-    <testcase name="Header bảo mật nosniff" time="0.017" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.017" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
-    <testcase name="HTTP 403" time="0.017" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
-    <testcase name="Lỗi dạng problem+json" time="0.017" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
+  <testsuite name="07 Người bán và tồn kho / Sửa tồn kho shop khác → 403" id="c386e3b4-1f1a-411f-97ac-7229118a065f" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.016">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.016" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
+    <testcase name="Header bảo mật nosniff" time="0.016" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.016" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
+    <testcase name="HTTP 403" time="0.016" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
+    <testcase name="Lỗi dạng problem+json" time="0.016" classname="07NgiBanVaTnKhoSaTnKhoShopKhac403"/>
   </testsuite>
-  <testsuite name="07 Người bán và tồn kho / Tồn kho âm → 422" id="f2d9b299-ddf8-4fe0-a94e-466a854d5a9c" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.009">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
-    <testcase name="Header bảo mật nosniff" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
-    <testcase name="HTTP 422" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
-    <testcase name="Lỗi dạng problem+json" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
-    <testcase name="type = validation-error" time="0.009" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+  <testsuite name="07 Người bán và tồn kho / Tồn kho âm → 422" id="68e62153-a828-4501-8739-511d6eb86632" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.011">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+    <testcase name="Header bảo mật nosniff" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+    <testcase name="HTTP 422" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+    <testcase name="Lỗi dạng problem+json" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
+    <testcase name="type = validation-error" time="0.011" classname="07NgiBanVaTnKhoTnKhoAm422"/>
   </testsuite>
-  <testsuite name="08 Quản trị / Tạo danh mục cấp 1" id="2c3794cb-b040-4444-9450-a9107d54cac4" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.015">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.015" classname="08QunTrToDanhMcCp1"/>
-    <testcase name="Header bảo mật nosniff" time="0.015" classname="08QunTrToDanhMcCp1"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.015" classname="08QunTrToDanhMcCp1"/>
-    <testcase name="HTTP 201" time="0.015" classname="08QunTrToDanhMcCp1"/>
+  <testsuite name="08 Quản trị / Tạo danh mục cấp 1" id="87678ede-a1cf-4b35-8159-e0b539a133a0" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.028">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.028" classname="08QunTrToDanhMcCp1"/>
+    <testcase name="Header bảo mật nosniff" time="0.028" classname="08QunTrToDanhMcCp1"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.028" classname="08QunTrToDanhMcCp1"/>
+    <testcase name="HTTP 201" time="0.028" classname="08QunTrToDanhMcCp1"/>
   </testsuite>
-  <testsuite name="08 Quản trị / Đổi tên danh mục" id="68bc2567-0297-4252-8a45-b0d9b0baef2b" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.023">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.023" classname="08QunTrDiTenDanhMc"/>
-    <testcase name="Header bảo mật nosniff" time="0.023" classname="08QunTrDiTenDanhMc"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.023" classname="08QunTrDiTenDanhMc"/>
-    <testcase name="HTTP 200" time="0.023" classname="08QunTrDiTenDanhMc"/>
+  <testsuite name="08 Quản trị / Đổi tên danh mục" id="547f61b7-3924-420a-bd1a-4517145b36b3" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.036">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.036" classname="08QunTrDiTenDanhMc"/>
+    <testcase name="Header bảo mật nosniff" time="0.036" classname="08QunTrDiTenDanhMc"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.036" classname="08QunTrDiTenDanhMc"/>
+    <testcase name="HTTP 200" time="0.036" classname="08QunTrDiTenDanhMc"/>
   </testsuite>
-  <testsuite name="08 Quản trị / Xóa danh mục trống" id="14cccab4-daf7-4d5c-983a-14a6db615f8e" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.030">
+  <testsuite name="08 Quản trị / Xóa danh mục trống" id="5deeda2a-cbdf-4b56-bed6-838364f6e189" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.030">
     <testcase name="Có X-Request-ID để truy vết log" time="0.030" classname="08QunTrXoaDanhMcTrng"/>
     <testcase name="Header bảo mật nosniff" time="0.030" classname="08QunTrXoaDanhMcTrng"/>
     <testcase name="Thời gian phản hồi &lt; 2s" time="0.030" classname="08QunTrXoaDanhMcTrng"/>
     <testcase name="HTTP 204" time="0.030" classname="08QunTrXoaDanhMcTrng"/>
   </testsuite>
-  <testsuite name="08 Quản trị / Buyer tạo danh mục → 403" id="963a1fae-99c7-4e9b-992c-134225afbcc3" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.007">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="08QunTrBuyerToDanhMc403"/>
-    <testcase name="Header bảo mật nosniff" time="0.007" classname="08QunTrBuyerToDanhMc403"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="08QunTrBuyerToDanhMc403"/>
-    <testcase name="HTTP 403" time="0.007" classname="08QunTrBuyerToDanhMc403"/>
-    <testcase name="Lỗi dạng problem+json" time="0.007" classname="08QunTrBuyerToDanhMc403"/>
+  <testsuite name="08 Quản trị / Buyer tạo danh mục → 403" id="e934824f-5722-4de2-8a31-5e52b2f37e89" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.010">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.010" classname="08QunTrBuyerToDanhMc403"/>
+    <testcase name="Header bảo mật nosniff" time="0.010" classname="08QunTrBuyerToDanhMc403"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.010" classname="08QunTrBuyerToDanhMc403"/>
+    <testcase name="HTTP 403" time="0.010" classname="08QunTrBuyerToDanhMc403"/>
+    <testcase name="Lỗi dạng problem+json" time="0.010" classname="08QunTrBuyerToDanhMc403"/>
   </testsuite>
-  <testsuite name="08 Quản trị / Danh sách người dùng" id="66d026a0-b308-47f3-b15b-055b1047ebde" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.011">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.011" classname="08QunTrDanhSachNgiDung"/>
-    <testcase name="Header bảo mật nosniff" time="0.011" classname="08QunTrDanhSachNgiDung"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.011" classname="08QunTrDanhSachNgiDung"/>
-    <testcase name="HTTP 200" time="0.011" classname="08QunTrDanhSachNgiDung"/>
+  <testsuite name="08 Quản trị / Danh sách người dùng" id="2fb521aa-4865-40a1-bb35-430d62382ef6" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.026">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.026" classname="08QunTrDanhSachNgiDung"/>
+    <testcase name="Header bảo mật nosniff" time="0.026" classname="08QunTrDanhSachNgiDung"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.026" classname="08QunTrDanhSachNgiDung"/>
+    <testcase name="HTTP 200" time="0.026" classname="08QunTrDanhSachNgiDung"/>
   </testsuite>
-  <testsuite name="09 Bảo mật và đăng xuất / Token bị sửa → 401" id="faaad970-f60a-492b-bd44-a84e3c8900cb" timestamp="2026-11-29T09:06:57.354Z" tests="5" failures="0" errors="0" time="0.003">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.003" classname="09BoMtVaDangXutTokenBSa401"/>
-    <testcase name="Header bảo mật nosniff" time="0.003" classname="09BoMtVaDangXutTokenBSa401"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.003" classname="09BoMtVaDangXutTokenBSa401"/>
-    <testcase name="HTTP 401" time="0.003" classname="09BoMtVaDangXutTokenBSa401"/>
-    <testcase name="Lỗi dạng problem+json" time="0.003" classname="09BoMtVaDangXutTokenBSa401"/>
+  <testsuite name="09 Bảo mật và đăng xuất / Token bị sửa → 401" id="e4f86180-7ab6-4e0c-998b-4a9cdb3c0bef" timestamp="2026-11-30T14:44:45.777Z" tests="5" failures="0" errors="0" time="0.007">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="09BoMtVaDangXutTokenBSa401"/>
+    <testcase name="Header bảo mật nosniff" time="0.007" classname="09BoMtVaDangXutTokenBSa401"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="09BoMtVaDangXutTokenBSa401"/>
+    <testcase name="HTTP 401" time="0.007" classname="09BoMtVaDangXutTokenBSa401"/>
+    <testcase name="Lỗi dạng problem+json" time="0.007" classname="09BoMtVaDangXutTokenBSa401"/>
   </testsuite>
-  <testsuite name="09 Bảo mật và đăng xuất / Chuỗi SQL trong tìm kiếm chỉ là văn bản" id="2579768e-0f91-469d-8def-80944f349a1a" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.070">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.070" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
-    <testcase name="Header bảo mật nosniff" time="0.070" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.070" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
-    <testcase name="HTTP 200" time="0.070" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
+  <testsuite name="09 Bảo mật và đăng xuất / Chuỗi SQL trong tìm kiếm chỉ là văn bản" id="51e86963-a33a-4fcc-bcac-f256d2c1b4ae" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.045">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.045" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
+    <testcase name="Header bảo mật nosniff" time="0.045" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.045" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
+    <testcase name="HTTP 200" time="0.045" classname="09BoMtVaDangXutChuiSqlTrongTimKimChLaVanBn"/>
   </testsuite>
-  <testsuite name="09 Bảo mật và đăng xuất / Đăng xuất" id="47d9f91f-958a-4942-a67e-8932597bdc4b" timestamp="2026-11-29T09:06:57.354Z" tests="4" failures="0" errors="0" time="0.013">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.013" classname="09BoMtVaDangXutDangXut"/>
-    <testcase name="Header bảo mật nosniff" time="0.013" classname="09BoMtVaDangXutDangXut"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.013" classname="09BoMtVaDangXutDangXut"/>
-    <testcase name="HTTP 204" time="0.013" classname="09BoMtVaDangXutDangXut"/>
+  <testsuite name="09 Bảo mật và đăng xuất / Đăng xuất" id="23deb025-6906-487e-996a-4c0dc1f91dc2" timestamp="2026-11-30T14:44:45.777Z" tests="4" failures="0" errors="0" time="0.019">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.019" classname="09BoMtVaDangXutDangXut"/>
+    <testcase name="Header bảo mật nosniff" time="0.019" classname="09BoMtVaDangXutDangXut"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.019" classname="09BoMtVaDangXutDangXut"/>
+    <testcase name="HTTP 204" time="0.019" classname="09BoMtVaDangXutDangXut"/>
   </testsuite>
-  <testsuite name="09 Bảo mật và đăng xuất / Token cũ hết hiệu lực ngay" id="0f2ea837-b0a4-4922-880f-fdf5f377c6f6" timestamp="2026-11-29T09:06:57.354Z" tests="6" failures="0" errors="0" time="0.007">
-    <testcase name="Có X-Request-ID để truy vết log" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
-    <testcase name="Header bảo mật nosniff" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
-    <testcase name="Thời gian phản hồi &lt; 2s" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
-    <testcase name="HTTP 401" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
-    <testcase name="Lỗi dạng problem+json" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
-    <testcase name="type = session-ended" time="0.007" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+  <testsuite name="09 Bảo mật và đăng xuất / Token cũ hết hiệu lực ngay" id="da3aa0c9-4554-49c4-a40e-582861c52f7e" timestamp="2026-11-30T14:44:45.777Z" tests="6" failures="0" errors="0" time="0.010">
+    <testcase name="Có X-Request-ID để truy vết log" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+    <testcase name="Header bảo mật nosniff" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+    <testcase name="Thời gian phản hồi &lt; 2s" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+    <testcase name="HTTP 401" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+    <testcase name="Lỗi dạng problem+json" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
+    <testcase name="type = session-ended" time="0.010" classname="09BoMtVaDangXutTokenCuHtHiuLcNgay"/>
   </testsuite>
 </testsuites>
