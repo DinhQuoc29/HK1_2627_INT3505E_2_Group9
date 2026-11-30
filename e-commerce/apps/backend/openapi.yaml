@@ -17,16 +17,20 @@ info:
     `MoneyAmount`). Danh sách phân trang cursor `?limit=&cursor=` trả `{items, next_cursor}`. Chuyển trạng thái đơn mô hình
     hóa như tài nguyên con (`/orders/{id}/cancellation`, `/shipment`, `/completion`).
 
-    **Xác thực.** Access token là JWT (HS256, 15 phút) gửi qua `Authorization: Bearer`. Claim `sid` trỏ tới
+    **Xác thực.** Access token là JWT (HS256, mặc định 15 phút, cấu hình bằng `ACCESS_TOKEN_MINUTES`) gửi qua `Authorization: Bearer`. Claim `sid` trỏ tới
     `auth_sessions`; mỗi request được bảo vệ đều kiểm tra phiên còn hiệu lực nên logout có hiệu lực ngay.
     Refresh token là chuỗi ngẫu nhiên (DB chỉ lưu SHA-256), nằm trong cookie `HttpOnly; SameSite=Lax; Path=/api/v1/auth`
     và được xoay vòng ở mỗi lần làm mới. Phân quyền theo vai trò (`buyer`, `seller`, `admin`) và theo chủ sở hữu tài nguyên.
 
     **Lỗi.** Mọi lỗi trả `application/problem+json` (RFC 9457) với `type`, `title`, `status`, `detail`, `instance`.
 
-    **Giới hạn tốc độ.** Mỗi người dùng (hoặc IP nếu chưa đăng nhập) tối đa `API_RATE_LIMIT_PER_MINUTE` (mặc định 600)
-    request/phút; đăng ký/đăng nhập 20/phút/IP. Response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`; vượt ngưỡng
-    trả 429 kèm `Retry-After`. Mọi response có `X-Request-ID` để đối chiếu log.
+    **Giới hạn request.** Request có `Content-Length` vượt 1 MiB bị từ chối với 413 `payload-too-large` dạng `application/problem+json`.
+
+    **Giới hạn tốc độ.** Mỗi người dùng (hoặc IP nếu chưa đăng nhập) tối đa `API_RATE_LIMIT_PER_MINUTE` (mặc định 600,
+    đặt `0` để tắt) request/phút. Các luồng đăng ký, đăng nhập, xác minh email và đặt lại mật khẩu có giới hạn riêng
+    `RATE_LIMIT_PER_MINUTE` (mặc định 20/phút/IP); `POST /events` dùng `EVENTS_RATE_LIMIT_PER_MINUTE` (mặc định
+    120/phút/IP). Response có `X-RateLimit-Limit`, `X-RateLimit-Remaining`; vượt ngưỡng trả 429 kèm `Retry-After`.
+    Mọi response có `X-Request-ID` để đối chiếu log.
 servers:
   - url: http://localhost:5000
     description: Dev (backend chạy trực tiếp)
@@ -376,7 +380,7 @@ paths:
         - { name: status, in: query, schema: { type: string, enum: [active, suspended] } }
         - { name: q, in: query, description: 'Tìm theo email hoặc họ tên', schema: { type: string, maxLength: 100 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-        - { name: cursor, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
       responses:
         '200':
           description: OK
@@ -590,7 +594,7 @@ paths:
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-        - { name: cursor, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
       responses:
         '200':
           description: OK
@@ -700,7 +704,7 @@ paths:
         còn khi không có từ khóa thì hiển thị sản phẩm mới trước.
       security: []
       parameters:
-        - { name: q, in: query, description: 'Từ khóa tiếng Việt có dấu hoặc không dấu.', schema: { type: string, maxLength: 255 } }
+        - { name: q, in: query, description: 'Từ khóa tiếng Việt có dấu hoặc không dấu.', schema: { type: string, maxLength: 255, pattern: '^[^\x00]*$', default: '' } }
         - name: category
           in: query
           description: Chọn danh mục cấp 1 hoặc cấp 2 theo slug. Lặp lại tham số để tìm sản phẩm thuộc bất kỳ danh mục nào đã chọn.
@@ -708,11 +712,11 @@ paths:
           explode: true
           schema:
             type: array
-            items: { type: string, minLength: 1, maxLength: 120 }
+            items: { type: string, minLength: 1, maxLength: 120, pattern: '^[^\x00]+$' }
         - { name: min_price, in: query, schema: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 } }
         - { name: max_price, in: query, schema: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 } }
-        - { name: brand, in: query, description: 'Tên thương hiệu, so khớp chính xác và không phân biệt hoa thường.', schema: { type: string, maxLength: 100 } }
-        - { name: province_code, in: query, description: 'Mã tỉnh/thành của shop.', schema: { type: string, minLength: 1, maxLength: 4 } }
+        - { name: brand, in: query, description: 'Tên thương hiệu, so khớp chính xác và không phân biệt hoa thường.', schema: { type: string, maxLength: 100, pattern: '^[^\x00]*$' } }
+        - { name: province_code, in: query, description: 'Mã tỉnh/thành của shop.', schema: { type: string, minLength: 1, maxLength: 4, pattern: '^[^\x00]+$' } }
         - { name: sort, in: query, description: 'Sắp xếp theo ngày đăng hoặc giá trước khi phân trang.', schema: { type: string, enum: [newest, price-asc, price-desc] } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
@@ -763,7 +767,7 @@ paths:
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
         - { name: max_price, in: query, description: 'Ngân sách: giá tối đa mỗi sản phẩm (VND).', schema: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 } }
-        - { name: category, in: query, description: 'Slug danh mục cấp 1 hoặc cấp 2.', schema: { type: string, minLength: 1, maxLength: 120 } }
+        - { name: category, in: query, description: 'Slug danh mục cấp 1 hoặc cấp 2.', schema: { type: string, minLength: 1, maxLength: 120, pattern: '^[^\x00]+$' } }
         - { name: X-Session-Id, in: header, description: 'UUID phiên do FE sinh; sai định dạng thì bỏ qua.', schema: { type: string, maxLength: 64 } }
       responses:
         '200':
@@ -871,7 +875,7 @@ paths:
         checkout thành công. Giới hạn `EVENTS_RATE_LIMIT_PER_MINUTE` (mặc định 120) lô mỗi IP mỗi phút.
       security: [{}, { bearerAuth: [] }]
       parameters:
-        - { name: X-Session-Id, in: header, required: true, description: 'UUID phiên do FE sinh và lưu lại.', schema: { type: string, format: uuid } }
+        - { name: X-Session-Id, in: header, required: true, description: 'UUID phiên do FE sinh và lưu lại.', schema: { type: string, format: uuid, maxLength: 64 } }
       requestBody:
         required: true
         content:
@@ -974,7 +978,7 @@ paths:
       summary: Danh sách sản phẩm của người bán
       security: [{ bearerAuth: [] }]
       parameters:
-        - { name: q, in: query, description: Tìm theo tên không phân biệt dấu, schema: { type: string, maxLength: 255 } }
+        - { name: q, in: query, description: Tìm theo tên không phân biệt dấu, schema: { type: string, maxLength: 255, pattern: '^[^\x00]*$', default: '' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/SellerProductStatus' } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
@@ -1672,14 +1676,14 @@ paths:
         `price` là đối tượng `MoneyAmount`, tình trạng hàng nằm trong `availability`, phân trang trả `page` và `next_page`
         (null khi hết) thay cho `has_more`. Tham số truy vấn giữ nguyên như v1.
       parameters:
-        - { name: q, in: query, schema: { type: string, maxLength: 255 } }
-        - { name: category, in: query, style: form, explode: true, schema: { type: array, items: { type: string, maxLength: 120 } } }
-        - { name: min_price, in: query, schema: { type: integer, format: int64, minimum: 0 } }
-        - { name: max_price, in: query, schema: { type: integer, format: int64, minimum: 0 } }
-        - { name: brand, in: query, schema: { type: string, maxLength: 100 } }
-        - { name: province_code, in: query, schema: { type: string, maxLength: 4 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 255, pattern: '^[^\x00]*$', default: '' } }
+        - { name: category, in: query, style: form, explode: true, schema: { type: array, items: { type: string, minLength: 1, maxLength: 120, pattern: '^[^\x00]+$' } } }
+        - { name: min_price, in: query, schema: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 } }
+        - { name: max_price, in: query, schema: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 } }
+        - { name: brand, in: query, schema: { type: string, maxLength: 100, pattern: '^[^\x00]*$' } }
+        - { name: province_code, in: query, schema: { type: string, minLength: 1, maxLength: 4, pattern: '^[^\x00]+$' } }
         - { name: sort, in: query, schema: { type: string, enum: [newest, price-asc, price-desc] } }
-        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
       responses:
         '200':
@@ -1745,7 +1749,7 @@ components:
       name: cursor
       in: query
       description: Con trỏ không trong suốt lấy từ `next_cursor` của trang trước
-      schema: { type: string }
+      schema: { type: string, maxLength: 200 }
   responses:
     AuthSession:
       description: Phiên đã được tạo; refresh token nằm trong cookie HttpOnly `refresh_token`
@@ -2261,7 +2265,7 @@ components:
     Province:
       type: object
       properties:
-        code: { type: string, example: HN }
+        code: { type: string, example: '01' }
         name: { type: string, example: Hà Nội }
     CreateShopRequest:
       type: object
