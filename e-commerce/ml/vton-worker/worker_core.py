@@ -8,14 +8,16 @@ from __future__ import annotations
 
 import hmac
 import logging
+from pathlib import Path
 from typing import Callable
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from catvton_engine import TryOnEngine
-from r2_uploader import ResultUploader
+from r2_uploader import IMMUTABLE_CACHE_CONTROL, ResultUploader
 
 log = logging.getLogger("vton.worker")
 
@@ -142,13 +144,33 @@ def build_local_fastapi_app(
     webhook_secret: str = "",
     fetcher: Callable[[str], bytes] = download_garment_bytes,
     callback_sender: Callable[..., None] = send_backend_callback,
+    results_dir: Path | None = None,
+    volume_reloader: Callable[[], None] | None = None,
 ) -> FastAPI:
-    """FastAPI app độc lập để chạy kiểm thử cục bộ hoặc tự host trên Colab T4 + Cloudflare Tunnel."""
+    """FastAPI app dùng chung cho Modal Serverless GPU và dev local."""
     app = FastAPI(title="CatVTON Try-On Worker")
 
     @app.get("/healthz")
     def healthz():
         return {"status": "ok"}
+
+    if results_dir is not None:
+        root = Path(results_dir).resolve()
+
+        @app.get("/results/{file_path:path}")
+        def serve_result(file_path: str):
+            target = (root / file_path.lstrip("/")).resolve()
+            if not str(target).startswith(str(root)):
+                raise HTTPException(status_code=400, detail="Invalid path")
+            if not target.exists() and volume_reloader is not None:
+                volume_reloader()
+            if not target.exists() or not target.is_file():
+                raise HTTPException(status_code=404, detail="Result not found")
+            return FileResponse(
+                target,
+                media_type="image/webp",
+                headers={"Cache-Control": IMMUTABLE_CACHE_CONTROL},
+            )
 
     @app.post("/render", response_model=TryOnRenderResponse)
     def render(body: TryOnRenderRequest, authorization: str | None = Header(default=None)):

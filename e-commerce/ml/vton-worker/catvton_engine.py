@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Protocol, Sequence
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from mannequin_store import DEFAULT_CANVAS_SIZE, MannequinStore
 
@@ -102,6 +102,7 @@ class CatVTONEngine:
             attn_ckpt=attn_ckpt_path,
             attn_ckpt_version="mix",
             weight_dtype=weight_dtype,
+            skip_safety_check=True,
             use_tf32=device.startswith("cuda"),
             device=device,
         )
@@ -131,7 +132,9 @@ class CatVTONEngine:
                 width=DEFAULT_CANVAS_SIZE[0],
                 generator=generator,
             )
-            current_person = result_list[0]
+            soft_mask = mask.convert("L").resize(person_in.size, Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(4))
+            gen_rgb = result_list[0].convert("RGB").resize(person_in.size, Image.Resampling.LANCZOS)
+            current_person = Image.composite(gen_rgb, person_in.convert("RGB"), soft_mask)
         assert current_person is not None
         return _encode_webp(current_person)
 
