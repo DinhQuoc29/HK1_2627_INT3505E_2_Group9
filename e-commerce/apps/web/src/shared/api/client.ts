@@ -76,6 +76,50 @@ export type AdminUserPage = { items: AdminUser[]; next_cursor: string | null }
 export type AdminUserQuery = { q?: string; role?: Role | ''; status?: 'active' | 'suspended' | ''; cursor?: string; limit?: number }
 export type FieldError = { field: string; message: string }
 
+export type TryOnMannequin = {
+  id: string
+  name: string
+  gender: 'female' | 'male'
+  style: string
+  preview_url: string
+}
+export type TryOnCutoutAsset = {
+  product_id: string
+  status: 'pending' | 'ready' | 'failed'
+  cutout_url: string | null
+  updated_at: string | null
+}
+export type TryOnQuota = {
+  daily_limit: number
+  used_today: number
+  remaining: number
+  resets_at: string
+}
+export type TryOnResolvedItem = {
+  product_id: string
+  slot: string
+  cloth_type: string | null
+  image_url: string
+  cutout_url: string | null
+}
+export type TryOnJobStatus = 'queued' | 'running' | 'completed' | 'failed'
+export type TryOnJob = {
+  id: string
+  status: TryOnJobStatus
+  cache_hit: boolean
+  fallback_to_2d: boolean
+  bundle_hash: string
+  mannequin_id: string
+  result_url: string | null
+  wearable_items: TryOnResolvedItem[]
+  accessory_items: TryOnResolvedItem[]
+  error_code: string | null
+  error_detail: string | null
+  quota: TryOnQuota
+  created_at: string
+  completed_at: string | null
+}
+
 /** Lỗi problem+json (RFC 9457) từ backend, hoặc lỗi mạng (status = 0). */
 export class ApiError extends Error {
   constructor(
@@ -210,4 +254,11 @@ export const api = {
   },
   adminUpdateUser: (id: string, b: { role?: 'buyer' | 'admin'; status?: 'active' | 'suspended' }) => authed<AdminUser>('PATCH', `/admin/users/${id}`, b),
   unlinkIdentity: (provider: Provider) => authed<null>('DELETE', `/users/me/identities/${provider}`),
+  tryonMannequins: () => request<{ items: TryOnMannequin[] }>('GET', '/tryon/mannequins'),
+  tryonCutouts: (productIds: string[]) =>
+    request<{ items: TryOnCutoutAsset[] }>('GET', `/tryon/cutouts?product_ids=${encodeURIComponent(productIds.join(','))}`),
+  tryonQuota: () => authed<TryOnQuota>('GET', '/tryon/quota'),
+  createTryonJob: (body: { mannequin_id: string; items: { product_id: string; slot: string }[] }) =>
+    authed<TryOnJob>('POST', '/tryon/jobs', body),
+  getTryonJob: (jobId: string) => authed<TryOnJob>('GET', `/tryon/jobs/${encodeURIComponent(jobId)}`),
 }

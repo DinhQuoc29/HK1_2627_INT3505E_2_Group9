@@ -1,6 +1,7 @@
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AccountPage from './buyer/AccountPage'
+import OutfitStudioPage from './buyer/outfit-studio/OutfitStudioPage'
 import SellerRegisterPage from './seller/SellerRegisterPage'
 import SellerShopPage from './seller/SellerShopPage'
 import SellerProductsPage from './seller/products/SellerProductsPage'
@@ -37,6 +38,8 @@ export function AppRoutes() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            {/* Phễu quyền lợi: khách chưa đăng nhập vẫn xem & đổi đồ 2D ($0); bấm Mặc thử AI cần đăng nhập. */}
+            <Route path="/outfit-studio" element={<OutfitStudioPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/account" element={<AccountPage />} />
               <Route element={<RoleRoute roles={['buyer', 'seller']} />}>

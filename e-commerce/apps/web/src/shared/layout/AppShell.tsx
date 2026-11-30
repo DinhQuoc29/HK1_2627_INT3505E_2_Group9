@@ -8,7 +8,11 @@ import { Logo } from '../auth/components/AuthLayout'
 import { homeFor, roleLabel } from '../auth/roles'
 
 const nav = {
-  buyer: [{ to: '/account', label: 'Tài khoản' }, { to: '/seller/register', label: 'Bán hàng' }],
+  buyer: [
+    { to: '/outfit-studio', label: 'Phối đồ 2D' },
+    { to: '/account', label: 'Tài khoản' },
+    { to: '/seller/register', label: 'Bán hàng' },
+  ],
   admin: [{ to: '/admin', label: 'Người dùng' }, { to: '/admin/sellers', label: 'Duyệt người bán' }, { to: '/account', label: 'Tài khoản' }],
 } as const
 
