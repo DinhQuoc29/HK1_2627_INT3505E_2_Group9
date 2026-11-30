@@ -14,6 +14,7 @@ Tài khoản nhà bán: seller.tiki<seller_id>@example.com, mật khẩu chung S
 import argparse
 import collections
 import random
+import re
 from datetime import datetime, timedelta, timezone
 
 import seed_common as sc  # noqa: E402  (seed_common thêm src/ vào sys.path)
@@ -30,6 +31,9 @@ INACTIVE_RATE = 0.02      # sản phẩm shop đã tạm ẩn
 OUT_OF_STOCK_RATE = 0.04  # tồn kho 0
 NEW_RATE = 0.04           # đăng trong 7 ngày gần nhất (kiểm thử "sản phẩm mới" của Popular)
 HISTORY_DAYS = 180
+# Bộ dữ liệu gốc lấy nhiều từ mục đồ lót (~21% quần áo): chỉ giữ các món bán chạy nhất cho cân đối.
+UNDERWEAR_CAP = 30
+UNDERWEAR = re.compile(r"\blot\b|nang nguc|bralette|corset")
 
 
 def _rng(*key) -> random.Random:
@@ -86,11 +90,22 @@ def _created_at(tiki_id: str, now: datetime) -> datetime:
     return now - timedelta(days=days)
 
 
+def is_underwear(row: dict) -> bool:
+    return sc.map_category(row["category_name"]) == "quan-ao" and bool(UNDERWEAR.search(sc.fold(row["category_name"])))
+
+
+def underwear_to_keep(rows: list[dict]) -> set[str]:
+    """UNDERWEAR_CAP món đồ lót bán chạy nhất (theo quantity_sold của Tiki), id Tiki."""
+    items = sorted((r for r in rows if is_underwear(r)), key=lambda r: (-_int(r["quantity_sold"]), r["product_id"]))
+    return {r["product_id"] for r in items[:UNDERWEAR_CAP]}
+
+
 def build(rows: list[dict], sellers: dict[str, dict], now: datetime):
     """Chuyển dòng CSV thành bản ghi DB (chưa ghi). Trả về (users, shops, products, images, stocks, stats)."""
     stats = collections.Counter()
     products, images, stocks = [], [], []
     used_sellers: dict[str, str] = {}
+    keep_underwear = underwear_to_keep(rows)
 
     for row in rows:
         slug = sc.map_category(row["category_name"])
@@ -98,6 +113,9 @@ def build(rows: list[dict], sellers: dict[str, dict], now: datetime):
         name = row["name"].strip()[:255]
         if slug is None:
             stats["skip_category"] += 1
+            continue
+        if is_underwear(row) and row["product_id"] not in keep_underwear:
+            stats["skip_underwear"] += 1
             continue
         if price <= 0 or not name:
             stats["skip_invalid"] += 1
@@ -174,11 +192,32 @@ def write(conn, users, shops, products, images, stocks) -> dict:
     return inserted
 
 
+def prune(conn, rows: list[dict], kept: set) -> tuple[int, int]:
+    """Gỡ sản phẩm seed từ lần chạy trước nhưng nay không còn được chọn (vd. đồ lót vượt UNDERWEAR_CAP).
+    Chưa có đơn/đánh giá thì xóa hẳn; đã có (vd. đơn bạn tự đặt trên web) thì chỉ ẩn để giữ lịch sử đơn."""
+    stale = [sc.seed_uuid("product", r["product_id"]) for r in rows]
+    stale = [pid for pid in stale if pid not in kept]
+    if not stale:
+        return 0, 0
+    params = {"ids": stale}
+    deleted = conn.execute(text("""
+        DELETE FROM products p WHERE p.id = ANY(:ids)
+           AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)
+           AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.product_id = p.id)"""), params).rowcount
+    hidden = conn.execute(text("""
+        UPDATE products SET status = 'inactive', updated_at = now()
+         WHERE id = ANY(:ids) AND status <> 'inactive'"""), params).rowcount
+    conn.execute(text("DELETE FROM product_popularity WHERE product_id = ANY(:ids)"), params)
+    return deleted, hidden
+
+
 def main() -> None:
     sc.utf8_console()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--redownload", action="store_true", help="tải lại CSV dù đã có")
     parser.add_argument("--dry-run", action="store_true", help="chỉ in thống kê, không ghi DB")
+    parser.add_argument("--prune", action="store_true",
+                        help="gỡ sản phẩm seed cũ không còn được chọn (chạy simulate_activity.py --clear trước)")
     args = parser.parse_args()
 
     sc.require_local_db()
@@ -189,7 +228,8 @@ def main() -> None:
 
     users, shops, products, images, stocks, stats = build(rows, sellers, now)
     print(f"Đọc {len(rows)} sản phẩm Tiki -> giữ {len(products)} (bỏ {stats['skip_category']} ngoài 12 danh mục, "
-          f"{stats['skip_invalid']} thiếu giá/tên); {len(shops)} shop.")
+          f"{stats['skip_invalid']} thiếu giá/tên, {stats['skip_underwear']} đồ lót vượt mức {UNDERWEAR_CAP}); "
+          f"{len(shops)} shop.")
     for slug, n in sorted(((k, v) for k, v in stats.items() if not k.startswith("skip")), key=lambda x: -x[1]):
         print(f"  {slug:<26}{n:>5}")
     if args.dry_run:
@@ -198,6 +238,9 @@ def main() -> None:
     from db import engine
     with engine.begin() as conn:                        # một transaction: lỗi giữa chừng thì không ghi gì
         inserted = write(conn, users, shops, products, images, stocks)
+        if args.prune:
+            deleted, hidden = prune(conn, rows, {p["id"] for p in products})
+            print(f"Đã gỡ sản phẩm không còn chọn: xóa {deleted}, ẩn {hidden} (có đơn/đánh giá nên giữ lại).")
     print("Đã ghi mới: " + ", ".join(f"{k}={v}" for k, v in inserted.items())
           + "  (0 nghĩa là đã có từ lần chạy trước)")
     print(f"Đăng nhập shop bất kỳ: {EMAIL_TEMPLATE.format(TIKI_TRADING_ID)} / {SELLER_PASSWORD}")

@@ -3,6 +3,7 @@
     cd apps/backend
     .venv/bin/python scripts/simulate_activity.py              # Windows: .venv\\Scripts\\python ...
     .venv/bin/python scripts/simulate_activity.py --reset      # xóa dữ liệu giả lập cũ rồi sinh lại
+    .venv/bin/python scripts/simulate_activity.py --clear      # chỉ xóa (trước khi seed_catalog.py --prune)
 
 Sinh trong DAYS ngày gần nhất (tính tới lúc chạy):
 - người mua (buyer.sim<n>@example.com, mật khẩu BUYER_PASSWORD), khoảng 10% tắt cá nhân hóa;
@@ -511,6 +512,7 @@ def main() -> None:
     sc.utf8_console()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--reset", action="store_true", help="xóa dữ liệu giả lập cũ trước khi sinh")
+    ap.add_argument("--clear", action="store_true", help="chỉ xóa dữ liệu giả lập rồi dừng, không sinh mới")
     ap.add_argument("--buyers", type=int, default=800)
     ap.add_argument("--days", type=int, default=45)
     ap.add_argument("--sessions-per-day", type=int, default=220)
@@ -526,11 +528,13 @@ def main() -> None:
     with engine.begin() as conn:
         existing = conn.execute(text("SELECT count(*) FROM users WHERE email LIKE :l"),
                                 {"l": BUYER_EMAIL_LIKE}).scalar()
-        if existing and not args.reset:
+        if existing and not (args.reset or args.clear):
             raise SystemExit(f"Đã có {existing} người mua giả lập. Chạy lại với --reset để sinh mới.")
-        if args.reset:
+        if args.reset or args.clear:
             reset(conn)
             print("Đã xóa dữ liệu giả lập cũ.")
+        if args.clear:
+            return
 
         products = load_catalog(conn, now)
         scenarios = pick_scenarios(products, rng, now)
