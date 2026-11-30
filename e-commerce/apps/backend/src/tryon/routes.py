@@ -5,6 +5,7 @@ import hmac
 import uuid
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import FileResponse
 
 from accounts.authentication import CurrentAuth, get_settings
 from accounts.permissions import require_role
@@ -106,6 +107,19 @@ def get_tryon_job(
         out = service.get_job_for_user(s, user_id=auth.user.id, job_id=job_id, settings=st)
     response.headers["Cache-Control"] = "no-store"
     return out
+
+
+@router.get("/tryon/results/{bundle_hash}.webp", include_in_schema=False)
+def get_local_tryon_result(bundle_hash: str):
+    """Phục vụ ảnh kết quả Try-On (.webp) đã cache cục bộ khi chạy dev chưa cấu hình Cloudflare R2."""
+    path = service.get_local_cached_result_path(bundle_hash)
+    if path is None:
+        raise ProblemError(404, "tryon-result-not-found", "Không tìm thấy ảnh kết quả mặc thử.")
+    return FileResponse(
+        path,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.post("/tryon/internal/callback", status_code=200, name="tryon_worker_callback")

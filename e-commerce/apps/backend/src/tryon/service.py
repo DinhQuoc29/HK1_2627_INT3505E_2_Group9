@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+import httpx
 from sqlalchemy.orm import Session
 
 from accounts import repository as accounts_repo
@@ -32,6 +35,39 @@ from tryon.schema import (
 from tryon.vton_client import VtonWorkerClient
 
 log = logging.getLogger("tryon")
+
+LOCAL_TRYON_CACHE_DIR = Path(__file__).resolve().parents[2] / "var" / "tryon_cache"
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def get_local_cached_result_path(bundle_hash: str) -> Path | None:
+    """Trả về đường dẫn file .webp đã lưu cục bộ theo bundle_hash (chỉ khi khớp 64 hex)."""
+    clean = bundle_hash.strip().lower()
+    if not _HEX64_RE.match(clean):
+        return None
+    target = LOCAL_TRYON_CACHE_DIR / f"{clean}.webp"
+    return target if target.is_file() else None
+
+
+def _mirror_result_if_no_r2(bundle_hash: str, remote_url: str, settings: Settings) -> str:
+    """Khi chưa dùng Cloudflare R2, lưu bản sao WebP về backend local để trình duyệt tải cùng origin trong 2ms (không đánh thức GPU)."""
+    if settings.r2_endpoint_url.strip():
+        return remote_url
+    if not remote_url.startswith(("http://", "https://")) or not _HEX64_RE.match(bundle_hash):
+        return remote_url
+    target = LOCAL_TRYON_CACHE_DIR / f"{bundle_hash}.webp"
+    if target.is_file():
+        return f"/api/v1/tryon/results/{bundle_hash}.webp"
+    try:
+        resp = httpx.get(remote_url, timeout=30.0, follow_redirects=True)
+        resp.raise_for_status()
+        if resp.content:
+            LOCAL_TRYON_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(resp.content)
+            return f"/api/v1/tryon/results/{bundle_hash}.webp"
+    except Exception as exc:
+        log.warning("tryon_local_mirror_failed bundle_hash=%s err=%s", bundle_hash, exc)
+    return remote_url
 
 
 def _utc_day_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
@@ -175,6 +211,9 @@ def create_tryon_job(
     # Bước 1: Kiểm tra Cache toàn cục trên R2 trước — Cache HIT trả ngay $0 và KHÔNG trừ quota user.
     cached = repository.get_cache(s, bundle_hash)
     if cached is not None:
+        resolved_url = _mirror_result_if_no_r2(bundle_hash, cached.result_url, settings)
+        if resolved_url != cached.result_url:
+            cached.result_url = resolved_url
         repository.bump_cache_hit(s, cached)
         now = utcnow()
         job = repository.add_job(
@@ -241,16 +280,17 @@ def create_tryon_job(
 
     if dispatch.status == TryOnJobStatus.COMPLETED.value and dispatch.result_url:
         finished_at = utcnow()
+        final_url = _mirror_result_if_no_r2(bundle_hash, dispatch.result_url, settings)
         repository.upsert_cache(
             s,
             bundle_hash=bundle_hash,
             mannequin_id=req.mannequin_id,
             garment_items=wearable_items,
             result_r2_key=dispatch.result_r2_key or output_key,
-            result_url=dispatch.result_url,
+            result_url=final_url,
         )
         job.status = TryOnJobStatus.COMPLETED.value
-        job.result_url = dispatch.result_url
+        job.result_url = final_url
         job.completed_at = finished_at
     elif dispatch.status == TryOnJobStatus.RUNNING.value:
         job.status = TryOnJobStatus.RUNNING.value
