@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 from typing import Callable, Protocol
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 log = logging.getLogger("cutout")
 
@@ -49,12 +49,19 @@ def _default_rembg_remove(image_bytes: bytes, model_name: str) -> bytes:
 
 
 def trim_and_pad_rgba(img: Image.Image, *, max_size: int = 768, pad_ratio: float = 0.04) -> Image.Image:
-    """Cắt sát viền trong suốt thừa, thêm đệm nhẹ 4% và thu gọn cạnh dài tối đa `max_size`."""
+    """Cắt sát viền trong suốt thừa (bỏ các đốm nhiễu nhỏ từ segmentation), thêm đệm nhẹ và thu gọn cạnh dài."""
     rgba = img.convert("RGBA")
     alpha = rgba.getchannel("A")
-    bbox = alpha.getbbox()
+    # Lọc ngưỡng + erode nhẹ khi tìm bbox để bỏ các hạt nhiễu rời vài pixel ở mép ảnh (như trên u2net_cloth_seg).
+    cleaned_mask = alpha.point(lambda p: 255 if p >= 128 else 0).filter(ImageFilter.MinFilter(5))
+    bbox = cleaned_mask.getbbox() or alpha.getbbox()
     if bbox is not None:
-        rgba = rgba.crop(bbox)
+        # Mở rộng lại đúng bán kính 2px của MinFilter(5) để giữ nguyên rìa mềm gốc quanh vật thể chính.
+        left = max(0, bbox[0] - 2)
+        top = max(0, bbox[1] - 2)
+        right = min(rgba.width, bbox[2] + 2)
+        bottom = min(rgba.height, bbox[3] + 2)
+        rgba = rgba.crop((left, top, right, bottom))
     w, h = rgba.size
     if max(w, h) > max_size:
         rgba.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
@@ -63,6 +70,21 @@ def trim_and_pad_rgba(img: Image.Image, *, max_size: int = 768, pad_ratio: float
     canvas = Image.new("RGBA", (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
     canvas.paste(rgba, (pad, pad), rgba)
     return canvas
+
+
+def compute_top_anchor_x(img: Image.Image, *, top_fraction: float = 0.24) -> float:
+    """Tính trọng tâm ngang (%) của vùng cổ/vai (24% phía trên) để căn giữa đúng trục ma-nơ-canh."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    if w == 0 or h == 0:
+        return 50.0
+    alpha = rgba.getchannel("A")
+    top_h = max(1, round(h * top_fraction))
+    raw = alpha.crop((0, 0, w, top_h)).tobytes()
+    xs = [idx % w for idx, val in enumerate(raw) if val >= 128]
+    if not xs:
+        return 50.0
+    return round((sum(xs) / len(xs)) / w * 100.0, 1)
 
 
 def remove_background_to_png(

@@ -13,7 +13,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from batch_rembg import load_catalog_tasks, run_catalog_batch  # noqa: E402
-from cutout_core import LocalDiskUploader, compute_source_hash, remove_background_to_png  # noqa: E402
+from cutout_core import (  # noqa: E402
+    LocalDiskUploader,
+    compute_source_hash,
+    compute_top_anchor_x,
+    remove_background_to_png,
+)
 
 
 def _make_sample_png_with_margin() -> bytes:
@@ -38,6 +43,20 @@ def test_remove_background_trims_and_preserves_alpha():
         alpha = result.getchannel("A")
         assert alpha.getpixel((0, 0)) == 0
         assert alpha.getpixel((24, 34)) == 255
+
+
+def test_compute_top_anchor_x_detects_asymmetric_shoulder():
+    """Váy xòe lệch trái có phần vai nằm bên phải -> topAnchorX phải > 55% thay vì 50%."""
+    img = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+    # Cổ/vai tập trung ở x=[60..80] (tâm ~70%), còn tà váy xòe xuống góc trái x=[10..80].
+    for y in range(0, 24):
+        for x in range(60, 80):
+            img.putpixel((x, y), (30, 30, 30, 255))
+    for y in range(24, 100):
+        for x in range(10, 80):
+            img.putpixel((x, y), (30, 30, 30, 255))
+    anchor_x = compute_top_anchor_x(img)
+    assert 68.0 <= anchor_x <= 71.0
 
 
 def test_catalog_batch_resume_and_error_isolation(tmp_path: Path):
