@@ -1,0 +1,125 @@
+query_id,split,type,query,target_source_id,category,title_pattern,required_features,exclude_title
+d001,dev,exact,TenCloud screen protector case for ID205L,B09ZPBGNKS,,,,
+d002,dev,exact,Apple wired Lightning EarPods with volume control,B0C65FBHHL,,,,
+d003,dev,exact,Nile Bedding luxury hotel Egyptian cotton sheets,B01JGR1NPI,,,,
+d004,dev,exact,Painted Word Phil Cousineau,1936740176,,,,
+d005,dev,exact,Wordsworth and Black medium nib fountain pen,B0BN4FX4J3,,,,
+d006,dev,broad,smartphone grips,,Phones and Accessories,popgrip|phone grip|phone grips|popsocket|popsockets,,case only
+d007,dev,broad,wireless headphones for children,,Audio Equipment,headphones|headset,title:wireless|bluetooth&title:child|children|kid|kids|toddler|girls|boys,cover|case|earpads
+d008,dev,broad,bow ties,,Bags and Accessories,bow tie|bowtie|bow ties|bowties,,
+d009,dev,broad,serving trays,,Kitchenware,serving tray|serving trays|serving platter|serving platters,,cutting board|charcuterie board
+d010,dev,broad,electric blankets,,Household Goods,heated blanket|electric blanket|heated throw|electric throw,,
+d011,dev,broad,fountain pens,,School Supplies,fountain pen|fountain pens,,ink only|refill only|converter only|cartridges only
+d012,dev,descriptive,an iphone 5 protective case that comes with a holster,,Phones and Accessories,case|holster,iphone\s*5\b|iphone\s*5s\b&holster,
+d013,dev,descriptive,bluetooth headphones that fold flat for travel,,Audio Equipment,headphones|headset,title:bluetooth|wireless&foldable|folding|fold flat,case|earpad|cable only
+d014,dev,descriptive,a laptop bag I can use as a work purse,,Computers and Accessories,backpack|laptop bag|purse,laptop|computer&work|business|teacher&purse|women,
+d015,dev,descriptive,a drawstring backpack multipack for party favors,,Bags and Accessories,drawstring backpack|drawstring bag|drawstring backpacks|drawstring bags,pack|bulk&party|favor,
+d016,dev,descriptive,a wine glass for someone's fortieth birthday,,Kitchenware,wine glass|wine glasses,40th|fortieth&birthday,
+d017,dev,descriptive,a clear plastic page protector that loads from the top,,School Supplies,sheet protector|sheet protectors|page protector|page protectors,clear&top.load|top loading,
+d018,dev,descriptive,a monthly refill for an at a glance planner,,Stationery,planner refill|planner refills,at.a.glance&monthly,
+d019,dev,no_match,a set of goalie leg pads for ice hockey,,,goalie leg pads|hockey goalie pads,,
+d020,dev,no_match,unscented dishwasher detergent pods,,,dishwasher detergent|dishwasher pods,,
+d021,dev,no_match,a spare tire for a motorcycle,,,motorcycle tire|motorcycle tyre,,
+d022,dev,no_match,an eyepiece for a 10 inch dobsonian telescope,,,dobsonian telescope|telescope eyepiece,,
+d023,dev,no_match,kid size snowboard with bindings,,,snowboard bindings|snowboard with bindings,,
+d024,dev,no_match,a freestanding gas oven with a built in grill,,,gas oven|gas range|gas cooker,,
+t001,test,exact,Bastmei OnePlus 7T gravel green case,B07ZPSG8P5,,,,
+t002,test,exact,Seidio Surface holster gold for iPhone 5s,B00B6ZMBQE,,,,
+t003,test,exact,MOHEYO iPhone 13 case with magnetic removable wallet,B09P4VGJQZ,,,,
+t004,test,exact,LG Voyager VX-10000 home travel charger,B001RRM7RY,,,,
+t005,test,exact,Soundfreaq Sound Rise II,B09V9MMPQ4,,,,
+t006,test,exact,Maxell 199793 Bass 13 headphones,B07XFDNQ98,,,,
+t007,test,exact,Monoprice 107192 RCA splitter,B0C2VGFK2X,,,,
+t008,test,exact,Lenovo Legion 5 5800H RTX 3070,B09ZKZHFM8,,,,
+t009,test,exact,HP Pavilion 550-a114 desktop,B010THHD80,,,,
+t010,test,exact,NavePoint 4U vertical rack rails,B07NKC5Q4T,,,,
+t011,test,exact,Columbia women's Whirlibird interchange jacket,B008FLJOV2,,,,
+t012,test,exact,City Threads girls cotton cami dress,B01MCRRIKO,,,,
+t013,test,exact,ASICS Gel Kayano 26 men's,B07QY9WXQQ,,,,
+t014,test,exact,Dunham Windsor waterproof Oxford,B0014806C4,,,,
+t015,test,exact,Sanuk Yoga Sling 2 light natural,B01IAKCZEK,,,,
+t016,test,exact,Coach Nolita 15 wristlet,B09VFTX293,,,,
+t017,test,exact,Eberlestock F1 Mainframe,B076MDHHGC,,,,
+t018,test,exact,Fox Run English muffin rings set of four,B01LW3OA1S,,,,
+t019,test,exact,Elena Ray Om Mandala 14 by 14 canvas,B07N9773T4,,,,
+t020,test,exact,Sunbeam BSV9GFS-R825-12A44 blanket,B07L778NKZ,,,,
+t021,test,exact,notes from a kidwatcher,0435088688,,,,
+t022,test,exact,Assimilation and Contrast in Social Psychology,1841694495,,,,
+t023,test,exact,Easy Kill Rhona MacLeod,0340922435,,,,
+t024,test,exact,Tombow 68722 mini correction tape,B001LDKAU0,,,,
+t025,test,exact,Avery 22816 printable square labels,B0B6QVDF6Q,,,,
+t026,test,broad,phone protective cases,,Phones and Accessories,case|cover,,carrying case|airpods|earbuds|apple watch|smartwatch|screen protector only|tablet|ipad
+t027,test,broad,watch bands,,Phones and Accessories,band|bands|strap|straps,watch|smartwatch|iwatch|fitbit,screen protector|case only|armband|shoulder strap|phone|wallet case|charms|decorative rings
+t028,test,broad,portable chargers,,Phones and Accessories,power bank|powerbank|portable charger|portable battery,,case|cable only
+t029,test,broad,bluetooth headphones,,Audio Equipment,headphones|headsets|headset,title:bluetooth,case|replacement|earpads|cable|cover|adapter
+t030,test,broad,wired in-ear earbuds,,Audio Equipment,earbuds|earphones|in-ear|iem,title:wired|usb.c|lightning|3\.5\s*mm|detachable cable|iem,case|replacement|adapter|covers|wireless
+t031,test,broad,computer screens,,Computers and Accessories,monitor|monitors|desktop screen,,stand|mount|adapter|cable|protector|extender|video card|power cord|replacement
+t032,test,broad,laptop computers,,Computers and Accessories,laptop|notebook|chromebook,,case|bag|sleeve|skin|decal|battery|charger|backpack|sticker|stand|mount|stickers|cooling pad|holder|fan|desk|screen protector|replacement|brush|webcam|keyboard|cable|adapter|external|usb hub|usb splitter|lcd display touch screen panel
+t033,test,broad,usb flash storage,,Computers and Accessories,flash drive|flash drives|thumb drive|memory stick|usb stick,,case|keychain only
+t034,test,broad,baby bodysuits,,Clothing,bodysuit|bodysuits|onesie|onesies,baby|infant|newborn|toddler,adult|women
+t035,test,broad,cargo pants,,Clothing,cargo pants|cargo trousers,,shorts|walk short|scrubs
+t036,test,broad,running shoes,,Footwear,running shoes|running shoe|runners,,laces|insoles|socks
+t037,test,broad,slippers for indoors,,Footwear,slippers|house shoes,indoor|house|slippers,boots|kitten heels|dress sandals|garden clogs
+t038,test,broad,sandals,,Footwear,sandal|sandals,,socks
+t039,test,broad,wallets,,Bags and Accessories,wallet|wallets|bifold|trifold|billfold,,phone case|keychain only
+t040,test,broad,neckties,,Bags and Accessories,necktie|neckties|neck tie|neck ties|tie|ties,,bowtie|bow tie|bow ties|hair tie|hair ties|tie clip|tie clips|clip set|tie dye|suitcase straps
+t041,test,broad,coffee mugs,,Kitchenware,mug|mugs,coffee|mug|mugs,mug rack|mug warmer|replacement
+t042,test,broad,baking pans,,Kitchenware,baking pan|baking pans|loaf pan|muffin pan|bakeware|cake pan|sheet pan,,liners|rack
+t043,test,broad,wall posters,,Home Decor,poster|posters|wall print|wall prints,,table runner
+t044,test,broad,landscape wall art,,Home Decor,wall art|canvas|poster|print|painting,landscape|landscapes|mountains|seascape|coastal|countryside,skull|botanical wall art|ornate frame edged neutral
+t045,test,broad,laundry baskets,,Household Goods,laundry basket|laundry baskets|laundry hamper|laundry hampers|clothes hamper|washing basket,,
+t046,test,broad,fitted sheets,,Household Goods,fitted sheet|fitted sheets|bottom sheet|bottom sheets,,crib skirt
+t047,test,broad,camping guidebooks,,Books,camping|campground|campgrounds|camp guide|camping guide|rv camping,guide|directory|campground|campgrounds,
+t048,test,broad,pencil sharpeners,,School Supplies,sharpener|sharpeners,pencil|pencils,blade only|replacement blades
+t049,test,broad,three-ring binders,,School Supplies,binder|binders,3.ring|three.ring|o.rings|d.rings,sheet protectors|dividers|pockets only|labeled tabs
+t050,test,broad,greeting cards,,Stationery,card|cards|greeting card|notecards,birthday|thank you|greeting|anniversary|sympathy|christmas|get well,index card|business card|id card|envelopes only|square flap|envelope seal|stationery set|rsvp cards
+t051,test,descriptive,a case for an iphone 13 that also holds cards,,Phones and Accessories,case|cover,title:iphone\s*13\b(?!\s*(?:pro|max|mini))&wallet|card holder|card slot|credit cards,iphone\s*13\s*(?:pro|mini)
+t052,test,descriptive,screen guard for the 38 mm apple watch,,Phones and Accessories,protector|case|cover,apple watch&title:38\s*mm&screen protector|screen guard|tempered glass,band only|strap only
+t053,test,descriptive,a phone case with a belt clip for an older iphone,,Phones and Accessories,case|holster|cover,iphone\s*(?:4|5|6|7|8|se)\b&belt.clip|holster,
+t054,test,descriptive,replacement strap for an apple watch that looks like jewelry,,Phones and Accessories,band|strap,apple watch&rhinestone|diamond|jewelry|bracelet,case only|screen protector
+t055,test,descriptive,kids headphones with a unicorn theme and no cable needed,,Audio Equipment,headphones|headset,unicorn&bluetooth|wireless&kids|children|toddler|girls,case|earpads
+t056,test,descriptive,an alarm clock for my bedside with bluetooth audio,,Audio Equipment,alarm clock|clock radio|digital clock,bluetooth&bedside|alarm,
+t057,test,descriptive,earbuds that plug into an iphone lightning port,,Audio Equipment,earbuds|earphones|headphones,lightning&iphone,case|adapter|extension|replacement
+t058,test,descriptive,a short aux cord with an inline microphone,,Audio Equipment,audio cable|aux cord|aux cable|audio cord,microphone|mic&4\.3\s*ft|(?:1|1\.2|1\.3)\s*m\b|short&3\.5\s*mm|aux,
+t059,test,descriptive,a webcam for video calls with a cover for privacy,,Computers and Accessories,webcam|web camera,privacy cover|privacy shutter|lens cover,
+t060,test,descriptive,a compact secondary monitor around fifteen inches,,Computers and Accessories,monitor,"(?:14|15|15\.6|16)\s*(?:inch|inches|"")",mount|cable|stand|bracket
+t061,test,descriptive,a gaming laptop with an rtx 3070,,Computers and Accessories,gaming laptop|legion|alienware|rog,rtx\s*3070,case|skin|decal|backpack
+t062,test,descriptive,a small fan I can clip onto a stroller and charge by usb,,Computers and Accessories,fan,stroller&clip.on|clip on|clip&usb,case|replacement battery
+t063,test,descriptive,warm lined leggings for winter exercise,,Clothing,leggings|yoga tights,fleece|thermal|lined&winter|cold weather,jeans|thermal underwear|long johns
+t064,test,descriptive,a beach cover up that provides sun protection,,Clothing,cover\s*up|cover-up,upf|sun protection|uv protection,
+t065,test,descriptive,a sleeveless cotton summer dress for a girl,,Clothing,dress,girls|girl&cotton&sleeveless|spaghetti strap|cami,women|prom
+t066,test,descriptive,toddler paw patrol sweatshirt with a zipper,,Clothing,hoodie|sweatshirt|hoodies,paw patrol&toddler|boys|kids&zip,
+t067,test,descriptive,waterproof walking shoes,,Footwear,walking shoe|walking shoes|hiking shoe|hiking shoes|hiking boots|oxford|trail running shoes,title:waterproof|gore.tex|goretex&title:walking shoe|walking shoes,sandals|slippers|snow boots
+t068,test,descriptive,slippers with memory foam and a grippy sole,,Footwear,slipper|slippers|house shoes,memory foam&non.slip|anti.slip|rubber sole|traction|grip,
+t069,test,descriptive,lightweight slip on clogs for working in the garden,,Footwear,clog|clogs|garden shoe|garden shoes,garden&lightweight|light weight&slip.on|easy to slip|mule,
+t070,test,descriptive,red leather wallet that protects my cards from scanning,,Bags and Accessories,wallet|bifold|trifold|card holder,red&leather&rfid,phone case
+t071,test,descriptive,a pre-tied bow tie for a tuxedo,,Bags and Accessories,bow tie|bowtie,pre.tied|already tied|pretied&tuxedo|formal|wedding,
+t072,test,descriptive,a pink school backpack for a child with a water resistant exterior,,Bags and Accessories,backpack|backpacks|school bag|bookbag,pink&school|kids|girls|children&waterproof|water.resistant,
+t073,test,descriptive,a loaf tin with a lid for baking sandwich bread,,Kitchenware,loaf pan|bread pan|loaf tin|pullman|sandwich bread mold,lid|cover&bread|loaf,
+t074,test,descriptive,clear footed glasses for hot irish coffee,,Kitchenware,coffee glass|coffee glasses|coffee mugs|glass mugs|glass mug,irish coffee&footed|pedestal|stemmed&glass,
+t075,test,descriptive,reusable flexible silicone molds shaped like maple leaves,,Kitchenware,mold|molds|mould|moulds,silicone&maple leaf|maple leaves,
+t076,test,descriptive,country farmhouse wall art showing a highland cow,,Home Decor,poster|wall art|canvas|print|painting,highland cow|highland cattle&farmhouse|rustic|country,
+t077,test,descriptive,canvas artwork with a gold beach or coastline scene,,Home Decor,canvas|wall art|print|painting,gold&beach|coast|coastal|ocean,
+t078,test,descriptive,a heated blanket with adjustable temperature settings,,Household Goods,heated blanket|heating blanket|electric blanket|heated throw|electric throw,heat settings?|heat levels?|temperature settings?|temperature levels?|adjustable,
+t079,test,descriptive,collapsible plastic basket for carrying laundry,,Household Goods,basket|hamper,collapsible|foldable&plastic&laundry,
+t080,test,descriptive,a king size floral bedding set with sheets included,,Household Goods,bedding|comforter set|bed.in.a.bag|sheet set,king&floral|flowers&sheets,
+t081,test,descriptive,a reference book for identifying old fishing lures,,Books,fishing lure|fishing lures|fishing tackle,identification|identify&collectibles|collecting|antique|old|vintage,
+t082,test,descriptive,a directory of campgrounds in national forests,,Books,campground|campgrounds|camping,national forest&directory|guide,
+t083,test,descriptive,a pencil sharpener that handles both standard and jumbo pencils,,School Supplies,sharpener|sharpeners,standard|regular&jumbo|large|oversized&hole|pencils,
+t084,test,descriptive,a zip up binder with three inch rings for carrying papers,,School Supplies,binder|binders,"zip|zipper|zippered&title:3\s*(?:inch|inches|"")|three.inch&ring|rings|o.rings",
+t085,test,descriptive,a leather notebook for writing on blank unlined pages,,Stationery,journal|notebook|diary,leather&title:unlined|blank,lined notebook|lined paper
+t086,test,no_match,front ceramic brake pads for a 2018 Toyota Camry,,,brake pads,,
+t087,test,no_match,replacement refrigerator water filter cartridge,,,refrigerator water filter|fridge water filter,,
+t088,test,no_match,cordless lawn mower with battery and charger,,,lawn mower|lawnmower,,
+t089,test,no_match,a tennis racket for a beginner adult,,,tennis racket|tennis racquet,,
+t090,test,no_match,a 12 volt car battery for winter,,,car battery|automotive battery,,
+t091,test,no_match,dry cat food for indoor adult cats,,,cat food|cat kibble,,
+t092,test,no_match,a mercury free digital oral thermometer,,,oral thermometer|digital thermometer,,
+t093,test,no_match,a replacement blade for a cordless circular saw,,,circular saw blade,,
+t094,test,no_match,a mirrorless sony alpha camera body,,,sony alpha camera|mirrorless camera,,
+t095,test,no_match,a portable two burner propane camping stove,,,camping stove|camp stove|propane stove,,
+t096,test,no_match,an electric guitar starter kit with amplifier,,,electric guitar,,
+t097,test,no_match,a stainless steel kitchen sink with two bowls,,,kitchen sink|double bowl sink,,soap dispenser
+t098,test,no_match,mens steel toe welding boots size 17,,,steel toe welding boot|welding boots size 17,,
+t099,test,no_match,a 480 volt three phase industrial motor,,,three phase industrial motor|480 volt motor,,
+t100,test,no_match,a wireless printer that prints A3 color photos,,,a3 printer|photo printer,,printer paper|photo paper
