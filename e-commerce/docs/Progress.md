@@ -13,7 +13,7 @@ Cập nhật: 29/11/2026 · Nhánh: `feature/mvp-completion` (tách từ `main` 
 | REQ-03 | Phân quyền theo vai trò và chủ sở hữu | Xong | `test_security.py` (BOLA/BFLA) |
 | REQ-04 | Admin quản lý cây danh mục | **Xong (mới)** | `/admin/categories`, `catalog/admin_categories.py`, trang `/admin/categories` |
 | REQ-05 | Seller đăng/sửa/ngừng bán sản phẩm, tồn kho | Xong (+ API tồn kho riêng) | `/shops/me/products`, `/products/{id}/inventory` |
-| REQ-06 | Tìm kiếm, lọc giá/thương hiệu/tỉnh, xếp hạng theo luật | Xong (sửa xếp hạng cụm từ, tối ưu hiệu năng) | `discovery/search/rule_ranker.py`, migration 007; ML ranker đánh giá offline ở `ml/search-ranking` |
+| REQ-06 | Tìm kiếm, lọc giá/thương hiệu/tỉnh, xếp hạng theo luật | Xong (sửa xếp hạng cụm từ, tối ưu hiệu năng) | `discovery/search/rule_ranker.py`, migration 007; ML ranker đánh giá offline ở `ai/search-ranking` |
 | REQ-07 | Chi tiết sản phẩm, chặn mua hàng đã ngừng bán | Xong | `/api/v2/products/{id}`, `checkout.py` |
 | REQ-08 | Gợi ý trang chủ, sản phẩm tương tự, Phổ biến làm fallback | **Xong (mới)** | `discovery/recommendations/`, `discovery/popular/` |
 | REQ-09 | Ngân sách mỗi sản phẩm, bộ lọc eligibility chung | **Xong (mới)** | `eligibility.py`, `test_budget_cap_applies_on_model_and_fallback_paths` |
