@@ -11,7 +11,7 @@ In this project, we build a e-commerce application. This system will be integrat
 | `docs` | Tài liệu thiết kế (DB, yêu cầu, đặc tả) và tài liệu nộp bài (xem mục *Tài liệu* bên dưới) |
 | `docs/postman` | Postman collection + environment cho Newman (luồng nghiệp vụ chính, ca lỗi, phân quyền) |
 | `perf` | Kịch bản kiểm thử tải Locust và kết quả đo |
-| `ml` | Thí nghiệm xếp hạng tìm kiếm (BM25, E5) và đánh giá offline |
+| `ai` | Thí nghiệm xếp hạng tìm kiếm (BM25, E5) và đánh giá offline |
 | `docker-compose.yml` | PostgreSQL 16 (dev) và toàn bộ hệ thống trong container (db + backend + web) |
 | `../.github/workflows/ci.yml` | CI: lint OpenAPI, test backend/frontend, Newman, build Docker |
 

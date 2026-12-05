@@ -12,13 +12,13 @@ The fixed blend of **10% BM25 and 90% E5** achieved the highest NDCG@10 on the f
 | Specific-item lookups correct at rank one | 12/12 | 12/12 | 12/12 |
 | Absent-product queries returning any results | 7/8 | 8/8 | 8/8 |
 
-The table uses no rejection threshold. A useful hit has a relevance grade of 2 or 3. The assistant graded 697 query–product pairs, covering the pooled top ten and the intended targets, with method and rank hidden. The queries and judgments are assistant-authored and await independent human review. [Fresh queries](../../ml/search-ranking/data/dataset-v1/queries-v2.jsonl) · [Relevance judgments](../../ml/search-ranking/data/dataset-v1/judgments-v2.jsonl) · [Executed comparison](../../ml/search-ranking/notebooks/search-comparison.ipynb)
+The table uses no rejection threshold. A useful hit has a relevance grade of 2 or 3. The assistant graded 697 query–product pairs, covering the pooled top ten and the intended targets, with method and rank hidden. The queries and judgments are assistant-authored and await independent human review. [Fresh queries](../../ai/search-ranking/data/dataset-v1/queries-v2.jsonl) · [Relevance judgments](../../ai/search-ranking/data/dataset-v1/judgments-v2.jsonl) · [Executed comparison](../../ai/search-ranking/notebooks/search-comparison.ipynb)
 
-**Returning no results.** A separate set of 12 development queries selected a minimum raw E5 cosine score of approximately 0.8453. On the fresh test set, applying that cutoff suppressed 7 of 8 absent-product searches and also suppressed 14 of 32 answerable searches. The blend remains the leading ranker in this experiment, but that cutoff would hide results for too many shoppers seeking products in the catalog. [Development queries](../../ml/search-ranking/data/dataset-v1/queries-dev.jsonl)
+**Returning no results.** A separate set of 12 development queries selected a minimum raw E5 cosine score of approximately 0.8453. On the fresh test set, applying that cutoff suppressed 7 of 8 absent-product searches and also suppressed 14 of 32 answerable searches. The blend remains the leading ranker in this experiment, but that cutoff would hide results for too many shoppers seeking products in the catalog. [Development queries](../../ai/search-ranking/data/dataset-v1/queries-dev.jsonl)
 
 ## Initial comparison on 18 queries
 
-The four rankers ran on 598 active listings and 18 authored, unfiltered Vietnamese queries. Scores use the frozen starter judgments. [Executed notebook](../../ml/search-ranking/notebooks/search-comparison.ipynb) · [Frozen dataset](../../ml/search-ranking/data/dataset-v1/README.md)
+The four rankers ran on 598 active listings and 18 authored, unfiltered Vietnamese queries. Scores use the frozen starter judgments. [Executed notebook](../../ai/search-ranking/notebooks/search-comparison.ipynb) · [Frozen dataset](../../ai/search-ranking/data/dataset-v1/README.md)
 
 | Metric | Current rules | BM25 | E5 | Reciprocal rank fusion |
 | --- | ---: | ---: | ---: | ---: |
@@ -44,7 +44,7 @@ E5 and fusion always returned candidates because the semantic search used no sim
 
 ## Weighted score fusion
 
-The highest observed NDCG@10 was **0.880 at 10% BM25 and 90% E5**, compared with **0.865 for E5 alone** and **0.790 for reciprocal rank fusion**. Each blend scored the full catalog using per-query min-max normalization. [Method](semantic-search.md) · [Executed weight sweep](../../ml/search-ranking/notebooks/search-comparison.ipynb)
+The highest observed NDCG@10 was **0.880 at 10% BM25 and 90% E5**, compared with **0.865 for E5 alone** and **0.790 for reciprocal rank fusion**. Each blend scored the full catalog using per-query min-max normalization. [Method](semantic-search.md) · [Executed weight sweep](../../ai/search-ranking/notebooks/search-comparison.ipynb)
 
 | BM25 weight | E5 weight | NDCG@10 | Success@10 |
 | ---: | ---: | ---: | ---: |
