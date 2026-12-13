@@ -65,9 +65,9 @@ def test_seeded_search_applies_combined_filters_and_opens_product(search):
     assert str(product.id) in {item["id"] for item in response.json()["items"]}
     assert client.get(f"/api/v1/products/{product.id}").status_code == 200
     response = client.get("/api/v1/search", params={**params, "province_code": "79"})
-    assert response.json() == {"items": [], "next_offset": None}
+    assert response.json() == {"items": [], "next_offset": None, "total_count": 0}
     response = client.get("/api/v1/search", params={**params, "province_code": " 01"})
-    assert response.json() == {"items": [], "next_offset": None}
+    assert response.json() == {"items": [], "next_offset": None, "total_count": 0}
 
     product.unit_price += 1
     session.commit()
@@ -83,7 +83,7 @@ def test_one_character_search_and_paging(search):
     assert len(second["items"]) == 1
     assert first["items"][0]["id"] != second["items"][0]["id"]
     assert client.get("/api/v1/search?q=wireless&category=missing-category").status_code == 404
-    assert client.get("/api/v1/search?q=...").json() == {"items": [], "next_offset": None}
+    assert client.get("/api/v1/search?q=...").json() == {"items": [], "next_offset": None, "total_count": 0}
 
 
 def test_product_withdrawn_after_ranking_is_not_returned(search, monkeypatch):
