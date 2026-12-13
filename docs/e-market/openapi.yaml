@@ -101,13 +101,25 @@ paths:
           minimum: 0
           default: 0
           title: Offset
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - featured
+          - popular
+          - rating
+          - price-low
+          type: string
+          default: featured
+          title: Sort
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductCollection'
+                $ref: '#/components/schemas/CatalogProductCollection'
               examples:
                 page:
                   summary: First page (limit=1)
@@ -576,7 +588,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductCollection'
+                $ref: '#/components/schemas/SearchProductPage'
               examples:
                 results:
                   summary: q=tai nghe bluetooth&limit=1
@@ -7845,6 +7857,81 @@ components:
       required:
       - detail
       title: CatalogError
+    CatalogProductCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CatalogProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
+      type: object
+      required:
+      - items
+      - next_offset
+      - total_count
+      title: CatalogProductCollection
+    CatalogProductSummary:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        name:
+          type: string
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        category_slug:
+          type: string
+          title: Category Slug
+        shop:
+          $ref: '#/components/schemas/ShopSummary'
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        in_stock:
+          type: boolean
+          title: In Stock
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+        rating_average:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rating Average
+        rating_count:
+          type: integer
+          minimum: 0.0
+          title: Rating Count
+      type: object
+      required:
+      - id
+      - name
+      - brand
+      - category_slug
+      - shop
+      - unit_price_vnd
+      - in_stock
+      - primary_image_url
+      - rating_average
+      - rating_count
+      title: CatalogProductSummary
     CategoryCollection:
       properties:
         items:
@@ -8180,6 +8267,10 @@ components:
           - type: string
           - type: 'null'
           title: Next Cursor
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
         ranking_at:
           anyOf:
           - type: string
@@ -8190,25 +8281,9 @@ components:
       required:
       - items
       - next_cursor
+      - total_count
       - ranking_at
       title: PopularPage
-    ProductCollection:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/ProductSummary'
-          type: array
-          title: Items
-        next_offset:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Next Offset
-      type: object
-      required:
-      - items
-      - next_offset
-      title: ProductCollection
     ProductCreate:
       properties:
         name:
@@ -8805,6 +8880,10 @@ components:
           - type: integer
           - type: 'null'
           title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
         mode:
           type: string
           enum:
@@ -8815,6 +8894,7 @@ components:
       required:
       - items
       - next_offset
+      - total_count
       - mode
       title: RecommendedPage
     RegisterRequest:
@@ -9158,6 +9238,28 @@ components:
       - products
       - categories
       title: SearchPreviews
+    SearchProductPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
+      type: object
+      required:
+      - items
+      - next_offset
+      - total_count
+      title: SearchProductPage
     SearchSubmissionInput:
       properties:
         submission_id:
