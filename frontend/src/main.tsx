@@ -80,7 +80,9 @@ function App({ root }: { root: HTMLElement }) {
 
   function showAccount(buyer: BuyerProfile) {
     setAccount({ status: "signed_in", buyer });
-    if (path === "/register" || path === "/sign-in") navigate(homeFor(buyer), { replace: true });
+    if (path === "/register" || path === "/sign-in") {
+      navigate(path === "/sign-in" && buyer.role === "buyer" ? "/catalog" : homeFor(buyer), { replace: true });
+    }
   }
 
   return (
