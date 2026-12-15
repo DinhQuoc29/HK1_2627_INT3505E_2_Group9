@@ -292,7 +292,10 @@ Sign in as a buyer and open `/assistant`. Start a chat and ask for one type of p
 `Tôi muốn mua áo sơ mi dưới 200 nghìn` or `Find me a shirt under VND 200,000`. The assistant
 interprets the request with an LLM and uses the same hybrid ranking as the search page. It shows up to
 five active, in-stock listings within the per-item budget and explains each suggestion using catalog
-facts. When needed, it asks a clarifying question. Outfit building is deferred.
+facts. When needed, it asks a clarifying question.
+
+For the outfit demo, try `Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. I already own a straw hat.`
+The assistant uses the occasion, preferences, and pieces you already own to prioritize purchases. It shows up to two outfits with up to three purchased pieces each and an item subtotal within the shared budget. Ask to swap a piece, such as `Replace the sandals in outfit A with a cheaper pair`, or review an outfit to refresh price and stock. The outfit subtotal excludes shipping. Add the pieces you want to the cart and use the normal checkout.
 
 Conversations and the suggestions shown are saved to the buyer's account. Reopen a chat to continue it
 or refine a budget. Open old suggestions in the storefront to see current availability and prices.
@@ -305,11 +308,13 @@ under [Run E-Market locally](#run-e-market-locally). The default model is `opena
 Keep the key on the backend. The buyer can retry a saved message if Groq reaches its quota or Groq
 or search becomes temporarily unavailable.
 
+To enable **Preview on mannequin**, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the same backend `.env`. Use a token with access to Workers AI for that account. The backend uses FLUX.2 [klein] 4B on demand with the mannequin and catalog photos for a complete outfit. The preview is saved with that outfit, and you can keep using the chat and cart if it is unavailable. Use the original listing photos to inspect the products. [Cloudflare model documentation](https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/)
+
 The [API guide](docs/course/04-API-Guide.md#trợ-lý-mua-sắm) shows how to create a session,
 send a message, and reopen a chat through the authenticated API.
 
 ```powershell
-uv run --locked python -m pytest tests/test_shopping_assistant.py
+uv run --locked python -m pytest tests/test_shopping_assistant.py tests/test_assistant_outfits.py
 ```
 
 ## API versions
@@ -337,14 +342,15 @@ SELECT
     SELECT 1 FROM pg_constraint
     WHERE conrelid = to_regclass('public.checkouts') AND conname = 'checkouts_new_payment_method'
   ) AS applied_016,
-  to_regclass('public.assistant_sessions') IS NOT NULL AS applied_017;
+  to_regclass('public.assistant_sessions') IS NOT NULL AS applied_017,
+  to_regclass('public.assistant_outfit_previews') IS NOT NULL AS applied_018;
 '@ | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f -
 ```
 
-For example, if only migration 017 is missing:
+For example, if only migration 018 is missing:
 
 ```powershell
-Get-Content -LiteralPath database/migrations/017_assistant_sessions.sql -Encoding UTF8 |
+Get-Content -LiteralPath database/migrations/018_assistant_outfits.sql -Encoding UTF8 |
   docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f -
 ```
 

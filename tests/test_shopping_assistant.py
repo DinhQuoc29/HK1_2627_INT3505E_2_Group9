@@ -56,7 +56,9 @@ def test_provider_request_and_strict_response(monkeypatch, prompt):
         assert context["recent_exchanges"] == [{"shopper": "Find shirts", "assistant": "Which style?"}]
         assert context["prior_search"] == {"query": "shirt", "max_price_vnd": "220000"}
         return httpx.Response(200, request=httpx.Request("POST", url), json={
-            "choices": [{"finish_reason": "stop", "message": {"content": search_intent().model_dump_json()}}],
+            "choices": [{"finish_reason": "stop", "message": {"content": jsonlib.dumps({
+                "intent": search_intent().model_dump(exclude_none=True),
+            })}}],
         })
 
     monkeypatch.setattr(httpx, "post", reply)
@@ -77,7 +79,7 @@ def test_invalid_model_output_maps_to_provider_failure(monkeypatch, payload):
 
     def reply(url, **_):
         return httpx.Response(200, request=httpx.Request("POST", url), json={
-            "choices": [{"finish_reason": "stop", "message": {"content": jsonlib.dumps(payload)}}],
+            "choices": [{"finish_reason": "stop", "message": {"content": jsonlib.dumps({"intent": payload})}}],
         })
 
     monkeypatch.setattr(httpx, "post", reply)

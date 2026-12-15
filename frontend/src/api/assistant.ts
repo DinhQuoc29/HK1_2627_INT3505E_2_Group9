@@ -1,6 +1,14 @@
 import { requestForBuyer } from "./accounts";
 import type { Product } from "./catalog";
 
+export type AssistantOutfit = {
+  option: "A" | "B";
+  title: string;
+  pieces: { role: string; product: Product }[];
+  subtotal_vnd: string;
+  missing: string[];
+};
+
 export type AssistantReply = {
   message: string;
   needs_clarification: boolean;
@@ -8,6 +16,7 @@ export type AssistantReply = {
   max_price_vnd: string | null;
   suggestions: { product: Product; reasons: string[] }[];
   interpreter: "llm";
+  outfits?: AssistantOutfit[];
 };
 
 export type AssistantSession = {
@@ -63,4 +72,13 @@ export function sendAssistantMessage(buyerId: string, sessionId: string, message
   return requestForBuyer<AssistantExchange>(buyerId, `${sessionsPath}/${sessionId}/messages`, "POST", {
     client_message_id: messageId, content,
   });
+}
+
+export function requestOutfitPreview(
+  buyerId: string, sessionId: string, exchangeId: string, option: AssistantOutfit["option"], method: "GET" | "POST",
+) {
+  return requestForBuyer<{ image_base64: string; media_type: string }>(
+    buyerId, `${sessionsPath}/${sessionId}/exchanges/${exchangeId}/outfits/${option}/preview`,
+    method, undefined, { background: true },
+  );
 }

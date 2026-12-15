@@ -399,6 +399,17 @@ p.notice { margin: .5rem 0; }
 .chat-body > p { margin: 0 0 .8rem; }
 .chat-body .product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
 .assistant-suggestion { display: grid; gap: .5rem; align-content: start; }
+.assistant-outfits { display: grid; gap: 1rem; }
+.assistant-outfits > p { margin: 0; }
+.assistant-outfit { display: grid; gap: .75rem; padding: .9rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.assistant-outfit > header, .assistant-outfit-preview { display: grid; gap: .35rem; }
+.assistant-outfit > header h2 { margin: 0; font-size: 1rem; }
+.assistant-outfit > header h2 span { margin-inline-start: .5rem; font-weight: 500; }
+.assistant-outfit > p, .assistant-outfit > header p, .assistant-outfit .product-grid, .assistant-outfit-preview { margin: 0; }
+.assistant-outfit .product-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.assistant-outfit-piece { font-size: .85rem; }
+.assistant-outfit-preview img { display: block; width: min(100%, 20rem); height: auto; border-radius: var(--radius); }
+.assistant-outfit-preview figcaption { color: var(--muted); font-size: .85rem; }
 .reason-list { margin: 0; padding: .6rem .7rem .6rem 1.5rem; border-radius: 10px; background: var(--surface-2); font-size: .78rem; color: #3b3f58; }
 .reason-list li + li { margin-top: .2rem; }
 .typing { display: inline-flex; align-items: center; gap: .3rem; margin: 0; color: var(--muted); font-size: .9rem; }

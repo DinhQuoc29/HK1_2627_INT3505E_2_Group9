@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountRequestError } from "../api/accounts";
 import {
   assistantPath, createAssistantSession, fetchAssistantConversation, fetchAssistantSessions, sendAssistantMessage,
-  type AssistantConversation, type AssistantExchange, type AssistantSession,
+  type AssistantConversation, type AssistantExchange, type AssistantOutfit, type AssistantSession,
 } from "../api/assistant";
 import { Icon } from "../icons";
 import { navigate } from "../navigation";
+import { AssistantOutfitCard } from "./AssistantOutfitCard";
 import type { AccountState } from "./BuyerAccount";
 import { ProductCard } from "./ProductCard";
 
 type SignedIn = Extract<AccountState, { status: "signed_in" }>;
 
-const EXAMPLES = ["Tôi muốn mua áo sơ mi dưới 200 nghìn", "Running shoes under 1 million VND"];
+const EXAMPLES = ["Tôi muốn mua áo sơ mi dưới 200 nghìn", "A beach outfit under 1,000,000 VND"];
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "The assistant is temporarily unavailable. Try again.";
@@ -32,7 +33,7 @@ export function AssistantPage({ account, sessionId }: { account: AccountState; s
         <span className="assistant-avatar" aria-hidden="true"><Icon name="sparkle" size={26} /></span>
         <div>
           <h1>Shopping assistant</h1>
-          <p>Find a product within your budget in Vietnamese or English.</p>
+          <p>Find a product or build an outfit within your budget in Vietnamese or English.</p>
         </div>
       </header>
       {account.status === "loading" && <p role="status">Loading your account…</p>}
@@ -144,7 +145,9 @@ function Conversation({ account, sessionId, onTitleChange }: {
   const [newReplies, setNewReplies] = useState<string[]>([]);
   const [retryReady, setRetryReady] = useState(false);
   const active = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
   const latest = conversation?.exchanges.at(-1);
+  const outfitExchange = conversation?.exchanges.filter((exchange) => exchange.reply?.outfits?.length).at(-1);
   const retryAt = latest?.retry_at;
   const unresolved = latest && latest.status !== "completed";
 
@@ -242,6 +245,11 @@ function Conversation({ account, sessionId, onTitleChange }: {
     void send(draft);
   }
 
+  function startSwap(option: AssistantOutfit["option"]) {
+    setDraft(`For outfit ${option}, replace `);
+    input.current?.focus();
+  }
+
   return (
     <div className="assistant-conversation">
       <p className="muted">Your chat is saved. Relevant chat text is sent to an external AI model.</p>
@@ -265,7 +273,10 @@ function Conversation({ account, sessionId, onTitleChange }: {
         <ol className="chat-log" aria-label="Messages" aria-live="polite">
           {conversation.exchanges.map((exchange) => (
             <ChatMessage key={exchange.client_message_id} exchange={exchange} account={account}
-              historical={!newReplies.includes(exchange.client_message_id)} />
+              sessionId={sessionId} historical={!newReplies.includes(exchange.client_message_id)}
+              outfitActions={exchange.id === outfitExchange?.id && !pending && !unresolved ? {
+                review: (option) => void send(`Review outfit ${option}`), swap: startSwap,
+              } : undefined} />
           ))}
         </ol>
         {pending && <p className="typing" role="status"><span /><span /><span /> Waiting for the assistant…</p>}
@@ -283,7 +294,7 @@ function Conversation({ account, sessionId, onTitleChange }: {
           </div>
         )}
         <form className="search-bar assistant-form" onSubmit={submit}>
-          <input aria-label="Message" value={draft} maxLength={1000} placeholder="e.g. a shirt under 200,000 VND"
+          <input ref={input} aria-label="Message" value={draft} maxLength={1000} placeholder="e.g. a beach outfit under 1,000,000 VND"
             onChange={(event) => setDraft(event.currentTarget.value)} />
           <button type="submit" disabled={pending || Boolean(unresolved) || !draft.trim()}>
             <Icon name="send" /><span>Send</span>
@@ -294,8 +305,9 @@ function Conversation({ account, sessionId, onTitleChange }: {
   );
 }
 
-function ChatMessage({ exchange, account, historical }: {
-  exchange: AssistantExchange; account: SignedIn; historical: boolean;
+function ChatMessage({ exchange, account, sessionId, historical, outfitActions }: {
+  exchange: AssistantExchange; account: SignedIn; sessionId: string; historical: boolean;
+  outfitActions?: { review: (option: AssistantOutfit["option"]) => void; swap: (option: AssistantOutfit["option"]) => void };
 }) {
   const { content, reply, updated_at } = exchange;
   return (
@@ -320,6 +332,15 @@ function ChatMessage({ exchange, account, historical }: {
                 ))}
               </ul>
             </>}
+            {Boolean(reply.outfits?.length) && <div className="assistant-outfits">
+              {historical && <p className="muted">Saved outfit prices and availability may have changed.</p>}
+              {reply.outfits?.map((outfit) => (
+                <AssistantOutfitCard key={outfit.option} outfit={outfit} account={account} sessionId={sessionId}
+                  exchangeId={exchange.id} showCartActions={!historical && Boolean(outfitActions)}
+                  onReview={outfitActions && (() => outfitActions.review(outfit.option))}
+                  onSwap={outfitActions && (() => outfitActions.swap(outfit.option))} />
+              ))}
+            </div>}
           </div>
         </div>
       )}
