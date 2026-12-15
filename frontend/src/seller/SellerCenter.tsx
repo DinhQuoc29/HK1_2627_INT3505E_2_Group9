@@ -2,19 +2,23 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AccountRequestError } from "../api/accounts";
 import {
   advanceShopOrder, createShopProduct, fetchMyShops, fetchShopOrder, fetchShopOrders, fetchShopProduct,
-  fetchShopProducts, updateShopProduct, withdrawShopProduct,
+  fetchShopProducts, recordCodCollection, updateShopProduct, withdrawShopProduct,
   type ProductInput, type SellerOrderDetail, type SellerOrderSummary, type SellerProduct, type SellerShop,
 } from "../api/seller";
 import type { AccountState } from "../buyer/BuyerAccount";
 import { formatPrice } from "../buyer/catalogDisplay";
 import { Icon } from "../icons";
 import { navigate } from "../navigation";
+import { SellerOrderCases } from "./SellerOrderCases";
 
 export type SellerView =
   | { page: "orders"; orderId?: string }
   | { page: "products"; productId?: string };
 
-const ORDER_LABELS = { paid: "Paid – ready to dispatch", shipping: "Shipping", completed: "Completed", cancelled: "Cancelled" };
+const ORDER_LABELS = {
+  awaiting_payment: "Awaiting VNPay payment", paid: "Paid – ready to dispatch", placed: "COD placed", confirmed: "Confirmed", shipping: "Shipping",
+  completed: "Completed", delivered: "Delivered", cancelled: "Cancelled",
+};
 
 function message(failure: unknown, fallback: string) {
   return failure instanceof AccountRequestError ? failure.message : fallback;
@@ -72,7 +76,7 @@ export function SellerCenter({ account, view, shopParam }: { account: AccountSta
 }
 
 function ShopOrders({ userId, shop }: { userId: string; shop: SellerShop }) {
-  const [status, setStatus] = useState("paid");
+  const [status, setStatus] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState<{ items: SellerOrderSummary[]; next_before_order_id: string | null }>();
   const [error, setError] = useState<string>();
@@ -104,7 +108,7 @@ function ShopOrders({ userId, shop }: { userId: string; shop: SellerShop }) {
                 <td>{order.buyer_name}</td>
                 <td>{new Date(order.placed_at).toLocaleString()}</td>
                 <td>{order.item_count}</td>
-                <td>{formatPrice(order.total_vnd)}</td>
+                <td>{formatPrice(order.total_vnd)}{order.collection_status && ` · COD ${order.collection_status}`}</td>
                 <td><span className={`badge badge-${order.status}`}>{ORDER_LABELS[order.status]}</span></td>
               </tr>
             ))}
@@ -130,13 +134,26 @@ function ShopOrder({ userId, shop, orderId }: { userId: string; shop: SellerShop
     fetchShopOrder(userId, shop.id, orderId).then(setOrder, (failure: unknown) => setError(message(failure, "Could not load the order.")));
   }, [userId, shop.id, orderId]);
 
-  async function advance(step: "dispatch" | "deliver") {
+  async function advance(step: "confirm" | "dispatch" | "deliver") {
     setPending(true);
     setError(undefined);
     try {
       setOrder(await advanceShopOrder(userId, shop.id, orderId, step));
     } catch (failure) {
       setError(message(failure, "Could not update the order."));
+      fetchShopOrder(userId, shop.id, orderId).then(setOrder, () => {});
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function collectCod() {
+    setPending(true);
+    setError(undefined);
+    try {
+      setOrder(await recordCodCollection(userId, shop.id, orderId));
+    } catch (failure) {
+      setError(message(failure, "Could not record COD collection."));
       fetchShopOrder(userId, shop.id, orderId).then(setOrder, () => {});
     } finally {
       setPending(false);
@@ -152,18 +169,32 @@ function ShopOrder({ userId, shop, orderId }: { userId: string; shop: SellerShop
           <h2>Order #{order.order_id}</h2>
           <p className="order-status" role="status"><span className={`badge badge-${order.status}`}>{ORDER_LABELS[order.status]}</span></p>
           <ol className="order-timeline" aria-label="Fulfillment progress">
-            <li className="done"><Icon name="check" size={14} /> Paid</li>
+            <li className={order.status === "awaiting_payment" ? undefined : "done"}><Icon name="check" size={14} /> {order.payment_method === "cod" ? "Placed (COD due)" :
+              order.status === "awaiting_payment" ? "Awaiting VNPay payment" : "Paid"}</li>
+            {order.payment_method === "cod" && <li className={order.confirmed_at ? "done" : order.status === "cancelled" ? "skipped" : undefined}>
+              <Icon name="check" size={14} /> Confirmed by shop</li>}
             <li className={order.dispatched_at ? "done" : order.status === "cancelled" ? "skipped" : undefined}><Icon name="truck" size={14} /> Dispatched</li>
             <li className={order.delivered_at ? "done" : undefined}><Icon name="box" size={14} /> Delivered</li>
           </ol>
           <dl className="product-facts">
             <div><dt>Buyer</dt><dd>{order.buyer_name}</dd></div>
             <div><dt>Placed</dt><dd>{new Date(order.placed_at).toLocaleString()}</dd></div>
+            {order.confirmed_at && <div><dt>Confirmed</dt><dd>{new Date(order.confirmed_at).toLocaleString()}</dd></div>}
             {order.dispatched_at && <div><dt>Dispatched</dt><dd>{new Date(order.dispatched_at).toLocaleString()}</dd></div>}
             {order.delivered_at && <div><dt>Delivered</dt><dd>{new Date(order.delivered_at).toLocaleString()}</dd></div>}
             {order.cancelled_at && <div><dt>Cancelled</dt><dd>{new Date(order.cancelled_at).toLocaleString()}</dd></div>}
-            <div><dt>Total</dt><dd>{formatPrice(order.total_vnd)}</dd></div>
+            <div><dt>{order.payment_method === "cod" ? "COD amount" : "Total"}</dt><dd>{formatPrice(order.total_vnd)}</dd></div>
+            {order.cod_payment && <div><dt>COD collection</dt><dd>{order.cod_payment.collection_status}</dd></div>}
+            {order.cod_payment?.collected_at && <div><dt>Collected</dt><dd>{new Date(order.cod_payment.collected_at).toLocaleString()}</dd></div>}
+            {order.cod_payment?.collection_reference && <div><dt>Collection reference</dt><dd>{order.cod_payment.collection_reference}</dd></div>}
           </dl>
+          {order.delivery && <div className="delivery-summary">
+            <strong>Deliver to:</strong> {order.delivery.recipient_name} · {order.delivery.recipient_phone}<br />
+            {[order.delivery.address_line, order.delivery.ward, order.delivery.district,
+              order.delivery.province_code].join(", ")}
+            {order.delivery.delivery_note && <p>Note: {order.delivery.delivery_note}</p>}
+          </div>}
+          {order.carrier_name && order.tracking_number && <p>Carrier: <strong>{order.carrier_name}</strong> · Tracking: <strong>{order.tracking_number}</strong></p>}
           <ul className="checkout-items">
             {order.items.map((item) => <li key={item.product_id}>
               <strong>{item.purchased_name}</strong>
@@ -172,13 +203,30 @@ function ShopOrder({ userId, shop, orderId }: { userId: string; shop: SellerShop
             </li>)}
           </ul>
           <div className="order-actions">
-            {order.status === "paid" && <button className="checkout-action" type="button" disabled={pending}
-              onClick={() => void advance("dispatch")}>Mark as dispatched</button>}
-            {order.status === "shipping" && <button className="checkout-action" type="button" disabled={pending}
+            {order.payment_method === "cod" && order.status === "placed" &&
+              <button className="checkout-action" type="button" disabled={pending}
+                onClick={() => void advance("confirm")}>Confirm COD order</button>}
+            {(order.payment_method === "cod" ? order.status === "confirmed" : order.status === "paid") &&
+              <button className="checkout-action" type="button" disabled={pending}
+                onClick={() => void advance("dispatch")}>Mark as dispatched</button>}
+            {order.payment_method === "simulated" && order.status === "shipping" && <button className="checkout-action" type="button" disabled={pending}
               onClick={() => void advance("deliver")}>Mark as delivered</button>}
           </div>
+          {order.payment_method === "cod" && ["shipping", "delivered"].includes(order.status) &&
+            order.cod_payment?.collection_status === "pending_collection" &&
+            <div className="account-form">
+              {order.status === "shipping" && <p className="muted">
+                Record the COD payment after the buyer pays. This lets the buyer confirm receipt.
+              </p>}
+              <button className="checkout-action" type="button" disabled={pending}
+                onClick={() => void collectCod()}>Record COD collected</button>
+            </div>}
+          {order.status === "shipping" && order.cod_payment?.collection_status === "collected" &&
+            <p className="muted" role="status">COD payment recorded. Waiting for the buyer to confirm receipt.</p>}
         </section>
       )}
+      {order && ["cod", "vnpay"].includes(order.payment_method) &&
+        <SellerOrderCases userId={userId} shopId={shop.id} orderId={orderId} />}
     </div>
   );
 }

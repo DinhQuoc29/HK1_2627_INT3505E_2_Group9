@@ -25,7 +25,7 @@ from backend.messaging.outbox import OutboxEvent
 from backend.messaging.rabbitmq import HOMEPAGE_DEAD_LETTER_QUEUE, HOMEPAGE_QUEUE, SEARCH_QUEUE, EventEnvelope, declare_topology
 from backend.messaging.relay import relay_once
 
-from test_buyer_checkout import checkout_db, pay, register, reviewed_cart
+from test_buyer_checkout import checkout_db, paid_checkout, register, reviewed_cart
 
 
 def axis(index):
@@ -139,7 +139,7 @@ def test_profile_expiry_cancellation_and_stale_revision(checkout_db):
     now = datetime.now(UTC)
     with TestClient(app) as client:
         buyer, headers = register(client)
-        order = pay(client, headers, reviewed_cart(client, headers, (first,))).json()["orders"][0]["shop_order_id"]
+        order = paid_checkout(client, headers, reviewed_cart(client, headers, (first,)))["orders"][0]["shop_order_id"]
         with sessions.begin() as session:
             add_product_embedding(session, first, axis(1))
         with sessions.begin() as session:

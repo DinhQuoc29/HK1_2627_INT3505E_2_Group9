@@ -156,26 +156,36 @@ uv run --locked python -m pytest tests/test_buyer_cart.py
 ## Buyer checkout
 
 Sign in, add available products from two shops, and select **Checkout** from
-**Cart**. Review both shop totals and select **Confirm and pay**. The receipt
-shows one simulated payment split across two shop orders. If a price changes,
-review the updated amount before confirming again. If a response is lost, return
-to checkout in the same tab and select **Retry confirmation**.
+**Cart**. Enter a delivery name, phone number, and address. COD is selected by
+default. Review each shop's item subtotal, shipping fee, and amount due.
+Select **Cash on delivery (COD)** to create one `placed` order with a
+`pending_collection` amount per shop, or **VNPay sandbox** to pay in the test gateway.
+New checkout requests require `payment_method` (`cod` or `vnpay`), `delivery`, and
+`shipping_fees`. If a price or shipping fee changes, review
+the updated amount before confirming again. If a response is lost, return to
+checkout in the same tab and select **Retry confirmation**. Delivery details
+remain on the receipt even if the buyer changes their account name later.
 
 Use the seeded test database and isolated RabbitMQ virtual host described below.
 
 ```powershell
 uv run --locked python -m pytest tests/test_buyer_checkout.py
+uv run --locked python -m pytest tests/test_cod_checkout.py
 uv run --locked python -m scripts.export_openapi --check
 ```
 
 ## Buyer orders
 
 After checkout, choose a shop order from the receipt or open **My orders**.
-The detail shows the order's recorded status, purchased items, and original
-simulated payment allocation. For a paid order, select **Cancel order** and
-confirm. The cancelled order shows the reversal, and the other shop orders
-from the same checkout remain in their existing states. Select **Refresh order**
-to check the outcome if the connection drops during cancellation.
+The detail shows the recorded status, purchased items and VNPay allocation or COD
+amount due. A buyer may cancel a `placed` or `confirmed` COD order, or a `paid`
+VNPay order, before dispatch. Cancellation restores stock and voids the COD
+amount or queues a VNPay refund. All other shop orders from the same checkout retain their states. Select **Refresh
+order** to check the outcome if the connection drops during cancellation. For a
+shipped COD order, the detail shows the delivery address and dispatch time.
+**Confirm receipt** stays disabled until the seller records COD collection for that shop order.
+The page checks for payment updates every five seconds while visible. The buyer can
+still report a missing delivery. An open delivery issue requires admin review.
 
 Run the order tests with the seeded test database and isolated RabbitMQ virtual
 host described below.
@@ -245,20 +255,34 @@ image jobs and the ready and dead-letter queue depths.
 ## Seller center
 
 Sign in as a seller to open `/seller`. Pick a shop (sellers see only the shops an admin added them to).
-**Orders** lists shop orders by status; open a paid order and select **Mark as dispatched**, then
-**Mark as delivered**. Repeating a step is harmless. **Listings** creates, edits, and withdraws
+**Orders** lists shop orders by status. For COD, open a `placed` order to view the
+delivery address. Select **Confirm COD order**, then **Mark as dispatched**.
+This records the dispatch time and notifies the buyer once, even on retry.
+After the buyer pays, select **Record COD collected**. The system creates a reference
+from the shop order ID.
+The order remains in `shipping` until the buyer selects **Confirm receipt** in **My orders**
+or an admin resolves a delivery dispute.
+For a VNPay order, wait for `paid`, then select **Mark as dispatched**.
+The buyer confirms receipt to move the order from `shipping` to `delivered`.
+The buyer can report a missing delivery or request a return within seven days
+of confirming receipt. Once an approved return reaches the shop, the system
+queues a VNPay sandbox refund for admin review.
+**Listings** creates, edits, and withdraws
 products. Edits send the listing's `ETag` in `If-Match`; if someone else changed it meanwhile the page
 reloads the latest version instead of overwriting it. A listing withdrawn by an admin stays locked until
 an admin lifts the moderation hold. Listing changes reach search and discovery through the outbox.
 
 ```powershell
 uv run --locked python -m pytest tests/test_seller_center.py
+uv run --locked python -m pytest tests/test_cod_seller_fulfillment.py
+uv run --locked python -m pytest tests/test_cod_receipt_collection.py
 ```
 
 ## Reviews and moderation
 
-After the seller records delivery, the buyer opens the order and rates each item (1–5 stars, optional
-text), and can edit or remove the review later. Product pages show the average, the star distribution,
+When a prepaid order reaches `completed`, the buyer opens the order and rates each item
+(1–5 stars, optional text), and can edit or remove the review later. For COD, reviews become available
+after the buyer confirms receipt. Product pages show the average, the star distribution,
 and published reviews with the author shortened to first name and last initial. Signed-in buyers can
 report a review or a listing. Search accepts a minimum rating; unrated products are excluded when a
 minimum is set.
@@ -327,8 +351,13 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`007_checkout.sql`](database/migrations/007_checkout.sql),
 [`008_popularity.sql`](database/migrations/008_popularity.sql),
 [`009_recommended.sql`](database/migrations/009_recommended.sql),
-[`010_similar_products.sql`](database/migrations/010_similar_products.sql), and
-[`011_marketplace_operations.sql`](database/migrations/011_marketplace_operations.sql)
+[`010_similar_products.sql`](database/migrations/010_similar_products.sql),
+[`011_marketplace_operations.sql`](database/migrations/011_marketplace_operations.sql),
+[`012_cod_order_foundation.sql`](database/migrations/012_cod_order_foundation.sql),
+[`013_order_cases.sql`](database/migrations/013_order_cases.sql),
+[`014_user_notifications.sql`](database/migrations/014_user_notifications.sql),
+[`015_vnpay_sandbox.sql`](database/migrations/015_vnpay_sandbox.sql), and
+[`016_retire_simulated_checkout.sql`](database/migrations/016_retire_simulated_checkout.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -343,11 +372,40 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/009_recommended.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/010_similar_products.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/011_marketplace_operations.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/012_cod_order_foundation.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/013_order_cases.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/014_user_notifications.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/015_vnpay_sandbox.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql
 ```
 
-Compose mounts migration files when the container is created. If `011_marketplace_operations.sql` is
+Compose mounts migration files when the container is created. If a new migration file is
 missing inside an older container, run `docker compose up -d --force-recreate postgres` first (the data
 volume is kept).
+
+Migration 016 retires simulated checkout and preserves existing receipts.
+Migration 012 adds the COD data foundation. The COD flow supports seller confirmation and one-click dispatch,
+manual COD collection, and buyer receipt confirmation with an audit record.
+Migration 013 adds delivery disputes and return cases. A buyer may request a return for
+damage, wrong item, or a mismatch with the description within seven days after confirming
+receipt. Seller pays return shipping on an approved return. After dispatch, admin can
+confirm delivery with evidence or cancel delivery and record a manual money resolution.
+Stock is restored only when the parcel is physically returned. Collected COD is marked
+refunded only after the seller or admin records a verified manual refund reference.
+Migration 014 adds private, deduplicated in-app notifications for order and case events.
+The header shows the unread count, and `/notifications` links each event to its order.
+See the [COD workflow and test runbook](docs/course/12-COD-workflow-runbook.md) for the
+full state and verification steps.
+
+Migration 015 adds VNPay sandbox payment intents and refund records. Run the expiry worker
+alongside the API for 30-minute stock reservations:
+
+```powershell
+uv run --locked --env-file .env python -m scripts.expire_vnpay_intents
+```
+
+See the [VNPay sandbox setup and test guide](docs/course/13-VNPAY-sandbox.md) for
+merchant registration, callback URLs, and required `.env` values.
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
 3,000 products. You can rerun it without duplicating products or resetting
@@ -405,6 +463,11 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/009_recommended.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/010_similar_products.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/011_marketplace_operations.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/012_cod_order_foundation.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/013_order_cases.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/014_user_notifications.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/015_vnpay_sandbox.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 

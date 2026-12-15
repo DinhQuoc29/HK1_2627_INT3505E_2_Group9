@@ -20,7 +20,7 @@ from .schemas import (
     AdminCategory, AdminCategoryCollection, AdminShop, AdminShopCollection, AdminUser, AdminUserPage,
     CategoryCreate, CategoryPatch, OutboxStatus, ProductDecision, ProductReportOut, ProductReportPage,
     ReportedProduct, ReportedReview, ReviewDecision, ReviewReportOut, ReviewReportPage, RouteMetrics, ShopCreate,
-    ShopMembership, ShopMembershipCollection, StaffCreate, SystemStatus,
+    ShopMembership, ShopMembershipCollection, ShopShippingFeeUpdate, StaffCreate, SystemStatus,
 )
 
 
@@ -153,6 +153,7 @@ def _shop_counts(session: Session) -> tuple[dict[int, int], dict[int, int]]:
 
 def _shop_view(shop: Shop, members: dict[int, int], products: dict[int, int]) -> AdminShop:
     return AdminShop(id=str(shop.id), slug=shop.slug, name=shop.name, province_code=shop.province_code,
+                     cod_shipping_fee_vnd=str(shop.cod_shipping_fee_vnd),
                      member_count=members.get(shop.id, 0), product_count=products.get(shop.id, 0))
 
 
@@ -163,12 +164,29 @@ def list_shops(session: Session) -> AdminShopCollection:
 
 
 def create_shop(session: Session, admin: CurrentUser, body: ShopCreate) -> AdminShop:
-    shop = session.scalar(insert(Shop).values(slug=body.slug, name=body.name, province_code=body.province_code)
+    shop = session.scalar(insert(Shop).values(slug=body.slug, name=body.name, province_code=body.province_code,
+                                             cod_shipping_fee_vnd=body.cod_shipping_fee_vnd)
                           .on_conflict_do_nothing(index_elements=[Shop.slug]).returning(Shop))
     if shop is None:
         raise conflict("slug_taken", "Another shop already uses that slug.")
     record_audit(session, admin.user_id, "shop.created", "shop", shop.id)
     result = _shop_view(shop, {}, {})
+    session.commit()
+    return result
+
+
+def update_shop_shipping_fee(session: Session, admin: CurrentUser, shop_id: int,
+                             body: ShopShippingFeeUpdate) -> AdminShop:
+    shop = session.scalar(select(Shop).where(Shop.id == shop_id).with_for_update())
+    if shop is None:
+        raise HTTPException(404, "Shop not found")
+    previous = shop.cod_shipping_fee_vnd
+    shop.cod_shipping_fee_vnd = body.cod_shipping_fee_vnd
+    if previous != body.cod_shipping_fee_vnd:
+        record_audit(session, admin.user_id, "shop.shipping_fee_updated", "shop", shop_id,
+                     previous_vnd=previous, current_vnd=body.cod_shipping_fee_vnd)
+    members, products = _shop_counts(session)
+    result = _shop_view(shop, members, products)
     session.commit()
     return result
 

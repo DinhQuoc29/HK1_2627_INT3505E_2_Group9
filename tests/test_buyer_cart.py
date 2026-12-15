@@ -74,7 +74,7 @@ def test_cart_groups_quantities_and_live_prices(catalog):
     client, session = catalog
     first, second, third = products(session)
     buyer_id, headers = register(client)
-    empty = {"groups": [], "subtotal_vnd": "0"}
+    empty = {"groups": [], "subtotal_vnd": "0", "cod_total_vnd": "0"}
     assert cart_body(client.get(CART, headers=headers)) == empty
     for product_id in (first, first, third, second):
         cart_body(add(client, headers, product_id))

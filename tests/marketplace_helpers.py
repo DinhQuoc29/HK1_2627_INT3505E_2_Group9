@@ -11,7 +11,7 @@ from backend.commerce.accounts.authentication import hash_password
 from backend.commerce.accounts.models import User
 from backend.commerce.catalog.models import Product, Shop, ShopMember
 
-from test_buyer_checkout import ORIGIN, checkout_db, pay, register, reviewed_cart  # noqa: F401
+from test_buyer_checkout import ORIGIN, checkout_db, pay, paid_checkout, register, reviewed_cart  # noqa: F401
 
 STAFF_PASSWORD = "staff password 123"
 
@@ -67,11 +67,9 @@ def login_all(client, market: Market) -> Market:
 
 def completed_purchase(client, market: Market, buyer: dict[str, str]) -> dict:
     """Buy both products, then dispatch and deliver the first shop's order as its seller."""
-    receipt = pay(client, buyer, reviewed_cart(client, buyer, market.products))
-    assert receipt.status_code == 201, receipt.text
-    receipt = receipt.json()
+    receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, market.products))
     order_id = receipt["orders"][0]["shop_order_id"]
     base = f"/api/v1/shops/{market.shops[0]}/orders/{order_id}"
     assert client.post(f"{base}/dispatch", headers=market.headers["seller"]).status_code == 200
-    assert client.post(f"{base}/deliver", headers=market.headers["seller"]).status_code == 200
+    assert client.post(f"/api/v1/orders/{order_id}/confirm-receipt", headers=buyer).status_code == 200
     return receipt

@@ -5,7 +5,8 @@ export type AdminCategory = {
 };
 export type AdminUser = { id: string; email: string; full_name: string; role: UserRole };
 export type AdminShop = {
-  id: string; slug: string; name: string; province_code: string; member_count: number; product_count: number;
+  id: string; slug: string; name: string; province_code: string; cod_shipping_fee_vnd: string;
+  member_count: number; product_count: number;
 };
 export type ShopMembership = { shop_id: string; user_id: string; email: string; full_name: string };
 export type ReviewReport = {
@@ -47,8 +48,11 @@ export const createStaff = (userId: string,
   requestForBuyer<AdminUser>(userId, admin("/users"), "POST", body);
 
 export const fetchShops = (userId: string) => requestForBuyer<{ items: AdminShop[] }>(userId, admin("/shops"));
-export const createShop = (userId: string, body: { slug: string; name: string; province_code: string }) =>
+export const createShop = (userId: string, body: { slug: string; name: string; province_code: string;
+                                                    cod_shipping_fee_vnd: number }) =>
   requestForBuyer<AdminShop>(userId, admin("/shops"), "POST", body);
+export const updateShopShippingFee = (userId: string, shopId: string, fee: number) =>
+  requestForBuyer<AdminShop>(userId, admin(`/shops/${shopId}`), "PATCH", { cod_shipping_fee_vnd: fee });
 export const fetchMembers = (userId: string, shopId: string) =>
   requestForBuyer<{ items: ShopMembership[] }>(userId, admin(`/shops/${shopId}/members`));
 export const addMember = (userId: string, shopId: string, memberId: string) =>

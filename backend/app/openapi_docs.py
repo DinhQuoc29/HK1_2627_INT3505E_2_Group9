@@ -29,21 +29,27 @@ _CART_LINE = {
     "product_id": "1", "name": _BOOK["name"], "primary_image_url": _BOOK["primary_image_url"], "quantity": 1,
     "available_quantity": 25, "availability": "available", "unit_price_vnd": "300000", "line_total_vnd": "300000",
 }
-_CART = {"groups": [{"shop": {**_SHOP, "id": "4"}, "items": [_CART_LINE], "subtotal_vnd": "300000"}],
-         "subtotal_vnd": "300000"}
+_CART = {"groups": [{"shop": {**_SHOP, "id": "4"}, "items": [_CART_LINE], "subtotal_vnd": "300000",
+                     "cod_shipping_fee_vnd": "0", "cod_total_vnd": "300000"}],
+         "subtotal_vnd": "300000", "cod_total_vnd": "300000"}
 _CONFIRMATION_KEY = "826a74e3-6041-473e-98ec-810432345f47"
-_CHECKOUT_REQUEST = {"confirmation_key": _CONFIRMATION_KEY,
+_DELIVERY = {"recipient_name": "Demo Buyer", "recipient_phone": "0912345678", "address_line": "12 Demo Street",
+             "ward": "Demo Ward", "district": "Demo District", "province_code": "HN"}
+_CHECKOUT_REQUEST = {"confirmation_key": _CONFIRMATION_KEY, "payment_method": "cod", "delivery": _DELIVERY,
+                     "shipping_fees": [{"shop_id": "4", "shipping_fee_vnd": "0"}],
                      "items": [{"product_id": "1", "quantity": 1, "unit_price_vnd": "300000"}]}
 _RECEIPT_ITEM = {"product_id": "1", "purchased_name": _BOOK["name"], "unit_price_vnd": "300000", "quantity": 1,
                  "line_total_vnd": "300000"}
 _RECEIPT = {
     "checkout_id": "4", "confirmed_at": "2026-12-08T15:52:42.062035Z",
-    "payment": {"amount_vnd": "300000", "paid_at": "2026-12-08T15:52:42.062035Z"},
-    "orders": [{"shop_order_id": "4", "shop_id": "4", "allocation_vnd": "300000", "items": [_RECEIPT_ITEM]}],
+    "payment_method": "cod", "delivery": _DELIVERY, "amount_due_vnd": "300000",
+    "orders": [{"shop_order_id": "4", "shop_id": "4", "status": "placed", "items_subtotal_vnd": "300000",
+                "shipping_fee_vnd": "0", "amount_due_vnd": "300000", "collection_status": "pending_collection",
+                "items": [_RECEIPT_ITEM]}],
 }
-_BUYER_ORDER = {"order_id": "4", "checkout_id": "4", "shop": {**_SHOP, "id": "4"}, "status": "paid",
+_BUYER_ORDER = {"payment_method": "vnpay", "order_id": "4", "checkout_id": "4", "shop": {**_SHOP, "id": "4"}, "status": "paid",
                 "placed_at": "2026-12-08T15:52:42.062035Z", "allocation": {"amount_vnd": "300000", "reversed_at": None}}
-_SELLER_ORDER = {"order_id": "4", "checkout_id": "4", "status": "paid", "buyer_name": "Demo Buyer",
+_SELLER_ORDER = {"payment_method": "vnpay", "order_id": "4", "checkout_id": "4", "status": "paid", "buyer_name": "Demo Buyer",
                  "placed_at": "2026-12-08T15:52:42.062035Z", "total_vnd": "300000", "item_count": 1}
 
 
@@ -221,12 +227,12 @@ OPERATIONS: dict[str, dict[str, Any]] = {
     "removeBuyerCartItem": {"description": "Remove a line from the cart. Returns the updated cart; safe to repeat."},
     # ---------------------------------------------------------------- checkout and orders
     "confirmBuyerCheckout": {
-        "description": "Buy the reviewed items in one transaction: lock stock, re-check prices, create one order "
-                       "per shop, and record payment.\n\n"
-                       "**Idempotency:** generate `confirmation_key` (UUID v4) once per confirmation and resend the "
-                       "same key on retry. The first call returns 201; a retry with the same key and items returns "
-                       "200 with the original receipt and creates nothing; the same key with different items "
-                       "returns 409 `confirmation_key_conflict`.",
+        "description": "Choose COD (cod) or VNPay sandbox (vnpay). Include the delivery address and quoted "
+                       "shipping fee for each shop. COD creates orders awaiting collection. VNPay reserves "
+                       "stock for 30 minutes pending payment confirmation.\n\n"
+                       "Generate one confirmation_key (UUID v4) per purchase. The first call returns 201. "
+                       "Retry the same request to get the receipt with 200. A different payment method, "
+                       "delivery address or item list with the same key returns 409 confirmation_key_conflict.",
         "request": {"confirm": _ex(_CHECKOUT_REQUEST, "Confirm one item")},
         "responses": {
             "201": {"created": _ex(_RECEIPT, "First confirmation")},
@@ -257,8 +263,8 @@ OPERATIONS: dict[str, dict[str, Any]] = {
         },
     },
     "cancelBuyerOrder": {
-        "description": "Custom method: cancel an order that has not been dispatched. Stock is restored and the "
-                       "payment allocation reversed. Repeating the call returns the cancelled order.",
+        "description": "Custom method: cancel an order that has not been dispatched. Stock is restored. The system "
+                       "voids the COD amount or queues a VNPay refund. Repeating the call returns the cancelled order.",
         "responses": {"409": {"not_cancellable": _ex(_error("This order can no longer be cancelled.",
                                                             "order_not_cancellable"), "Already dispatched")}},
     },

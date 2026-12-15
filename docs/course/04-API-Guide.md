@@ -122,11 +122,12 @@ Gửi lại `If-Match: "1"` → `412 {"detail":"…","code":"version_mismatch"}`
 1. `POST /auth/sessions` → lưu `access_token`.
 2. `GET /api/v2/products?fields=name,price,availability` → hiển thị; `GET /api/v1/products/{id}` khi mở chi tiết.
 3. `POST /cart/items {"product_id","quantity"}`; `GET /cart` để lấy giá hiện tại theo shop.
-4. Sinh `confirmation_key = uuid4()` **một lần**, `POST /checkouts {confirmation_key, items:[{product_id, quantity, unit_price_vnd}]}`.
-   - `201` → lưu `checkout_id`; mất kết nối → gửi lại y nguyên (nhận `200` + receipt gốc).
-   - `409 price_changed` → hiển thị giá mới, người dùng xác nhận → khóa **mới**.
-5. Theo dõi `GET /orders/{order_id}` (paid → shipping → completed) và cho phép `POST /orders/{id}/cancel` khi còn `paid`.
-6. Khi `completed`: `POST /reviews {order_id, product_id, rating, body}`.
+4. Sinh `confirmation_key = uuid4()` **một lần**. Gửi `POST /checkouts` với khóa này, `items`, `delivery`, `payment_method` (`cod` hoặc `vnpay`) và `shipping_fees` gồm `shop_id`, `shipping_fee_vnd` lấy từ `group.shop.id`, `group.cod_shipping_fee_vnd`.
+   - Khi nhận `201`, lưu `checkout_id`. Nếu mất kết nối, gửi lại y nguyên để nhận `200` và biên nhận.
+   - Khi nhận `409 price_changed` hoặc `shipping_fee_changed`, hiển thị giá mới và tạo khóa mới sau khi người dùng xác nhận.
+   - Nếu thiếu `payment_method` hoặc gửi `simulated`, API trả `422`.
+5. Theo dõi `GET /orders/{order_id}`. COD đi từ `placed` → `confirmed` → `shipping` → `delivered`. Với VNPay sandbox, mở `payment_url` và chờ hệ thống xác minh thanh toán để chuyển từ `awaiting_payment` sang `paid` trước khi gửi hàng.
+6. Người mua có thể gửi `POST /reviews` khi đơn COD ở trạng thái `delivered` hoặc đơn trả trước ở trạng thái `completed`.
 
 Toàn bộ workflow (kèm seller và admin) có sẵn trong [Postman collection](../postman/E-Market.postman_collection.json):
 

@@ -23,7 +23,7 @@ from backend.messaging.rabbitmq import (
 )
 from backend.messaging.relay import relay_once
 
-from test_buyer_checkout import checkout_db, pay, register, reviewed_cart
+from test_buyer_checkout import checkout_db, paid_checkout, register, reviewed_cart
 
 TODAY = datetime(2026, 12, 8, tzinfo=UTC)
 
@@ -73,7 +73,7 @@ def test_order_reconciliation_uses_paid_date_and_current_status(checkout_db, del
             if item["product_id"] == first:
                 item["quantity"] = 2
         assert len(updated["groups"]) == 2
-        receipt = pay(client, buyer, review).json()
+        receipt = paid_checkout(client, buyer, review)
         target, sibling = [int(order["shop_order_id"]) for order in receipt["orders"]]
         with sessions.begin() as session:
             session.get(Payment, int(receipt["checkout_id"])).paid_at = TODAY
@@ -107,7 +107,7 @@ def test_distinct_events_for_same_order_serialize_with_cancellation(checkout_db)
     sessions, (first, _) = checkout_db
     with TestClient(app) as client:
         _, buyer = register(client)
-        receipt = pay(client, buyer, reviewed_cart(client, buyer, (first,))).json()
+        receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, (first,)))
         target = int(receipt["orders"][0]["shop_order_id"])
 
     barrier = Barrier(3, timeout=5)
@@ -141,7 +141,7 @@ def test_broker_recovery_ack_after_commit_and_retries(checkout_db, broker, monke
         connect()
     with TestClient(app) as client:
         _, buyer = register(client)
-        receipt = pay(client, buyer, reviewed_cart(client, buyer, (first,))).json()
+        receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, (first,)))
         target = int(receipt["orders"][0]["shop_order_id"])
         assert client.post(f"/api/v1/orders/{target}/cancel", headers=buyer).status_code == 200
     assert relay_once(sessions, publisher) == 0

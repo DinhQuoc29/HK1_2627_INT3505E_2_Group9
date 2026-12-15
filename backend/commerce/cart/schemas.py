@@ -38,11 +38,14 @@ class CartGroup(BaseModel):
     shop: CartShop
     items: list[CartLine]
     subtotal_vnd: Amount
+    cod_shipping_fee_vnd: Amount
+    cod_total_vnd: Amount
 
 
 class CartOut(BaseModel):
     groups: list[CartGroup]
     subtotal_vnd: Amount
+    cod_total_vnd: Amount
 
 
 class CartConflictOut(CatalogError):

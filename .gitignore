@@ -224,3 +224,5 @@ __marimo__/
 
 # Frontend dependencies
 node_modules/
+frontend/test-results/
+frontend/playwright-report/

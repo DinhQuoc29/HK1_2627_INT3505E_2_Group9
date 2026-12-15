@@ -7,6 +7,7 @@ import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
 import { BuyerCart } from "./buyer/BuyerCart";
 import { BuyerCheckout } from "./buyer/BuyerCheckout";
 import { BuyerOrders } from "./buyer/BuyerOrders";
+import { NotificationCenter } from "./buyer/NotificationCenter";
 import { PopularPage } from "./buyer/PopularPage";
 import { ProductDetail } from "./buyer/ProductDetail";
 import { RecommendedPage } from "./buyer/RecommendedPage";
@@ -74,7 +75,7 @@ function App({ root }: { root: HTMLElement }) {
     : sellerOrder ? { page: "orders", orderId: sellerOrder[1] }
       : path === "/seller/products" || path === "/seller/products/" ? { page: "products" }
         : sellerProduct ? { page: "products", productId: sellerProduct[1] } : undefined;
-  const adminMatch = path.match(/^\/admin(?:\/(categories|users|shops|reports))?\/?$/);
+  const adminMatch = path.match(/^\/admin(?:\/(categories|users|shops|reports|cases|payments))?\/?$/);
   const adminPage: AdminPage | undefined = adminMatch ? (adminMatch[1] as AdminPage | undefined) ?? "status" : undefined;
   const accountPage = path === "/register" || path === "/sign-in" || path === "/account" ? path : undefined;
 
@@ -100,6 +101,8 @@ function App({ root }: { root: HTMLElement }) {
           <BuyerCheckout account={account} checkoutId={receipt?.[1]} />
         ) : order || path === "/orders" || path === "/orders/" ? (
           <BuyerOrders account={account} orderId={order?.[1]} beforeOrderId={params.get("before_order_id")} />
+        ) : path === "/notifications" || path === "/notifications/" ? (
+          <NotificationCenter account={account} />
         ) : sellerView ? (
           <SellerCenter account={account} view={sellerView} shopParam={params.get("shop")} />
         ) : adminPage ? (

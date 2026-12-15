@@ -10,7 +10,7 @@ from backend.commerce.catalog.models import Inventory, Product
 from backend.commerce.orders.models import ShopOrder
 from backend.messaging.outbox import OutboxEvent
 
-from marketplace_helpers import checkout_db, login_all, market, pay, register, reviewed_cart  # noqa: F401
+from marketplace_helpers import checkout_db, login_all, market, pay, paid_checkout, register, reviewed_cart  # noqa: F401
 
 LISTING = {
     "name": "Trail running shoes", "brand": "Acme", "description": "Grippy outsole for rocky trails.",
@@ -24,7 +24,7 @@ def test_seller_sees_only_own_shops_and_orders(market):
         login_all(client, market)
         seller, other = market.headers["seller"], market.headers["other_seller"]
         _, buyer = register(client)
-        receipt = pay(client, buyer, reviewed_cart(client, buyer, market.products)).json()
+        receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, market.products))
         alpha_order, beta_order = [order["shop_order_id"] for order in receipt["orders"]]
 
         shops = client.get("/api/v1/users/me/shops", headers=seller).json()["items"]
@@ -52,12 +52,12 @@ def test_dispatch_and_delivery_lifecycle(market):
         login_all(client, market)
         seller = market.headers["seller"]
         _, buyer = register(client)
-        receipt = pay(client, buyer, reviewed_cart(client, buyer, market.products)).json()
+        receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, market.products))
         order_id, sibling = [order["shop_order_id"] for order in receipt["orders"]]
         base = f"/api/v1/shops/{market.shops[0]}/orders/{order_id}"
 
         early = client.post(f"{base}/deliver", headers=seller)
-        assert early.status_code == 409 and early.json()["code"] == "order_not_shipping"
+        assert early.status_code == 409 and early.json()["code"] == "buyer_confirmation_required"
         dispatched = client.post(f"{base}/dispatch", headers=seller)
         assert dispatched.status_code == 200 and dispatched.json()["status"] == "shipping"
         assert client.post(f"{base}/dispatch", headers=seller).json() == dispatched.json()  # idempotent retry
@@ -66,9 +66,10 @@ def test_dispatch_and_delivery_lifecycle(market):
         assert refused.status_code == 409 and refused.json()["code"] == "order_not_cancellable"
         assert client.get(f"/api/v1/orders/{order_id}", headers=buyer).json()["status"] == "shipping"
 
-        delivered = client.post(f"{base}/deliver", headers=seller).json()
-        assert delivered["status"] == "completed" and delivered["delivered_at"] >= delivered["dispatched_at"]
-        assert client.get(f"/api/v1/orders/{order_id}", headers=buyer).json()["status"] == "completed"
+        assert client.post(f"{base}/deliver", headers=seller).json()["code"] == "buyer_confirmation_required"
+        delivered = client.post(f"/api/v1/orders/{order_id}/confirm-receipt", headers=buyer).json()
+        assert delivered["status"] == "delivered" and delivered["delivered_at"] >= delivered["dispatched_at"]
+        assert client.get(f"/api/v1/orders/{order_id}", headers=buyer).json()["status"] == "delivered"
         assert client.get(f"/api/v1/orders/{sibling}", headers=buyer).json()["status"] == "paid"
 
         cancelled = client.post(f"/api/v1/orders/{sibling}/cancel", headers=buyer)
@@ -78,14 +79,14 @@ def test_dispatch_and_delivery_lifecycle(market):
         assert blocked.status_code == 409 and blocked.json()["code"] == "order_not_dispatchable"
     with market.sessions() as session:
         actions = session.scalars(select(AuditEvent.action).order_by(AuditEvent.id)).all()
-        assert actions == ["order.dispatched", "order.delivered"]
+        assert actions == ["order.dispatched", "order.receipt_confirmed"]
 
 
 def test_dispatch_and_cancellation_race_has_one_winner(market):
     with TestClient(app) as client:
         login_all(client, market)
         _, buyer = register(client)
-        receipt = pay(client, buyer, reviewed_cart(client, buyer, market.products[:1])).json()
+        receipt = paid_checkout(client, buyer, reviewed_cart(client, buyer, market.products[:1]))
     order_id = receipt["orders"][0]["shop_order_id"]
     barrier = Barrier(2, timeout=5)
 
