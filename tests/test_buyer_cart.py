@@ -124,7 +124,7 @@ def test_cart_auth_scope_origin_and_validation(catalog):
     seller = session.get(User, other_id)
     seller.role = "seller"
     session.commit()
-    assert client.get(CART, headers=other).status_code == 403
+    assert cart_body(client.get(CART, headers=other))["groups"] == []
     claims = jwt.decode(buyer["Authorization"].split()[1], options={"verify_signature": False})
     claims.update(iat=1, exp=2)
     expired = jwt.encode(claims, SIGNING_KEY, algorithm="HS256", headers={"typ": authentication.JWT_TYPE})

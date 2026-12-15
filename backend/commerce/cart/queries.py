@@ -11,7 +11,7 @@ from .models import CartItem
 def lock_buyer_cart(session: Session, buyer_id: int, *, read: bool = False) -> bool:
     # Cart reads wait for in-flight writes. Reads for the same buyer can still run together.
     return session.scalar(
-        select(User.id).where(User.id == buyer_id, User.role == "buyer")
+        select(User.id).where(User.id == buyer_id, User.role.in_(("buyer", "seller")))
         .with_for_update(read=read, key_share=not read)
     ) is not None
 

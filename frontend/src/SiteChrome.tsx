@@ -21,7 +21,11 @@ export function SiteHeader({ path, account, query, filters }: {
           <NavLink path={path} href="/popular" icon="flame" label="Popular" />
           <NavLink path={path} href="/assistant" icon="sparkle" label="Assistant" />
           {account.status === "signed_in" && account.buyer.role === "seller" ? (
-            <><NavLink path={path} href="/seller" icon="store" label="Seller center" /><NotificationNavLink path={path} userId={account.buyer.id} /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
+            <><NavLink path={path} href="/seller" icon="store" label="Seller center" />
+              <NavLink path={path} href="/orders" icon="receipt" label="Orders" />
+              <CartNavLink path={path} buyerId={account.buyer.id} />
+              <NotificationNavLink path={path} userId={account.buyer.id} />
+              <NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
           ) : account.status === "signed_in" && account.buyer.role === "admin" ? (
             <><NavLink path={path} href="/admin" icon="shield" label="Admin" /><NotificationNavLink path={path} userId={account.buyer.id} /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
           ) : account.status === "signed_in" ? (

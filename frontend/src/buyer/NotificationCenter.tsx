@@ -17,9 +17,9 @@ const LABELS: Record<Notification["kind"], string> = {
   refund_recorded: "Manual refund recorded",
 };
 
-export function notificationHref(item: Notification, role: string) {
-  if (role === "admin" && item.case_id) return "/admin/cases";
-  if (role === "seller") return `/seller/orders/${item.order_id}?shop=${item.shop_id}`;
+export function notificationHref(item: Notification, _role: string) {
+  if (item.audience === "admin" && item.case_id) return "/admin/cases";
+  if (item.audience === "seller") return `/seller/orders/${item.order_id}?shop=${item.shop_id}`;
   return `/orders/${item.order_id}`;
 }
 

@@ -16,6 +16,7 @@ import { SearchResults } from "./buyer/SearchResults";
 import { Storefront } from "./buyer/Storefront";
 import { AssistantPage } from "./buyer/AssistantPage";
 import { SellerCenter, type SellerView } from "./seller/SellerCenter";
+import { SellerApplication } from "./buyer/SellerApplication";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { handleInternalLink, navigate } from "./navigation";
 import "./storefront.css";
@@ -76,7 +77,7 @@ function App({ root }: { root: HTMLElement }) {
     : sellerOrder ? { page: "orders", orderId: sellerOrder[1] }
       : path === "/seller/products" || path === "/seller/products/" ? { page: "products" }
         : sellerProduct ? { page: "products", productId: sellerProduct[1] } : undefined;
-  const adminMatch = path.match(/^\/admin(?:\/(categories|users|shops|reports|cases|payments))?\/?$/);
+  const adminMatch = path.match(/^\/admin(?:\/(categories|users|shops|reports|cases|payments|applications))?\/?$/);
   const adminPage: AdminPage | undefined = adminMatch ? (adminMatch[1] as AdminPage | undefined) ?? "status" : undefined;
   const accountPage = path === "/register" || path === "/sign-in" || path === "/account" ? path : undefined;
 
@@ -111,6 +112,8 @@ function App({ root }: { root: HTMLElement }) {
           <BuyerOrders account={account} orderId={order?.[1]} beforeOrderId={params.get("before_order_id")} />
         ) : path === "/notifications" || path === "/notifications/" ? (
           <NotificationCenter account={account} />
+        ) : path === "/seller/apply" || path === "/seller/apply/" ? (
+          <SellerApplication account={account} onUser={showAccount} />
         ) : sellerView ? (
           <SellerCenter account={account} view={sellerView} shopParam={params.get("shop")} />
         ) : adminPage ? (
