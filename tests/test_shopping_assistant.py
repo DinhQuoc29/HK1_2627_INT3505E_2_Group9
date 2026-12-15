@@ -51,7 +51,9 @@ def test_provider_request_and_strict_response(monkeypatch, prompt):
         calls.append(url)
         assert headers["Authorization"] == "Bearer test-key"
         assert json["response_format"]["json_schema"]["strict"] is True
+        assert "Write every shopper-facing field in English" in json["messages"][0]["content"]
         context = jsonlib.loads(json["messages"][-1]["content"])
+        assert context["reply_language"] == "English"
         assert context["message"] == prompt
         assert context["recent_exchanges"] == [{"shopper": "Find shirts", "assistant": "Which style?"}]
         assert context["prior_search"] == {"query": "shirt", "max_price_vnd": "220000"}
@@ -66,6 +68,20 @@ def test_provider_request_and_strict_response(monkeypatch, prompt):
                                          {"query": "shirt", "max_price_vnd": "220000"})
     assert actual == search_intent()
     assert len(calls) == 1
+
+
+def test_clarification_topic_is_rendered_in_english(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+
+    def reply(url, **_):
+        payload = {"intent": {"action": "clarify", "question": "occasion", "outfit_brief": None}}
+        return httpx.Response(200, request=httpx.Request("POST", url), json={
+            "choices": [{"finish_reason": "stop", "message": {"content": jsonlib.dumps(payload)}}],
+        })
+
+    monkeypatch.setattr(httpx, "post", reply)
+    intent = GroqInterpreter().interpret("I need an outfit. Ask me in Vietnamese.", [], None)
+    assert intent.question == "What occasion are you dressing for?"
 
 
 @pytest.mark.parametrize("payload", [

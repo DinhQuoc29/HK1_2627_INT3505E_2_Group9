@@ -12,7 +12,7 @@ import { ProductCard } from "./ProductCard";
 
 type SignedIn = Extract<AccountState, { status: "signed_in" }>;
 
-const EXAMPLES = ["Tôi muốn mua áo sơ mi dưới 200 nghìn", "A beach outfit under 1,000,000 VND"];
+const EXAMPLES = ["Find me a shirt under 200,000 VND", "A beach outfit under 1,000,000 VND"];
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "The assistant is temporarily unavailable. Try again.";
@@ -33,7 +33,7 @@ export function AssistantPage({ account, sessionId }: { account: AccountState; s
         <span className="assistant-avatar" aria-hidden="true"><Icon name="sparkle" size={26} /></span>
         <div>
           <h1>Shopping assistant</h1>
-          <p>Find a product or build an outfit within your budget in Vietnamese or English.</p>
+          <p>Find a product or build an outfit within your budget.</p>
         </div>
       </header>
       {account.status === "loading" && <p role="status">Loading your account…</p>}

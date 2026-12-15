@@ -289,7 +289,7 @@ uv run --locked python -m pytest tests/test_admin_console.py tests/test_reviews_
 ## Shopping assistant
 
 Sign in as a buyer and open `/assistant`. Start a chat and ask for one type of product, such as
-`Tôi muốn mua áo sơ mi dưới 200 nghìn` or `Find me a shirt under VND 200,000`. The assistant
+`Find me a shirt under VND 200,000`. The assistant replies in English. It
 interprets the request with an LLM and uses the same hybrid ranking as the search page. It shows up to
 five active, in-stock listings within the per-item budget and explains each suggestion using catalog
 facts. When needed, it asks a clarifying question.
