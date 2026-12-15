@@ -448,7 +448,13 @@ the search process and worker. Later runs reuse vectors whose English text is un
 
 PostgreSQL stays the source of truth. The search worker mirrors active products into one Qdrant collection
 (a MiniLM dense vector plus a BM25 sparse vector per product), and the search service sends each query to
-Qdrant, which filters and retrieves the BM25 and dense branches in one batched request. The service fuses them with weighted reciprocal rank fusion (dense counts twice as much as BM25).
+Qdrant, which filters and retrieves the BM25 and dense branches in one batched request and fuses them with
+reciprocal rank fusion. A cross-encoder (`cross-encoder/ms-marco-MiniLM-L6-v2`, pinned, ONNX on the CPU) then
+rereads the query with the title and category of the top 50 results and reorders them, so a laptop ranks above
+laptop stands and a men's shirt above a women's shirt dress. The rebuild with `--embeddings` downloads it into the
+same cache. If it is unavailable or takes longer than one second, search keeps the fused order.
+`EMARKET_RERANK=0` turns reranking off and `EMARKET_RERANK_MODEL` (`ms-marco`, `mxbai`, `jina`) selects another
+evaluated model. Search previews are not reranked.
 The public API still rechecks catalog eligibility in PostgreSQL before it returns products.
 The search service embeds each query locally. If the model is unavailable, busy, or times out, search still
 returns filtered BM25 results. Run the rebuild without `--embeddings` for a keyword-only refresh.
