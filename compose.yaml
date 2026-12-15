@@ -28,6 +28,7 @@ services:
       - ./database/migrations/017_assistant_sessions.sql:/docker-entrypoint-initdb.d/017_assistant_sessions.sql:ro
       - ./database/migrations/018_assistant_outfits.sql:/docker-entrypoint-initdb.d/018_assistant_outfits.sql:ro
       - ./database/seeds/demo_product_catalog.sql:/seeds/demo_product_catalog.sql:ro
+      - ./database/seeds/test_product_catalog.sql:/seeds/test_product_catalog.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U emarket -d emarket"]
       interval: 2s
@@ -50,6 +51,19 @@ services:
       timeout: 5s
       retries: 12
 
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    ports:
+      - "127.0.0.1:${EMARKET_QDRANT_PORT:-56333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
 volumes:
   postgres_data:
   rabbitmq_data:
+  qdrant_data:

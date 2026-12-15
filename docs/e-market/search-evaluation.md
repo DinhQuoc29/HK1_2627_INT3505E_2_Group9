@@ -1,4 +1,36 @@
-# Buyer search evaluation
+# Demo catalog: cross-encoder reranking
+
+Measured on the 20,000-product demo catalog with 36 English queries in five groups, fixed before any ranking was
+generated. The top 10 of every method were pooled per query and graded once (676 judgments) by `openai/gpt-oss-120b`,
+blind to method and rank, on the same 0–3 scale as below. An accessory of the requested product or the wrong
+audience is graded at most 1. NDCG@10 uses the judged pool as the ideal; P@5 counts grades of 2 or more.
+
+| Method | NDCG@10 | P@5 | Rerank time, 50 listings (p50 / max) |
+| --- | ---: | ---: | ---: |
+| Hybrid RRF (before) | 0.802 | 0.617 | — |
+| + ms-marco-MiniLM-L6-v2 (shipped) | **0.852** | **0.706** | 348 / 807 ms |
+| + mxbai-rerank-xsmall-v1 | 0.826 | 0.661 | 1023 / 2104 ms |
+| + jina-reranker-v1-tiny-en | 0.818 | 0.667 | 305 / 600 ms |
+
+| Query group | Hybrid | ms-marco | mxbai | jina |
+| --- | ---: | ---: | ---: | ---: |
+| Product type (10) | 0.743 | 0.816 | 0.831 | 0.799 |
+| Attribute + type (8) | 0.743 | 0.840 | 0.833 | 0.837 |
+| Audience (6) | 0.925 | 0.968 | 0.924 | 0.917 |
+| Brand (6) | 0.878 | 0.865 | 0.702 | 0.831 |
+| Intent (6) | 0.770 | 0.796 | 0.835 | 0.711 |
+
+The rerankers read the title followed by the category name. ms-marco gained most on queries where accessories outranked
+the product: `laptop` +0.44, `white dress shirt men` +0.41, `mechanical keyboard` +0.36, `bluetooth speaker` +0.21.
+It lost on `red summer dress` −0.23, `calvin klein wallet` −0.22, and `desk lamp` −0.20, and slightly on brand
+queries overall. A six-pair spot check had favoured mxbai and jina; the graded pool did not, which is why the choice
+rests on the fixture. Timings are single-threaded CPU inference on the development machine, without batching across
+requests. Reproduce with `uv run --locked --env-file .env python -m scripts.evaluate_search_demo` (add `--grade` and
+`GROQ_API_KEY` to grade new pool entries). [Fixture](../../tests/fixtures/search_relevance_demo.json)
+
+# Buyer search evaluation (3,000-product test catalog)
+
+> **Stale after the Qdrant migration.** The numbers below were measured on the previous in-memory ranker. The Qdrant ranker changes tie-breaking, BM25 length normalization, and fusion constants, so some top-10 results have no grade and `scripts.evaluate_search` refuses to score until they are graded. Re-run `--pool`, grade the new candidates, and update this report.
 
 Hybrid had the highest overall NDCG@5 at **0.895** across the 25 queries with a relevant pooled result. BM25 scored **0.876**. MiniLM alone performed best on paraphrases. BM25, MiniLM, and Hybrid all returned irrelevant products for each of the five no-match queries.
 

@@ -1,19 +1,18 @@
+import hashlib
 import logging
-from threading import Lock
-from time import monotonic
+from collections.abc import Callable
 
 import numpy as np
-from sqlalchemy import and_, literal, select, tuple_
+from sqlalchemy import and_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import OperationalError, ProgrammingError, TimeoutError
 from sqlalchemy.orm import Session
 
 from backend.commerce.catalog.models import Category, Product
 
-from .bm25 import BM25Index, tokenize
+from .bm25 import SPARSE_VERSION, document_sparse_vector, tokenize
 from .embeddings import DIMENSIONS, MODEL_VERSION, embedding_text, input_hash
 from .models import ProductTextEmbedding, SearchDocument, SearchIndexState
-from .ranking import SearchSnapshot
+from .qdrant import QdrantStore
 
 logger = logging.getLogger(__name__)
 
@@ -62,91 +61,75 @@ def rebuild_search_index(session: Session) -> int:
     return state.generation
 
 
-class SearchIndex:
-    def __init__(self) -> None:
-        self._index: SearchSnapshot | None = None
-        self._generation: int | None = None
-        self._next_check = 0.0
-        self._lock = Lock()
-
-    def get(self, session: Session) -> SearchSnapshot | None:
-        current = self._index
-        if current is not None and monotonic() < self._next_check:
-            return current
-        if not self._lock.acquire(blocking=current is None):
-            return current
-        try:
-            now = monotonic()
-            if now < self._next_check and self._index is not None:
-                return self._index
-            try:
-                generation = session.get(SearchIndexState, 1)
-                if generation is not None and generation.generation != self._generation:
-                    started = monotonic()
-                    snapshot = load_snapshot(session)
-                    if snapshot is not None:
-                        self._generation, self._index = snapshot
-                        logger.info(
-                            "search_snapshot_loaded generation=%d products=%d vectors=%d rebuild_ms=%.1f",
-                            self._generation, len(self._index.title_words), len(self._index.semantic_ids),
-                            (monotonic() - started) * 1000,
-                        )
-            except (OperationalError, TimeoutError):
-                if self._index is None:
-                    raise
-                session.rollback()
-            self._next_check = now + 1
-            return self._index
-        finally:
-            self._lock.release()
+SYNC_BATCH = 256
+# Bump when the point payload changes shape, so the next sync rewrites every point.
+PAYLOAD_VERSION = "title-category-v2"
 
 
-def load_snapshot(session: Session) -> tuple[int, SearchSnapshot] | None:
-    # Read the generation, lexical documents, and vectors in the same database snapshot.
-    documents = select(
-        SearchIndexState.generation, SearchDocument.product_id, SearchDocument.title,
-        SearchDocument.category_name, SearchDocument.brand, SearchDocument.description,
-    ).select_from(SearchIndexState).outerjoin(
-        SearchDocument, SearchDocument.active.is_(True),
-    ).where(SearchIndexState.id == 1)
-    try:
+def point_hash(title: str, category_name: str, brand: str | None, vector_hash: str) -> str:
+    # The description is neither embedded nor part of the BM25 text, so editing it never rewrites a point.
+    fields = (SPARSE_VERSION, PAYLOAD_VERSION, title, category_name, brand or "", vector_hash)
+    return hashlib.sha256("\x1f".join(fields).encode("utf-8")).hexdigest()
+
+
+def sync_qdrant(sessions: Callable[[], Session], store: QdrantStore) -> tuple[int, int]:
+    """Make the Qdrant collection match the active search documents. Returns (upserted, deleted).
+
+    Idempotent: a point is rewritten only when its document text or vector input changed, so any
+    number of workers, retries, or replays converge on the same collection.
+    """
+    with sessions() as session:
         rows = session.execute(
-            documents.add_columns(ProductTextEmbedding.input_hash, ProductTextEmbedding.embedding)
-            .outerjoin(ProductTextEmbedding, and_(
+            select(
+                SearchDocument.product_id, SearchDocument.title, SearchDocument.category_name,
+                SearchDocument.brand, SearchDocument.description, ProductTextEmbedding.input_hash,
+            ).outerjoin(ProductTextEmbedding, and_(
                 SearchDocument.product_id == ProductTextEmbedding.product_id,
                 ProductTextEmbedding.model_version == MODEL_VERSION,
-            ))
+            )).where(SearchDocument.active.is_(True))
         ).all()
-    except ProgrammingError as exc:
-        if getattr(exc.orig, "sqlstate", None) != "42P01":
-            raise
-        # A Phase 1 database can continue to serve BM25 during the schema upgrade.
-        session.rollback()
-        rows = session.execute(
-            documents.add_columns(literal(None).label("input_hash"), literal(None).label("embedding"))
-        ).all()
-    if not rows:
-        return None
 
-    keyword_documents = []
-    title_words = {}
-    semantic_ids = []
-    semantic_vectors = []
+    wanted = {}
     for row in rows:
-        if row.product_id is None:
-            continue
         fields = (row.title, row.category_name, row.brand, row.description)
-        keyword_documents.append((row.product_id, " ".join(field for field in fields if field)))
-        title_words[row.product_id] = tuple(tokenize(row.title))
         text = embedding_text(*fields)
-        if row.embedding is not None and text is not None and row.input_hash == input_hash(text):
-            vector = np.asarray(row.embedding, dtype=np.float32)
-            if vector.shape == (DIMENSIONS,) and np.isfinite(vector).all():
-                semantic_ids.append(row.product_id)
-                semantic_vectors.append(vector)
+        vector_hash = row.input_hash if text is not None and row.input_hash == input_hash(text) else ""
+        wanted[row.product_id] = (row, vector_hash, point_hash(row.title, row.category_name, row.brand, vector_hash))
 
-    vectors = np.asarray(semantic_vectors, dtype=np.float32).reshape(-1, DIMENSIONS)
-    vectors.flags.writeable = False
-    return rows[0].generation, SearchSnapshot(
-        BM25Index(keyword_documents), tuple(semantic_ids), vectors, title_words,
-    )
+    existing = store.existing_hashes()
+    stale = [product_id for product_id, (_, _, digest) in wanted.items() if existing.get(product_id) != digest]
+    removed = [product_id for product_id in existing if product_id not in wanted]
+    store.delete(removed)
+
+    upserted = 0
+    for start in range(0, len(stale), SYNC_BATCH):
+        batch = stale[start:start + SYNC_BATCH]
+        with sessions() as session:
+            vectors = dict(session.execute(
+                select(ProductTextEmbedding.product_id, ProductTextEmbedding.embedding).where(
+                    ProductTextEmbedding.product_id.in_([i for i in batch if wanted[i][1]]),
+                    ProductTextEmbedding.model_version == MODEL_VERSION,
+                    ProductTextEmbedding.input_hash.in_({wanted[i][1] for i in batch if wanted[i][1]}),
+                )
+            ).all())
+        points = []
+        for product_id in batch:
+            row, vector_hash, digest = wanted[product_id]
+            # Same lexical text as the demo: title, brand and category.
+            vector = {"bm25": document_sparse_vector(" ".join(
+                field for field in (row.title, row.brand, row.category_name) if field))}
+            if vector_hash:
+                dense = np.asarray(vectors.get(product_id, ()), dtype=np.float32)
+                if dense.shape != (DIMENSIONS,) or not np.isfinite(dense).all():
+                    continue  # The vector changed during the read. The next generation retries this product.
+                vector["dense"] = dense.tolist()
+            points.append({
+                "id": product_id, "vector": vector,
+                "payload": {"product_id": product_id, "doc_hash": digest, "title": row.title,
+                            "category": row.category_name, "title_norm": " ".join(tokenize(row.title))},
+            })
+        store.upsert(points)
+        upserted += len(points)
+    if upserted or removed:
+        logger.info("search_qdrant_synced upserted=%d deleted=%d", upserted, len(removed))
+    return upserted, len(removed)

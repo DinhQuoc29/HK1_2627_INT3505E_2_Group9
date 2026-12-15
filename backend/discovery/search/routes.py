@@ -12,7 +12,7 @@ from backend.commerce.accounts.authentication import (
     BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized, valid_storefront_origin,
 )
 from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries, with_ratings
-from backend.commerce.catalog.schemas import CatalogError
+from backend.commerce.catalog.schemas import CatalogError, ProductSummary
 
 from .hints import select_category_hint
 from .schemas import (
@@ -27,6 +27,29 @@ SEARCH_READ_RESPONSES = {
     404: {"model": CatalogError, "description": "Category not found"},
     503: {"model": CatalogError, "description": "Search temporarily unavailable"},
 }
+
+
+def eligible_ids(session: Session, filters: SearchFilters) -> list[int] | None:
+    """Products the filters allow, or None when they allow every active product so the search service filters itself."""
+    if filters == SearchFilters():
+        return None
+    candidate_ids = search_candidate_ids(session, filters)
+    if candidate_ids is None:
+        raise HTTPException(404, "Category not found")
+    return candidate_ids
+
+
+def present[Product: ProductSummary](products: list[Product]) -> list[Product]:
+    """The demo's last two steps: in-stock products ahead of sold-out ones (its stock gate), and one listing per title
+    (the catalog lists colour and size variants as separate items). Both keep the ranked order otherwise."""
+    in_stock = [product for product in products if product.in_stock]
+    seen: set[str] = set()
+    unique = []
+    for product in in_stock + [product for product in products if not product.in_stock]:
+        if product.name not in seen:
+            seen.add(product.name)
+            unique.append(product)
+    return unique
 
 
 def request_search[Result: BaseModel](path: str, request: RankRequest, model: type[Result]) -> Result:
@@ -58,14 +81,12 @@ def search_products(
     session: Annotated[Session, Depends(get_session)],
 ) -> SearchProductPage:
     filters = params.catalog_filters()
-    candidate_ids = search_candidate_ids(session, filters)
-    if candidate_ids is None:
-        raise HTTPException(404, "Category not found")
+    candidate_ids = eligible_ids(session, filters)
 
     # Release the read transaction before the network call and recheck catalog eligibility on return.
     session.rollback()
     ranking = request_ranking(RankRequest(q=params.q, eligible_ids=candidate_ids))
-    products = search_product_summaries(session, ranking.product_ids, filters)
+    products = present(search_product_summaries(session, ranking.product_ids, filters))
     end = params.offset + params.limit
     return SearchProductPage(
         items=with_ratings(session, products[params.offset:end]),
@@ -85,15 +106,13 @@ def preview_search(
     session: Annotated[Session, Depends(get_session)],
 ) -> SearchPreviews:
     filters = SearchFilters(category=params.category)
-    candidate_ids = search_candidate_ids(session, filters)
-    if candidate_ids is None:
-        raise HTTPException(404, "Category not found")
+    candidate_ids = eligible_ids(session, filters)
 
     session.rollback()
     ranking = request_search(
         "/internal/v1/search/previews", RankRequest(q=params.q, eligible_ids=candidate_ids), RankedPreviews,
     )
-    products = search_product_summaries(session, ranking.product_ids, filters)
+    products = present(search_product_summaries(session, ranking.product_ids, filters))
     return SearchPreviews(products=products[:PRODUCT_PREVIEW_LIMIT], categories=ranking.categories)
 
 

@@ -11202,6 +11202,11 @@ components:
           title: Role
         product:
           $ref: '#/components/schemas/ProductSummary'
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
       type: object
       required:
       - role

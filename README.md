@@ -12,7 +12,7 @@ Run the commands below in PowerShell from the repository root. Start Docker Desk
 ### 1. Start PostgreSQL and RabbitMQ
 
 ```powershell
-docker compose up -d --wait postgres rabbitmq
+docker compose up -d --wait postgres rabbitmq qdrant
 ```
 
 For a first run, complete the setup in step 2. If you already have a populated database, skip to step 3 after applying any [missing migrations](#upgrade-an-existing-database).
@@ -289,10 +289,19 @@ uv run --locked python -m pytest tests/test_admin_console.py tests/test_reviews_
 ## Shopping assistant
 
 Sign in as a buyer and open `/assistant`. Start a chat and ask for one type of product, such as
-`Find me a shirt under VND 200,000`. The assistant replies in English. It
-interprets the request with an LLM and uses the same hybrid ranking as the search page. It shows up to
-five active, in-stock listings within the per-item budget and explains each suggestion using catalog
-facts. When needed, it asks a clarifying question.
+`Find me a shirt under VND 200,000`, or describe a need such as `a gift for my mom who likes cooking`.
+The assistant replies in English, also to Vietnamese messages. It shows up to five active, in-stock
+listings within the per-item budget, using the same hybrid ranking as the search page, with a short note
+on why each one fits. Follow up naturally: refine (`something lighter?`), change the budget
+(`under 500k`), or ask about the listings shown (`compare the first two`, `which is best for flat feet?`).
+When needed, it asks a clarifying question.
+
+Each message uses two LLM calls. A planner turns the chat into a structured intent (search, outfit,
+swap, question about shown listings, or small talk). After E-Market looks up the catalog, a writer
+composes the reply from the real listing text: name, brand, price, stock and description. The writer
+may drop listings that are clearly off-topic, and outfit pieces that clash with the occasion, which
+are then reported as missing. It never adds products, so prices, stock and links always come from the
+catalog. If the writer is unavailable, search and outfit replies fall back to fixed wording.
 
 For the outfit demo, try `Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. I already own a straw hat.`
 The assistant uses the occasion, preferences, and pieces you already own to prioritize purchases. It shows up to two outfits with up to three purchased pieces each and an item subtotal within the shared budget. Ask to swap a piece, such as `Replace the sandals in outfit A with a cheaper pair`, or review an outfit to refresh price and stock. The outfit subtotal excludes shipping. Add the pieces you want to the cart and use the normal checkout.
@@ -303,8 +312,10 @@ Relevant chat text is sent to Groq for interpretation.
 
 Create an API key on the [Groq free plan](https://console.groq.com/docs/rate-limits), set `GROQ_API_KEY`
 in the ignored root `.env`, and run the public API with `uv run --locked --env-file .env` as shown
-under [Run E-Market locally](#run-e-market-locally). The default model is `openai/gpt-oss-20b`.
-`EMARKET_ASSISTANT_MODEL` can select another model that supports strict structured output.
+under [Run E-Market locally](#run-e-market-locally). The default model is `openai/gpt-oss-120b`.
+`EMARKET_ASSISTANT_MODEL` can select another model that supports strict structured output. On the free
+plan both gpt-oss models share an 8,000 tokens-per-minute limit. A message uses about 3,000 to 5,000
+tokens, so expect about one or two messages per minute per key.
 Keep the key on the backend. The buyer can retry a saved message if Groq reaches its quota or Groq
 or search becomes temporarily unavailable.
 
@@ -415,11 +426,15 @@ uv run --locked --env-file .env python -m scripts.expire_vnpay_intents
 See the [VNPay sandbox setup and test guide](docs/course/13-VNPAY-sandbox.md) for
 merchant registration, callback URLs, and required `.env` values.
 
-The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
-3,000 products. You can rerun it without duplicating products or resetting
-their prices, stock, or status.
+The [demo catalog seed](database/seeds/demo_product_catalog.sql) contains 20,000 Amazon Reviews 2023 products:
+12,000 fashion products (`meta_Clothing_Shoes_and_Jewelry`) under Amazon's leaf categories and 8,000 products from
+five other metadata files. Prices are USD converted to VND at 25,000. Regenerate it with
+`uv run --locked python -m scripts.build_demo_catalog` (it reads random slices over HTTP, not whole files).
+The seed is idempotent. `python -m scripts.reset_demo --yes` rebuilds the whole database from it. Tests and CI use
+the fixed 3,000-product [test seed](database/seeds/test_product_catalog.sql) instead.
 
-Build the keyword index and precompute product and category-name vectors using the database in
+Start Qdrant (`docker compose up -d qdrant`; `QDRANT_URL` in `.env` defaults to `http://127.0.0.1:56333`). Then build the search
+projection, precompute product and category-name vectors, and load the Qdrant `products` collection from the database in
 the root `.env`:
 
 ```powershell
@@ -431,12 +446,20 @@ The first run with `--embeddings` downloads the pinned MiniLM files into
 Set `EMARKET_MODEL_CACHE` to use a different cache and share the same path with
 the search process and worker. Later runs reuse vectors whose English text is unchanged.
 
-The search service loads the prepared BM25 index and product vectors into memory.
-It embeds each query locally and combines keyword and semantic results. If the
-model is unavailable, busy, or times out, search still returns filtered BM25
-results. Run the rebuild without `--embeddings` for a keyword-only refresh.
-The worker reconciles catalog events and fills missing or changed vectors from
-the local MiniLM cache. For manual database edits, run the rebuild to refresh
+PostgreSQL stays the source of truth. The search worker mirrors active products into one Qdrant collection
+(a MiniLM dense vector plus a BM25 sparse vector per product), and the search service sends each query to
+Qdrant, which filters and retrieves the BM25 and dense branches in one batched request and fuses them with
+reciprocal rank fusion. A cross-encoder (`cross-encoder/ms-marco-MiniLM-L6-v2`, pinned, ONNX on the CPU) then
+rereads the query with the title and category of the top 50 results and reorders them, so a laptop ranks above
+laptop stands and a men's shirt above a women's shirt dress. The rebuild with `--embeddings` downloads it into the
+same cache. If it is unavailable or takes longer than one second, search keeps the fused order.
+`EMARKET_RERANK=0` turns reranking off and `EMARKET_RERANK_MODEL` (`ms-marco`, `mxbai`, `jina`) selects another
+evaluated model. Search previews are not reranked.
+The public API still rechecks catalog eligibility in PostgreSQL before it returns products.
+The search service embeds each query locally. If the model is unavailable, busy, or times out, search still
+returns filtered BM25 results. Run the rebuild without `--embeddings` for a keyword-only refresh.
+The worker reconciles catalog events, fills missing or changed vectors from the local MiniLM cache, and
+syncs changed products to Qdrant within a couple of seconds. For manual database edits, run the rebuild to refresh
 the projection. Catalog write operations should append their event in the same
 transaction as the changed catalog row.
 
@@ -476,7 +499,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/014_user_notifications.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/015_vnpay_sandbox.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql
-docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/test_product_catalog.sql
 ```
 
 Set up the isolated RabbitMQ virtual host once for the event integration tests:
@@ -540,7 +563,7 @@ uv run --locked python -m scripts.export_openapi --check
 
 ## Reproduce the search evaluation
 
-Use the 3,000-product demo database after rebuilding its keyword index and
+Use the 3,000-product test database (`test_product_catalog.sql`) after rebuilding its keyword index and
 MiniLM vectors, then run:
 
 ```powershell

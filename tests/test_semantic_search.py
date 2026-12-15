@@ -1,21 +1,18 @@
 from threading import Event
+from time import sleep
 
 import numpy as np
 from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
 
+from backend.discovery.search.bm25 import query_sparse_vector
 from backend.discovery.search.backfill import backfill_embeddings, document_text
-from backend.discovery.search.bm25 import BM25Index
 from backend.discovery.search.embeddings import BoundedQueryEncoder, DIMENSIONS, MODEL_VERSION, input_hash
-from backend.discovery.search.index import load_snapshot, rebuild_search_index
-from backend.discovery.search.models import ProductTextEmbedding, SearchDocument
-from backend.discovery.search.ranking import SearchSnapshot, reciprocal_rank_fusion
+from backend.discovery.search.index import rebuild_search_index
+from backend.discovery.search.models import ProductTextEmbedding, SearchDocument, SearchIndexState
+from backend.discovery.search.ranking import SearchEngine, reciprocal_rank_fusion
 
-
-def axis(position):
-    vector = np.zeros(DIMENSIONS, dtype=np.float32)
-    vector[position] = 1
-    return vector
+from search_helpers import axis, dense_ids, seed_points, sync
 
 
 class FakeEncoder:
@@ -31,12 +28,10 @@ def test_fusion_deduplicates_and_resolves_equal_scores_by_product_id():
     assert reciprocal_rank_fusion([9, 2, 9, 5], [2, 9, 7]) == [2, 9, 5, 7]
 
 
-def test_hybrid_ranks_only_eligible_products_and_embeds_only_the_query():
-    snapshot = SearchSnapshot(
-        keyword=BM25Index([(1, "wireless headphones"), (2, "Bluetooth headset"), (3, "wireless headphones")]),
-        semantic_ids=(1, 2, 3),
-        vectors=np.stack([axis(1), axis(0), axis(0)]),
-    )
+def test_hybrid_ranks_only_eligible_products_and_embeds_only_the_query(qdrant_store):
+    seed_points(qdrant_store, [(1, "wireless headphones", axis(1)), (2, "Bluetooth headset", axis(0)),
+                               (3, "wireless headphones", axis(0))])
+    snapshot = SearchEngine(qdrant_store)
     fake = FakeEncoder()
     encoder = BoundedQueryEncoder(lambda: fake, timeout=1)
     try:
@@ -48,9 +43,10 @@ def test_hybrid_ranks_only_eligible_products_and_embeds_only_the_query():
         encoder.close()
 
 
-def test_missing_vectors_and_encoder_failure_keep_keyword_order():
-    keyword = BM25Index([(1, "hat"), (2, "hat hat"), (3, "hat")])
-    snapshot = SearchSnapshot(keyword, (1, 2), np.stack([axis(0), axis(1)]))
+def test_missing_vectors_and_encoder_failure_keep_keyword_order(qdrant_store):
+    seed_points(qdrant_store, [(1, "hat", axis(0)), (2, "hat hat", axis(1)), (3, "hat", None)])
+    snapshot = SearchEngine(qdrant_store)
+    keyword = qdrant_store
     attempts = []
 
     def fail():
@@ -59,18 +55,19 @@ def test_missing_vectors_and_encoder_failure_keep_keyword_order():
 
     encoder = BoundedQueryEncoder(fail, timeout=1)
     try:
+        expected = keyword.lexical(query_sparse_vector("hat"), {2, 3}, 200)
         assert snapshot.rank("hat", {3}, encoder) == [3]
-        assert not attempts
-        assert isinstance(encoder.warm().exception(timeout=1), OSError)
-        assert snapshot.rank("hat", {2, 3}, encoder) == keyword.rank("hat", {2, 3})
+        while not attempts:
+            sleep(0.01)
+        assert snapshot.rank("hat", {2, 3}, encoder) == expected
         assert attempts == [True]
-        assert snapshot.rank("hat", {2, 3}, encoder) == keyword.rank("hat", {2, 3})
+        assert snapshot.rank("hat", {2, 3}, encoder) == expected
         assert attempts == [True]
     finally:
         encoder.close()
 
 
-def test_timed_out_inference_keeps_the_slot_until_it_finishes():
+def test_timed_out_inference_keeps_the_slot_until_it_finishes(qdrant_store):
     started, release, finished = Event(), Event(), Event()
     queries = []
 
@@ -83,8 +80,8 @@ def test_timed_out_inference_keeps_the_slot_until_it_finishes():
             finished.set()
             return np.stack([axis(0)])
 
-    keyword = BM25Index([(1, "hat"), (2, "shoe")])
-    snapshot = SearchSnapshot(keyword, (1, 2), np.stack([axis(0), axis(1)]))
+    seed_points(qdrant_store, [(1, "hat", axis(0)), (2, "shoe", axis(1))])
+    snapshot = SearchEngine(qdrant_store)
     encoder = BoundedQueryEncoder(SlowEncoder, timeout=0.05)
     try:
         encoder.warm().result(timeout=1)
@@ -98,7 +95,7 @@ def test_timed_out_inference_keeps_the_slot_until_it_finishes():
         encoder.close()
 
 
-def test_cold_model_load_returns_before_attempting_query_inference():
+def test_cold_model_load_returns_before_attempting_query_inference(qdrant_store):
     loading, release = Event(), Event()
     fake = FakeEncoder()
 
@@ -107,7 +104,8 @@ def test_cold_model_load_returns_before_attempting_query_inference():
         assert release.wait(timeout=2)
         return fake
 
-    snapshot = SearchSnapshot(BM25Index([(1, "hat")]), (1, 2), np.stack([axis(1), axis(0)]))
+    seed_points(qdrant_store, [(1, "hat", axis(1)), (2, "shoe", axis(0))])
+    snapshot = SearchEngine(qdrant_store)
     encoder = BoundedQueryEncoder(load, timeout=1)
     task = encoder.warm()
     try:
@@ -122,7 +120,7 @@ def test_cold_model_load_returns_before_attempting_query_inference():
         encoder.close()
 
 
-def test_backfill_skips_current_vectors_and_excludes_stale_input(catalog):
+def test_backfill_skips_current_vectors_and_excludes_stale_input(catalog, qdrant_store):
     _, session = catalog
     rebuild_search_index(session)
     product_ids = list(session.scalars(select(SearchDocument.product_id).order_by(SearchDocument.product_id).limit(2)))
@@ -135,8 +133,9 @@ def test_backfill_skips_current_vectors_and_excludes_stale_input(catalog):
     assert len(fake.batches[0]) == 2
     assert backfill_embeddings(sessions, fake) == 0
     assert len(fake.batches) == 1
-    generation, snapshot = load_snapshot(session)
-    assert set(snapshot.semantic_ids) == set(product_ids)
+    generation = session.scalar(select(SearchIndexState.generation))
+    sync(session, qdrant_store)
+    assert dense_ids(qdrant_store) == set(product_ids)
 
     document = session.get(SearchDocument, product_ids[0])
     document.category_name = "Changed English category"
@@ -144,28 +143,29 @@ def test_backfill_skips_current_vectors_and_excludes_stale_input(catalog):
     assert text is not None
     new_hash = input_hash(text)
     session.commit()
-    _, snapshot = load_snapshot(session)
-    assert snapshot.semantic_ids == (product_ids[1],)
+    sync(session, qdrant_store)
+    assert dense_ids(qdrant_store) == {product_ids[1]}
     session.rollback()
 
     assert backfill_embeddings(sessions, fake) == 1
     stored = session.get(ProductTextEmbedding, (product_ids[0], MODEL_VERSION))
     assert stored.input_hash == new_hash
-    assert load_snapshot(session)[0] == generation + 1
+    assert session.scalar(select(SearchIndexState.generation)) == generation + 1
 
     document = session.get(SearchDocument, product_ids[0])
-    document.description = " "
+    document.category_name = " "
     title = document.title
     session.commit()
-    _, snapshot = load_snapshot(session)
-    assert snapshot.semantic_ids == (product_ids[1],)
-    assert snapshot.keyword.rank(title, {product_ids[0]}) == [product_ids[0]]
+    sync(session, qdrant_store)
+    assert dense_ids(qdrant_store) == {product_ids[1]}
+    assert SearchEngine(qdrant_store).rank(title, {product_ids[0]}) == [product_ids[0]]
     assert backfill_embeddings(sessions, fake) == 0
 
 
-def test_query_vectors_are_cached_and_counted():
+def test_query_vectors_are_cached_and_counted(qdrant_store):
     fake = FakeEncoder()
-    snapshot = SearchSnapshot(BM25Index([(1, "hat"), (2, "shoe")]), (1, 2), np.stack([axis(0), axis(1)]))
+    seed_points(qdrant_store, [(1, "hat", axis(0)), (2, "shoe", axis(1))])
+    snapshot = SearchEngine(qdrant_store)
     encoder = BoundedQueryEncoder(lambda: fake, timeout=1, cache_size=1)
     try:
         encoder.warm().result(timeout=1)
