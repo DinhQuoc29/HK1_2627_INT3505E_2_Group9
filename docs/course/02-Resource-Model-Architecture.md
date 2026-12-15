@@ -3,7 +3,7 @@
 ## 1. Resource model
 
 Tài nguyên được đặt tên bằng **danh từ số nhiều**, định danh bằng **id thập phân dạng chuỗi** (tránh mất
-chính xác của số 64-bit trong JavaScript), lồng nhau tối đa một cấp khi tài nguyên con chỉ có nghĩa trong
+chính xác của số 64-bit trong JavaScript) hoặc UUID đối với phiên trợ lý. Tài nguyên lồng nhau khi chỉ có nghĩa trong
 tài nguyên cha (`/shops/{shop_id}/orders`). Hành động không phải CRUD dùng **custom method** dạng động từ
 sau tài nguyên (`/orders/{id}/cancel`, `/dispatch`, `/deliver`, `/withdraw`, `/resolve`).
 
@@ -14,7 +14,6 @@ flowchart LR
       P --> R[products/{id}/reviews]
       P --> SIM[products/{id}/similar]
       S[search] -.ranks.-> P
-      A[assistant/replies] -.suggests.-> P
     end
     subgraph Buyer["Buyer (role buyer)"]
       U[users/me] --> CART[cart] --> CI[cart/items/{product_id}]
@@ -22,6 +21,9 @@ flowchart LR
       O --> OR[orders/{id}/reviews]
       RV[reviews] --> RR[reviews/{id}/reports]
       P --> PR[products/{id}/reports]
+      U --> A[assistant/sessions]
+      A --> AM["assistant/sessions/{session_id}/messages"]
+      AM -.suggests.-> P
     end
     subgraph Seller["Seller (role seller + shop member)"]
       MS[users/me/shops] --> SH[shops/{shop_id}]
@@ -31,7 +33,7 @@ flowchart LR
     subgraph Admin["Admin (role admin)"]
       AC[admin/categories]
       AU[admin/users]
-      AS[admin/shops] --> AM["admin/shops/{id}/members/{user_id}"]
+      AS[admin/shops] --> ASM["admin/shops/{id}/members/{user_id}"]
       ARR[admin/review-reports] --> RES["…/resolve"]
       APR[admin/product-reports] --> RES2["…/resolve"]
       AST[admin/system/status]
@@ -48,12 +50,13 @@ flowchart LR
 | Review | `id`; duy nhất theo order item | thuộc order item | POST, PATCH, DELETE (mềm) |
 | Review/Product report | `id`; duy nhất theo (đối tượng, người báo cáo) | thuộc review/product | POST; admin resolve |
 | Shop membership | (`shop_id`, `user_id`) | association resource | PUT/DELETE idempotent |
+| Assistant session | `session_id` (UUID) | 1 buyer – n lượt hội thoại | POST tạo phiên; GET danh sách và chi tiết; POST tin nhắn |
 
 ## 2. Domain model / ERD
 
 ERD đầy đủ: [Database-ERD.mmd](../e-market/Database-ERD.mmd) và [ERD.dbml](../e-market/ERD.dbml)
-(mở bằng dbdiagram.io). Migration: `database/migrations/001…011`. Migration 011 thêm `audit_events`,
-`reviews`, `review_reports`, `product_reports`, `products.moderated_at` và các index cho seller center.
+(mở bằng dbdiagram.io). Migration 011 thêm `audit_events`, `reviews`, `review_reports`, `product_reports`,
+`products.moderated_at` và các index cho seller center. Migration 017 thêm hội thoại trợ lý.
 
 ### Khác biệt giữa resource model và database schema
 
@@ -63,6 +66,7 @@ ERD đầy đủ: [Database-ERD.mmd](../e-market/Database-ERD.mmd) và [ERD.dbml
 | `price` v2 là `{amount, currency}` | `unit_price_vnd BIGINT` | Hợp đồng sẵn sàng cho đa tiền tệ |
 | `Cart` nhóm theo shop | bảng phẳng `cart_items` | Trình bày theo nhu cầu người mua |
 | `Checkout receipt` | `checkouts`, `shop_orders`, `payments`, `payment_allocations`, `order_items` | Một tài nguyên tổng hợp, ghi trong một transaction |
+| `Assistant session` và các lượt hội thoại | `assistant_sessions`, `assistant_exchanges` | Lưu phiên thuộc buyer, trạng thái và kết quả mỗi lượt để mở lại hoặc thử lại |
 | `author_name` = "Nguyen V." | `users.full_name` | Bảo vệ dữ liệu cá nhân |
 | `ETag: "version"` | cột `version` | Optimistic concurrency |
 | Không có resource | `outbox_events`, `processed_events`, embeddings, popularity | Dữ liệu nội bộ của pipeline bất đồng bộ |
@@ -84,7 +88,7 @@ flowchart LR
     MQ --> SW["Search worker<br/>index, embeddings"]
     MQ --> PW["Product-page worker<br/>image embeddings"]
     HW & SW & PW --> PG
-    API -. tùy chọn .-> Claude["Claude API<br/>(assistant interpreter)"]
+    API -->|Ý định tìm sản phẩm| Groq["Groq API<br/>(assistant interpreter)"]
 ```
 
 **Tổ chức code** (mỗi module có `routes.py` → `service.py` → `queries.py`/`models.py`, schema Pydantic riêng):
@@ -107,5 +111,6 @@ flowchart LR
   ngừng thì nghiệp vụ vẫn chạy. Đổi lại: độ trễ cập nhật discovery (eventual consistency).
 - *Stateless JWT ngắn hạn (15 phút) + refresh cookie có thể thu hồi.* Không cần tra DB ở mỗi request đọc
   token, nhưng vẫn kiểm tra session còn hiệu lực để đăng xuất có hiệu lực ngay.
-- *Trợ lý mua sắm stateless.* Client gửi lại lịch sử hội thoại; server không lưu, dễ scale và không giữ dữ
-  liệu cá nhân. Đổi lại: request lớn hơn (giới hạn 12 lượt × 1000 ký tự).
+- *Trợ lý mua sắm lưu phiên.* Client gửi một tin nhắn và UUID do client tạo. Backend tải ngữ cảnh giới hạn,
+  gọi Groq để lấy ý định tìm kiếm, rồi dùng dịch vụ tìm kiếm lai. PostgreSQL lưu lịch sử và khóa tin nhắn
+  để buyer có thể đọc lại hoặc thử lại cùng lượt khi gặp lỗi.

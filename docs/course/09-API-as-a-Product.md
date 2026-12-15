@@ -7,7 +7,7 @@
 | Đội frontend/app di động | Dựng giao diện mua sắm mà không viết lại nghiệp vụ | Một hợp đồng OpenAPI duy nhất, lỗi có `code` ổn định để hiển thị đúng thông báo, v2 gọn cho mobile (field mask, cursor) |
 | Người bán / phần mềm quản lý kho của shop | Đồng bộ tồn kho, giá, xử lý đơn từ hệ thống riêng | Seller API theo shop, ETag/If-Match chống ghi đè, custom method dispatch/deliver idempotent |
 | Đối tác nội dung (blog review, so sánh giá) | Nhúng sản phẩm và đánh giá thật | Catalog/Search/Reviews công khai, không cần token, có rating tổng hợp |
-| Nhà phát triển chatbot | Gợi ý sản phẩm theo nhu cầu tự nhiên | `POST /assistant/replies` stateless, chỉ gợi ý hàng còn bán, kèm lý do dựa trên dữ liệu |
+| Nhà phát triển ứng dụng mua sắm | Gợi ý sản phẩm theo nhu cầu tự nhiên | `POST /assistant/sessions/{session_id}/messages` trong phiên của buyer, kèm gợi ý còn hàng và lý do dựa trên danh mục |
 | Vận hành | Biết hệ thống có khỏe không | Health/readiness, RED metrics, outbox backlog, audit log |
 
 ## 2. Use case tích hợp tiêu biểu
@@ -15,7 +15,8 @@
 1. **Shop đồng bộ tồn kho mỗi 15 phút** – `GET /shops/{id}/products` (cursor) → so sánh với kho → `PATCH`
    kèm `If-Match`; gặp `412` thì đọc lại và hợp nhất.
 2. **App di động** – v2 catalog + search, checkout với `confirmation_key` để retry an toàn khi mạng yếu.
-3. **Widget "gợi ý quà" trên blog** – gọi trợ lý với câu hỏi người đọc, hiển thị tối đa 5 sản phẩm + lý do.
+3. **Trợ lý trong ứng dụng mua sắm** – buyer đăng nhập, tạo phiên rồi gửi yêu cầu tìm một loại sản phẩm.
+   Ứng dụng hiển thị tối đa năm gợi ý và cho buyer mở lại phiên để tìm tiếp.
 
 ## 3. Chỉ số thành công (đề xuất đo)
 
@@ -45,7 +46,7 @@
 3. **Seller API v2** dùng chung cách biểu diễn tiền/tồn kho như catalog v2.
 4. **SDK TypeScript** sinh từ OpenAPI (frontend hiện tự viết client).
 5. Sandbox công khai với dữ liệu reset hằng ngày.
-6. Gửi sự kiện click từ trợ lý để đo chất lượng gợi ý; bật Claude interpreter khi có ngân sách.
+6. Gửi sự kiện click từ trợ lý để đo chất lượng gợi ý và bổ sung tư vấn phối đồ theo ngân sách chung.
 
 ### Mô hình cung cấp dịch vụ (nếu mở public)
 

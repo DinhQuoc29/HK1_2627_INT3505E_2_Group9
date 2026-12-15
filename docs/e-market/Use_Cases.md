@@ -29,13 +29,22 @@ Release commitments are recorded in the [functional requirements](Requirements.m
 
 Homepage recommendations and similar alternatives are on sale, in stock, and within any supplied per-item budget. When few products qualify, the buyer sees fewer results.
 
-### V2 — Deferred
+### V2 — Conversational shopping and reviews
 
 | ID | Use case | Main flow and outcome |
 | --- | --- | --- |
-| B08 | Ask the shopping assistant for advice | Describe a need and budget in chat, answer a clarifying question if needed, and open a suggested product. The assistant uses the V1 recommendation engine and explains matches using catalog details. |
+| B08 | Find a product with the shopping assistant | Describe a product and budget in a saved chat, answer a clarifying question if needed, and open a suggested listing. |
 | B09 | Choose products using customer reviews | Read published reviews and the aggregate rating on a product page, or filter search results by rating. This ships alongside review submission so the filter has real data. |
 | B10 | Review a completed purchase | Select an item from a completed order, submit a rating and review, and edit or remove it later. Only the purchaser can submit a review for that order item, once. |
+
+#### B08 saved shopping chat
+
+1. A signed-in buyer opens the Assistant and starts a new chat or selects a saved conversation.
+2. The buyer asks for a single type of product, for example “I want a shirt under VND 200,000.” The assistant interprets the request and asks a short clarifying question if the product or budget is ambiguous.
+3. Hybrid search ranks active, in-stock listings within any stated per-item limit. The buyer sees up to five suggestions with catalog prices and can open a listing. The assistant explains when no eligible listing matches.
+4. The buyer can reopen the same chat later and refine the search. If a reply fails temporarily, they can retry the saved message.
+
+[Feature behavior](features.md#shopping-assistant) · [Implementation plan and verification](../../plan/feature-shopping-assistant-1.md)
 
 ## Seller
 

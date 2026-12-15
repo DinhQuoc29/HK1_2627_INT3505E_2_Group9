@@ -58,7 +58,7 @@ The V2 rows below were implemented together with the seller center and admin con
 
 | ID | Requirement | Use cases | Assumptions |
 | --- | --- | --- | --- |
-| REQ-18 | Buyers shall be able to describe a need and budget in chat and answer clarifying questions when needed. The assistant shall use the V1 recommendation engine, explain matches using catalog facts, and let the buyer open each suggested listing. REQ-09 applies to every suggestion. | B08 | ASM-03, ASM-06, ASM-12 |
+| REQ-18 | Signed-in buyers shall be able to start and reopen their saved chats, describe one product type and budget, answer clarifying questions, and retry failed messages. The assistant shall use an LLM to interpret the request and hybrid search to rank suggestions. REQ-09 applies to every suggestion. The buyer can open each suggested listing and see reasons based on catalog facts. | B08 | ASM-03, ASM-06, ASM-12 |
 | REQ-19 | Only the purchaser of an item from a completed order shall be able to submit a rating and review for that order item, once. The purchaser shall be able to edit or remove their review. | B10 | ASM-13 |
 | REQ-20 | Buyers shall be able to read published reviews and the aggregate rating on the product page and filter search results by rating. The aggregate shall reflect the currently published ratings, including after edits or removals. | B09, B10, A02 | ASM-14 |
 | REQ-21 | Admins shall be able to inspect a reported review alongside its product, then retain or remove the review. A removed review shall disappear from public reviews and cease contributing to the aggregate rating. | A02 | ASM-14, ASM-15 |

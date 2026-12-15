@@ -8733,56 +8733,47 @@ paths:
                       input: '0'
                       ctx:
                         pattern: ^[1-9][0-9]{0,18}$
-  /api/v1/assistant/replies:
+  /api/v1/assistant/sessions:
     post:
       tags:
       - Shopping assistant
-      summary: Reply
-      description: Interpret the shopper's need and budget, ask a clarifying question
-        when the budget or product is ambiguous, and otherwise return up to five eligible
-        listings with catalog-based reasons. Every suggestion is active, in stock,
-        and at or below the per-item cap.
-      operationId: replyShoppingAssistant
+      summary: Create Session
+      operationId: createAssistantSession
+      security:
+      - AccessToken: []
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AssistantRequest'
-        required: true
+              $ref: '#/components/schemas/CreateSession'
+            examples:
+              create:
+                summary: Client-generated session UUID
+                value:
+                  session_id: 9b1edc4a-dcd7-4730-b36c-700912214986
       responses:
-        '200':
+        '201':
           description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+              examples:
+                created:
+                  summary: New chat
+                  value:
+                    id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                    title: New chat
+                    created_at: '2026-12-15T09:19:58Z'
+                    updated_at: '2026-12-15T09:19:58Z'
           headers:
             Cache-Control:
               schema:
                 type: string
                 const: no-store
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AssistantReply'
-        '429':
-          description: Too many assistant requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogError'
-              examples:
-                rate_limited:
-                  summary: Rate limit reached
-                  value:
-                    detail: Too many requests. Try again shortly.
-        '503':
-          description: Assistant temporarily unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogError'
-              examples:
-                unavailable:
-                  summary: Dependency unavailable
-                  value:
-                    detail: Catalog temporarily unavailable
+        '404':
+          description: Session not found
         '422':
           description: Validation Error
           content:
@@ -8790,16 +8781,232 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
               examples:
-                missing:
-                  summary: No messages
+                invalid:
+                  summary: Invalid input
                   value:
                     detail:
-                    - type: missing
+                    - type: json_invalid
                       loc:
                       - body
-                      - messages
-                      msg: Field required
+                      - 1
+                      msg: JSON decode error
                       input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      description: Create a private shopping chat for the signed-in buyer. Retry with
+        the same session UUID to recover the session after a lost response.
+    get:
+      tags:
+      - Shopping assistant
+      summary: List Sessions
+      operationId: listAssistantSessions
+      security:
+      - AccessToken: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 140
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionPage'
+              examples:
+                history:
+                  summary: One saved chat
+                  value:
+                    items:
+                    - id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                      title: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      created_at: '2026-12-15T09:19:58Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                    next_cursor: null
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      description: List the buyer's saved chats, most recently updated first. Pass
+        next_cursor as cursor to load another page.
+  /api/v1/assistant/sessions/{session_id}:
+    get:
+      tags:
+      - Shopping assistant
+      summary: Get Session
+      operationId: getAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionDetail'
+              examples:
+                history:
+                  summary: Saved shirt search
+                  value:
+                    session:
+                      id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                      title: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      created_at: '2026-12-15T09:19:58Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                    exchanges:
+                    - client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                      content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      id: '12'
+                      status: completed
+                      retry_at: null
+                      created_at: '2026-12-15T09:20:00Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                      reply:
+                        message: I couldn't find an in-stock listing for “shirt” at
+                          or under 200,000 VND. Try a broader description or budget.
+                        needs_clarification: false
+                        query: shirt
+                        max_price_vnd: '200000'
+                        suggestions: []
+                        interpreter: llm
+                    next_before: null
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      description: Reopen an owned chat and read recent exchanges. Pass next_before
+        as before to load older exchanges. Saved suggestions reflect the catalog at
+        the original reply time.
+  /api/v1/assistant/sessions/{session_id}/messages:
+    post:
+      tags:
+      - Shopping assistant
+      summary: Send Message
+      operationId: sendAssistantMessage
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessage'
+            examples:
+              search:
+                summary: Search for a shirt under VND 200,000
+                value:
+                  client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                  content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeView'
+              examples:
+                completed:
+                  summary: Completed search with no eligible listings
+                  value:
+                    client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                    content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                    id: '12'
+                    status: completed
+                    retry_at: null
+                    created_at: '2026-12-15T09:20:00Z'
+                    updated_at: '2026-12-15T09:20:01Z'
+                    reply:
+                      message: I couldn't find an in-stock listing for “shirt” at
+                        or under 200,000 VND. Try a broader description or budget.
+                      needs_clarification: false
+                      query: shirt
+                      max_price_vnd: '200000'
+                      suggestions: []
+                      interpreter: llm
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '409':
+          description: Session has an unresolved message or the message ID was reused
+        '429':
+          description: Assistant rate limit reached
+        '503':
+          description: Assistant temporarily unavailable. Retry with the same message
+            ID.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      description: Send one shopper message. Use a new client_message_id for each
+        new message. To retry, send the same UUID and content. A completed retry returns
+        its original exchange. The assistant loads saved context and uses hybrid search
+        for active, in-stock listings within budget.
   /api/v1/health:
     get:
       tags:
@@ -9064,17 +9271,18 @@ components:
         needs_clarification:
           type: boolean
           title: Needs Clarification
+          default: false
         query:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Query
-          description: Search phrase the assistant used.
         max_price_vnd:
           anyOf:
           - type: string
             pattern: ^[1-9][0-9]*$
           - type: 'null'
           title: Max Price Vnd
-          description: Per-item cap applied to every suggestion.
         suggestions:
           items:
             $ref: '#/components/schemas/Suggestion'
@@ -9082,65 +9290,13 @@ components:
           title: Suggestions
         interpreter:
           type: string
-          enum:
-          - rules
-          - claude
+          const: llm
           title: Interpreter
-          description: Which interpreter extracted the constraints.
+          default: llm
       type: object
       required:
       - message
-      - needs_clarification
-      - query
-      - max_price_vnd
-      - suggestions
-      - interpreter
       title: AssistantReply
-    AssistantRequest:
-      properties:
-        messages:
-          items:
-            $ref: '#/components/schemas/AssistantTurn'
-          type: array
-          maxItems: 12
-          minItems: 1
-          title: Messages
-        max_price_vnd:
-          anyOf:
-          - type: string
-            pattern: ^[1-9][0-9]{0,18}$
-          - type: 'null'
-          title: Max Price Vnd
-      additionalProperties: false
-      type: object
-      required:
-      - messages
-      title: AssistantRequest
-      description: 'Stateless conversation: the client sends the turns so far, ending
-        with the shopper''s message.'
-      examples:
-      - messages:
-        - content: Tôi cần tai nghe bluetooth dưới 500k
-          role: user
-    AssistantTurn:
-      properties:
-        role:
-          type: string
-          enum:
-          - user
-          - assistant
-          title: Role
-        content:
-          type: string
-          maxLength: 1000
-          minLength: 1
-          title: Content
-      additionalProperties: false
-      type: object
-      required:
-      - role
-      - content
-      title: AssistantTurn
     BuyerCodPayment:
       properties:
         items_subtotal_vnd:
@@ -10039,6 +10195,17 @@ components:
       - collection_status
       - items
       title: CodReceiptOrder
+    CreateSession:
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      title: CreateSession
     DeliveryAddress:
       properties:
         recipient_name:
@@ -10085,6 +10252,55 @@ components:
       - district
       - province_code
       title: DeliveryAddress
+    ExchangeView:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Id
+        client_message_id:
+          type: string
+          format: uuid
+          title: Client Message Id
+        content:
+          type: string
+          title: Content
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+          - failed
+          title: Status
+        retry_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Retry At
+        reply:
+          anyOf:
+          - $ref: '#/components/schemas/AssistantReply'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - client_message_id
+      - content
+      - status
+      - retry_at
+      - reply
+      - created_at
+      - updated_at
+      title: ExchangeView
     FieldError:
       properties:
         field:
@@ -11835,6 +12051,85 @@ components:
       required:
       - items
       title: SellerShopCollection
+    SendMessage:
+      properties:
+        client_message_id:
+          type: string
+          format: uuid
+          title: Client Message Id
+        content:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - client_message_id
+      - content
+      title: SendMessage
+    SessionDetail:
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionSummary'
+        exchanges:
+          items:
+            $ref: '#/components/schemas/ExchangeView'
+          type: array
+          title: Exchanges
+        next_before:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Next Before
+      type: object
+      required:
+      - session
+      - exchanges
+      - next_before
+      title: SessionDetail
+    SessionPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      - next_cursor
+      title: SessionPage
+    SessionSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - title
+      - created_at
+      - updated_at
+      title: SessionSummary
     ShopCreate:
       properties:
         slug:
@@ -11991,7 +12286,6 @@ components:
             type: string
           type: array
           title: Reasons
-          description: Explanations built only from current catalog fields.
       type: object
       required:
       - product

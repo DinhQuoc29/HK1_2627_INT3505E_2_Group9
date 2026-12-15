@@ -38,7 +38,7 @@ curl -s 'http://127.0.0.1:8000/api/v2/products?limit=2&fields=name,price'
 | Làm mới | `POST /api/v1/auth/tokens` (gửi kèm cookie) | Xoay vòng refresh token; token cũ bị vô hiệu |
 | Đăng xuất | `DELETE /api/v1/auth/sessions/current` | Session bị thu hồi, access token cũ không còn dùng được |
 
-**Quy tắc bắt buộc cho request thay đổi dữ liệu ở vùng riêng tư** (cart, checkout, orders, reviews,
+**Quy tắc bắt buộc cho request thay đổi dữ liệu ở vùng riêng tư** (assistant, cart, checkout, orders, reviews,
 seller center, admin, tài khoản): gửi header `Origin` trùng với `EMARKET_APP_ORIGIN` (chống CSRF vì refresh
 token nằm trong cookie). Thiếu hoặc sai → `403 Request origin is not allowed`.
 
@@ -50,7 +50,7 @@ nhân sự qua `POST /api/v1/admin/users`.
 
 | Chủ đề | Quy ước |
 |---|---|
-| Id | Chuỗi số thập phân (`"12"`) |
+| Id | Chuỗi số thập phân (`"12"`) hoặc UUID cho phiên trò chuyện và khóa tin nhắn do client tạo |
 | Tiền | v1: chuỗi VND nguyên (`"249000"`); v2: `{"amount": 249000, "currency": "VND"}` |
 | Thời gian | ISO 8601 có múi giờ |
 | Lỗi | `{"detail": "...", "code": "..."}`; 422 validation trả mảng vị trí lỗi |
@@ -85,24 +85,45 @@ GET /api/v1/search?q=tai%20nghe%20bluetooth&max_price_vnd=500000&min_rating=4
   "in_stock":true,"primary_image_url":"https://…"}],"next_offset":null}
 ```
 
-**Trợ lý mua sắm**
+### Trợ lý mua sắm
+
+Đăng nhập bằng tài khoản buyer. Đặt `GROQ_API_KEY` trong tệp `.env` của backend và chạy cả API lẫn
+dịch vụ tìm kiếm. Mỗi phiên lưu lịch sử hội thoại và các gợi ý để người mua có thể mở lại.
 
 ```http
-POST /api/v1/assistant/replies
+POST /api/v1/assistant/sessions
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
 Content-Type: application/json
 
-{"messages":[{"role":"user","content":"Tôi cần tai nghe bluetooth dưới 500k"}]}
+{"session_id":"9b1edc4a-dcd7-4730-b36c-700912214986"}
 ```
+
+```http
+POST /api/v1/assistant/sessions/9b1edc4a-dcd7-4730-b36c-700912214986/messages
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
+Content-Type: application/json
+
+{"client_message_id":"13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+ "content":"Tôi muốn mua áo sơ mi dưới 200 nghìn"}
+```
+
+Ví dụ khi không có sản phẩm phù hợp:
+
 ```json
-{"message":"Here are 5 in-stock listings for “headphones bluetooth” at or under 500,000 VND.",
- "needs_clarification":false,"query":"headphones bluetooth","max_price_vnd":"500000",
- "suggestions":[{"product":{"id":"2027", "…": "…"},
-   "reasons":["Listing mentions “headphones”, “bluetooth”.","Category: Audio Equipment. Brand: Perytong.",
-              "Price 500,000 VND, within your 500,000 VND limit.","25 in stock from Demo Electronics Shop (01)."]}],
- "interpreter":"rules"}
+{"id":"12","client_message_id":"13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+ "content":"Tôi muốn mua áo sơ mi dưới 200 nghìn","status":"completed","retry_at":null,
+ "created_at":"2026-12-15T09:20:00Z","updated_at":"2026-12-15T09:20:01Z",
+ "reply":{"message":"I couldn't find an in-stock listing for “shirt” at or under 200,000 VND. Try a broader description or budget.","needs_clarification":false,
+          "query":"shirt","max_price_vnd":"200000","suggestions":[],"interpreter":"llm"}}
 ```
-Nếu ngân sách mơ hồ ("2 cái mũ, 200k tổng") API trả `needs_clarification: true` và câu hỏi; client gửi lại
-toàn bộ hội thoại kèm câu trả lời.
+
+- Dùng `GET /api/v1/assistant/sessions` để lấy danh sách phiên. Truyền `next_cursor` dưới dạng `cursor` để lấy trang tiếp theo.
+- Dùng `GET /api/v1/assistant/sessions/{session_id}` để mở lại phiên. Truyền `next_before` dưới dạng `before` để đọc tin nhắn cũ hơn.
+- Khi `reply.needs_clarification` là `true`, gửi câu trả lời với UUID tin nhắn mới. Backend tự tải ngữ cảnh đã lưu.
+- Nếu nhận `429`, `503` hoặc mất kết nối, thử lại với UUID và nội dung tin nhắn cũ. Tuân theo `Retry-After` nếu có. Nếu nhận `409` do phiên còn lượt đang xử lý, mở lại phiên để kiểm tra trạng thái.
+- Sau khi thiết lập khóa Groq, chạy thư mục Postman **02 Authentication**, rồi **Assistant sessions (optional)** với biến `runAssistant=true`.
 
 **Seller cập nhật giá an toàn**
 
