@@ -66,7 +66,8 @@ class SearchParameters(PreviewParameters):
 
 class RankRequest(BaseModel):
     q: SearchText
-    eligible_ids: list[int]
+    # None means every active product; a list restricts ranking to those products.
+    eligible_ids: list[int] | None = None
 
 
 class RankedProducts(BaseModel):

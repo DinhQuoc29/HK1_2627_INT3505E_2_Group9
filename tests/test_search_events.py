@@ -12,8 +12,9 @@ from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids
 from backend.discovery.search import worker
 from backend.discovery.search.backfill import pending_embeddings, store_embeddings
 from backend.discovery.search.embeddings import DIMENSIONS, MODEL_VERSION
-from backend.discovery.search.index import SearchIndex, rebuild_search_index
+from backend.discovery.search.index import rebuild_search_index, sync_qdrant
 from backend.discovery.search.models import DailySearchPhraseCount, ProcessedEvent, ProductTextEmbedding, SearchDocument, SearchSubmission
+from backend.discovery.search.ranking import SearchEngine
 from backend.discovery.search.schemas import SearchSubmissionInput
 from backend.discovery.search.submissions import record_submission
 from backend.discovery.search.worker import ATTEMPT_HEADER, consume_once
@@ -34,8 +35,9 @@ def drain(sessions, broker):
         pass
 
 
-def test_catalog_events_reconcile_after_broker_recovery_and_ignore_old_versions(event_sessions, broker):
+def test_catalog_events_reconcile_after_broker_recovery_and_ignore_old_versions(event_sessions, broker, qdrant_store):
     sessions = event_sessions
+    engine = SearchEngine(qdrant_store)
     _, publisher = broker
     with sessions.begin() as session:
         root = Category(name="Outdoors", slug="outdoors")
@@ -49,9 +51,9 @@ def test_catalog_events_reconcile_after_broker_recovery_and_ignore_old_versions(
         session.flush()
         product_id, category_id, clearance_id = product.id, tents.id, clearance.id
         rebuild_search_index(session)
-    index = SearchIndex()
+    sync_qdrant(sessions, qdrant_store)
     with sessions() as session:
-        assert index.get(session).rank("original", {product_id}) == [product_id]
+        assert engine.rank("original", {product_id}) == [product_id]
         assert search_candidate_ids(session, SearchFilters(category="outdoors")) == [product_id]
     initial_pending = pending_embeddings(sessions)
 
@@ -78,12 +80,12 @@ def test_catalog_events_reconcile_after_broker_recovery_and_ignore_old_versions(
     drain(sessions, broker)
     deadline = monotonic() + 5
     while monotonic() < deadline:
-        with sessions() as session:
-            if index.get(session).rank("aurora", {product_id}) == [product_id]:
-                break
+        sync_qdrant(sessions, qdrant_store)
+        if engine.rank("aurora", {product_id}) == [product_id]:
+            break
         sleep(0.05)
     else:
-        pytest.fail("The cached search snapshot did not refresh")
+        pytest.fail("The Qdrant collection did not refresh")
     print(f"Committed edit became searchable after {monotonic() - started:.2f}s")
 
     class FakeEncoder:
@@ -125,9 +127,9 @@ def test_catalog_events_reconcile_after_broker_recovery_and_ignore_old_versions(
         rebuild_search_index(session)
     with sessions() as session:
         assert session.get(SearchDocument, product_id).active is False
-        rebuilt = SearchIndex().get(session)
-        assert rebuilt.rank("aurora", {product_id}) == []
-        assert rebuilt.semantic_ids == ()
+    sync_qdrant(sessions, qdrant_store)
+    assert engine.rank("aurora", {product_id}) == []
+    assert qdrant_store.existing_hashes() == {}
 
 
 def test_unroutable_submissions_recover_and_redelivery_does_not_duplicate_utc_counts(event_sessions, broker):

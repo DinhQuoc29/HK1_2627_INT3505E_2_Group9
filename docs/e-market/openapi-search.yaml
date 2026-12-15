@@ -195,14 +195,15 @@ components:
           minLength: 1
           title: Q
         eligible_ids:
-          items:
-            type: integer
-          type: array
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
           title: Eligible Ids
       type: object
       required:
       - q
-      - eligible_ids
       title: RankRequest
     RankedPreviews:
       properties:

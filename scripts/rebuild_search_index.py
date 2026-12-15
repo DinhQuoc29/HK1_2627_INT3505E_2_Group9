@@ -4,8 +4,10 @@ import os
 from backend.app.database import get_session_factory
 from backend.discovery.search.backfill import backfill_embeddings
 from backend.discovery.search.embeddings import MiniLMEncoder
-from backend.discovery.search.index import rebuild_search_index
+from backend.discovery.search.index import rebuild_search_index, sync_qdrant
 from backend.discovery.search.phrase_embeddings import pending_category_phrases, store_category_phrases
+from backend.discovery.search.qdrant import QdrantStore
+from backend.discovery.search.rerank import MODEL_ID, CrossEncoder
 
 
 def main() -> int:
@@ -17,7 +19,7 @@ def main() -> int:
     args = parser.parse_args()
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
-        print("Set DATABASE_URL before building the keyword index.")
+        print("Set DATABASE_URL before building the search index.")
         return 1
 
     sessions = get_session_factory(database_url)
@@ -31,6 +33,12 @@ def main() -> int:
         print(f"Prepared {len(phrases):,} missing category phrase vectors.")
         count = backfill_embeddings(sessions, encoder)
         print(f"Stored {count:,} new or updated MiniLM product vectors.")
+        CrossEncoder(download=True)
+        print(f"Reranker ready: {MODEL_ID}.")
+    store = QdrantStore()
+    store.ensure_collection()
+    upserted, deleted = sync_qdrant(sessions, store)
+    print(f"Synced Qdrant: {upserted:,} products written, {deleted:,} removed.")
     return 0
 
 

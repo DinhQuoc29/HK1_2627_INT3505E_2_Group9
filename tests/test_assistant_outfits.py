@@ -15,7 +15,7 @@ from backend.discovery.assistant import preview_service, routes, service
 from backend.discovery.assistant.interpreter import SearchIntent
 from backend.discovery.search.schemas import RankedProducts
 from test_buyer_checkout import checkout_db, register  # noqa: F401
-from test_shopping_assistant import chat, fresh_rate_limit, message  # noqa: F401
+from test_shopping_assistant import chat, fresh_rate_limit, message, offline_composer  # noqa: F401
 
 PHOTO = "https://m.media-amazon.com/images/I/demo.jpg"
 BRIEF = {
@@ -85,7 +85,7 @@ def test_saved_outfits_fit_total_budget_and_swap_one_piece(outfits, monkeypatch)
     ])
     requests = []
 
-    def interpret(content, _history, _prior, state=None):
+    def interpret(content, _history, _prior, state=None, **_):
         requests.append(content)
         if content == "I need a beach outfit":
             return intent("clarify", question="What's your budget?", outfit_brief=BRIEF | {"total_budget_vnd": None})
@@ -175,6 +175,35 @@ def test_partial_outfit_has_no_preview(outfits, monkeypatch):
         assert len(outfit["pieces"]) == 2
         preview = f"{path}/exchanges/{result['id']}/outfits/A/preview"
         assert client.post(preview, headers=owner).status_code == 409
+
+
+def test_composer_notes_pieces_and_reports_clashing_piece_as_missing(outfits, monkeypatch):
+    _, ids, _ = outfits
+    planned = intent("curate", outfit_brief=BRIEF, directions=[
+        direction("Beach neutrals", ("shirt", "shirt"), ("shorts", "shorts"), ("sandals", "tan sandals")),
+    ])
+    monkeypatch.setattr(routes.interpreter, "interpret", lambda *_, **__: planned)
+    seen = []
+
+    def compose(task, content, history, facts, listings):
+        seen.append((task, facts))
+        return "Option A keeps it relaxed; I couldn't find suitable shorts.", {
+            str(ids["Linen shirt"]): "Breathable linen for a warm evening.",
+        }, {str(ids["Sand shorts"])}
+
+    monkeypatch.setattr(routes.composer, "compose", compose)
+    with TestClient(app) as client:
+        _, owner = register(client)
+        path = chat(client, owner)
+        reply = client.post(f"{path}/messages", headers=owner, json=message("Beach outfit")).json()["reply"]
+    outfit = reply["outfits"][0]
+    assert reply["message"].startswith("Option A keeps it relaxed")
+    assert [piece["role"] for piece in outfit["pieces"]] == ["shirt", "sandals"]
+    assert outfit["missing"] == ["shorts"]
+    assert outfit["subtotal_vnd"] == "750000"
+    assert outfit["pieces"][0]["note"] == "Breathable linen for a warm evening."
+    assert outfit["pieces"][1]["note"] is None
+    assert seen[0][0] == "outfit" and seen[0][1]["total_budget"] == "1,000,000 VND"
 
 
 def test_preview_provider_posts_four_resized_references(monkeypatch):

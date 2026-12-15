@@ -42,6 +42,15 @@ def fresh_rate_limit():
     rate_limit.reset()
 
 
+@pytest.fixture(autouse=True)
+def offline_composer(monkeypatch):
+    """Keep the deterministic reply wording unless a test supplies a composer."""
+    def unavailable(*_args, **_kwargs):
+        raise InterpreterUnavailable()
+
+    monkeypatch.setattr(routes.composer, "compose", unavailable)
+
+
 @pytest.mark.parametrize("prompt", ["Find a shirt under VND 200,000", "Tôi muốn mua áo sơ mi dưới 200 nghìn"])
 def test_provider_request_and_strict_response(monkeypatch, prompt):
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
@@ -70,18 +79,42 @@ def test_provider_request_and_strict_response(monkeypatch, prompt):
     assert len(calls) == 1
 
 
-def test_clarification_topic_is_rendered_in_english(monkeypatch):
+def provider_returns(monkeypatch, payload, seen=None):
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
 
-    def reply(url, **_):
-        payload = {"intent": {"action": "clarify", "question": "occasion", "outfit_brief": None}}
+    def reply(url, *, json, **_):
+        if seen is not None:
+            seen.append(jsonlib.loads(json["messages"][-1]["content"]))
         return httpx.Response(200, request=httpx.Request("POST", url), json={
             "choices": [{"finish_reason": "stop", "message": {"content": jsonlib.dumps(payload)}}],
         })
 
     monkeypatch.setattr(httpx, "post", reply)
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Bạn đi dự dịp gì?", "What occasion are you dressing for?"),
+    ("occasion", "What occasion are you dressing for?"),
+    ("Is this for a daytime or evening wedding?", "Is this for a daytime or evening wedding?"),
+])
+def test_clarification_question_stays_in_english(monkeypatch, question, expected):
+    provider_returns(monkeypatch, {"intent": {"action": "clarify", "topic": "occasion", "question": question,
+                                              "outfit_brief": None}})
     intent = GroqInterpreter().interpret("I need an outfit. Ask me in Vietnamese.", [], None)
-    assert intent.question == "What occasion are you dressing for?"
+    assert intent.question == expected
+
+
+def test_chat_reply_and_shown_products_reach_the_planner(monkeypatch):
+    seen = []
+    provider_returns(monkeypatch, {"intent": {"action": "chat", "reply": "Xin chào!"}}, seen)
+    shown = [{"id": "7", "name": "Trail shoe", "unit_price_vnd": "500000"}]
+    intent = GroqInterpreter().interpret("chào bạn", [], None, shown_products=shown)
+    assert intent.action == "chat" and "build an outfit" in intent.reply
+    assert seen[0]["shown_products"] == [{"number": 1, "name": "Trail shoe", "price_vnd": "500000"}]
+
+    provider_returns(monkeypatch, {"intent": {"action": "answer", "products": [1, 1]}})
+    with pytest.raises(InterpreterUnavailable):
+        GroqInterpreter().interpret("compare them", [], None, shown_products=shown)
 
 
 @pytest.mark.parametrize("payload", [
@@ -130,7 +163,7 @@ def test_saved_chat_filters_catalog_and_replays_reply(checkout_db, monkeypatch):
 
     calls = []
 
-    def interpret(content, history, prior_search):
+    def interpret(content, history, prior_search, **_):
         calls.append((content, history, prior_search))
         return search_intent() if len(calls) == 1 else search_intent("linen shirt", 180_000)
 
@@ -218,7 +251,7 @@ def test_saved_history_paginates_and_retains_older_search_context(checkout_db, m
     monkeypatch.setattr(session_service, "CONTEXT_SIZE", 1)
     calls = []
 
-    def interpret(content, history, prior_search):
+    def interpret(content, history, prior_search, **_):
         calls.append((history, prior_search))
         if content == "Find a hat":
             return search_intent("hat", 100)
@@ -284,6 +317,75 @@ def test_simultaneous_send_and_stale_lease(checkout_db, monkeypatch):
             session_service.complete_exchange(db, original, {"message": "Late"})
         assert late.value.status_code == 409
         assert session_service.complete_exchange(db, retry, {"message": "Current"})["reply"]["message"] == "Current"
+
+
+def test_composed_reply_notes_and_answers_about_shown_listings(checkout_db, monkeypatch):
+    sessions, product_ids = checkout_db
+    shirt_id = int(product_ids[0])
+    with sessions.begin() as db:
+        shirt = db.get(Product, shirt_id)
+        shirt.name, shirt.unit_price, shirt.description = "Linen shirt", 150_000, "Breathable   linen weave."
+        others = [Product(shop_id=shirt.shop_id, category_id=shirt.category_id, name=f"Cotton shirt {index}",
+                          description="Soft cotton.", status="active", unit_price=120_000) for index in range(2)]
+        db.add_all(others)
+        db.flush()
+        db.add_all(Inventory(product_id=item.id, quantity=2) for item in others)
+        cotton_ids = [str(item.id) for item in others]
+
+    planned = {"Find a shirt": search_intent(), "Compare the first two": SearchIntent(action="answer", products=[1, 2]),
+               "And the fifth?": SearchIntent(action="answer", products=[5])}
+    shown_seen, composed = [], []
+
+    def interpret(content, history, prior_search, prior_outfit=None, *, shown_products=None):
+        shown_seen.append(shown_products)
+        return planned[content]
+
+    def compose(task, content, history, facts, listings):
+        composed.append((task, facts, listings))
+        if task == "search":
+            return "The linen shirt is the most breathable pick.", {
+                str(shirt_id): "Breathable linen for hot days.", "999": "Ignored: not in the results.",
+            }, {cotton_ids[1]}
+        return "The linen shirt costs 150,000 VND; the cotton shirt is cheaper.", {}, set()
+
+    monkeypatch.setattr(routes.interpreter, "interpret", interpret)
+    monkeypatch.setattr(routes.composer, "compose", compose)
+    monkeypatch.setattr(service, "request_ranking",
+                        lambda request: RankedProducts(product_ids=[shirt_id, *map(int, cotton_ids)]))
+    with TestClient(app) as client:
+        _, buyer = register(client)
+        path = chat(client, buyer)
+        found = client.post(f"{path}/messages", headers=buyer, json=message("Find a shirt")).json()["reply"]
+        assert found["message"] == "The linen shirt is the most breathable pick."
+        reasons = {item["product"]["id"]: item["reasons"] for item in found["suggestions"]}
+        assert reasons[str(shirt_id)][0] == "Breathable linen for hot days."
+        assert not any(reason.startswith("Category:") for reason in reasons[str(shirt_id)])
+        assert reasons[cotton_ids[0]][0].startswith("Category:")
+        assert cotton_ids[1] not in reasons  # flagged off-topic by the writer
+        assert composed[0][1]["budget_per_item"] == "200,000 VND"
+
+        answered = client.post(f"{path}/messages", headers=buyer, json=message("Compare the first two")).json()
+        assert answered["reply"]["message"].startswith("The linen shirt costs")
+        assert answered["reply"]["suggestions"] == []
+        task, _, listings = composed[-1]
+        assert task == "answer"
+        assert [item["id"] for item in listings] == [str(shirt_id), cotton_ids[0]]
+        assert listings[0]["description"] == "Breathable linen weave." and listings[0]["stock"] > 0
+        assert [item["id"] for item in shown_seen[1]] == [str(shirt_id), cotton_ids[0]]
+
+        # The answer did not replace the shown list, so numbers still refer to the search results.
+        missing = client.post(f"{path}/messages", headers=buyer, json=message("And the fifth?")).json()["reply"]
+        assert missing["needs_clarification"] and "I showed 2 listings" in missing["message"]
+        assert shown_seen[2] == shown_seen[1]
+
+
+def test_outfit_title_rules():
+    assert service.audience_of(["Men's linen shirt", "Classic leather belt"]) == "men"
+    assert service.audience_of(["Men's shirt", "Women's loafers"]) == ""
+    assert service.audience_of(["Women's dress"]) == "women"
+    for title in ("hoyomi men's cargo jogger pants", "shower flip flops", "dasayo hiking shorts"):
+        assert service.CASUAL.search(title)
+    assert not service.CASUAL.search("men's slim fit chino pants")
 
 
 def test_owner_can_rename_and_delete_saved_chat(checkout_db, monkeypatch):

@@ -26,6 +26,7 @@ class ExchangeClaim:
     history: list[tuple[str, str]]
     prior_search: dict[str, str | None] | None
     outfit_context: dict | None = None
+    shown_products: list[dict] | None = None
 
 
 def _error(status: int, detail: str) -> HTTPException:
@@ -152,6 +153,19 @@ def _outfit_context(db: Session, session_id: UUID) -> dict | None:
     return {"brief": brief, "outfits": outfits or []}
 
 
+def _shown_products(db: Session, session_id: UUID) -> list[dict] | None:
+    """Return the listings of the latest reply that showed products, in display order."""
+    suggestions = AssistantExchange.reply["suggestions"]
+    shown = db.scalar(select(suggestions).where(
+        AssistantExchange.session_id == session_id, AssistantExchange.status == "completed",
+        suggestions.astext.not_in(("[]", "null")),
+    ).order_by(AssistantExchange.id.desc()).limit(1))
+    if not shown:
+        return None
+    return [{"id": item["product"]["id"], "name": item["product"]["name"],
+             "unit_price_vnd": item["product"]["unit_price_vnd"]} for item in shown]
+
+
 def claim_exchange(db: Session, buyer_id: int, session_id: UUID, client_message_id: UUID,
                    content: str) -> ExchangeClaim:
     chat = _owned_session(db, buyer_id, session_id, lock=True)
@@ -186,7 +200,7 @@ def claim_exchange(db: Session, buyer_id: int, session_id: UUID, client_message_
     db.flush()
     history, prior_search = _model_context(db, session_id)
     claim = ExchangeClaim(buyer_id, session_id, exchange.id, _exchange_summary(exchange), attempt_id, history,
-                          prior_search, _outfit_context(db, session_id))
+                          prior_search, _outfit_context(db, session_id), _shown_products(db, session_id))
     db.commit()
     return claim
 

@@ -1,11 +1,12 @@
 import logging
 import os
-from contextlib import asynccontextmanager, contextmanager
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -14,51 +15,49 @@ from backend.commerce.catalog.queries import list_categories
 from backend.commerce.catalog.schemas import CatalogError
 
 from .embeddings import MODEL_VERSION, BoundedQueryEncoder
-from .index import SearchIndex
-from .ranking import SearchSnapshot, category_previews
+from .qdrant import QdrantStore
+from .ranking import SearchEngine, category_previews
+from .rerank import BoundedReranker
 from .schemas import QueryEmbeddingRequest, QueryEmbeddingResponse, RankedPreviews, RankedProducts, RankRequest
 
-index = SearchIndex()
 logger = logging.getLogger(__name__)
+engine = SearchEngine(QdrantStore())
 
 
 def query_encoder(request: Request) -> BoundedQueryEncoder | None:
     return request.app.state.query_encoder
 
 
-def warm_index() -> SearchSnapshot | None:
-    with contextmanager(get_session)() as session:
-        return index.get(session)
+def result_reranker(request: Request) -> BoundedReranker | None:
+    return request.app.state.reranker
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     encoder = BoundedQueryEncoder()
+    reranker = BoundedReranker() if os.environ.get("EMARKET_RERANK", "1") != "0" else None
     app.state.query_encoder = encoder
+    app.state.reranker = reranker
     try:
         try:
-            snapshot = await run_in_threadpool(warm_index)
-            if snapshot is None:
-                logger.warning("Keyword index has not been built. Run: uv run --locked python -m scripts.rebuild_search_index")
-            elif snapshot.semantic_ids:
-                encoder.warm()
-        except DatabaseUnavailable:
-            if os.environ.get("DATABASE_URL"):
-                logger.warning("Search could not connect to PostgreSQL. Check DATABASE_URL and database availability.")
-            else:
-                logger.warning("Set DATABASE_URL in the terminal that starts the search service.")
-        except ProgrammingError as exc:
-            if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
-                raise
-            logger.warning("Search schema is incomplete. Apply the search migrations listed in README.md.")
+            await run_in_threadpool(engine.store.ensure_collection)
+            encoder.warm()
+            if reranker is not None:
+                reranker.warm()
+        except httpx.HTTPError:
+            logger.warning("Search could not reach Qdrant. Check QDRANT_URL and start it with: docker compose up -d qdrant")
         yield
     finally:
         encoder.close()
+        if reranker is not None:
+            reranker.close()
         app.state.query_encoder = None
+        app.state.reranker = None
 
 
 app = FastAPI(title="E-Market Search", lifespan=lifespan)
 app.state.query_encoder = None
+app.state.reranker = None
 
 
 @app.exception_handler(DatabaseUnavailable)
@@ -72,9 +71,10 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/internal/v1/metrics")
-def metrics(encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)]) -> dict[str, int]:
-    """Query-encoder counters since start: semantic fallbacks mean a search used keyword ranking only."""
-    return encoder.stats() if encoder is not None else {}
+def metrics(encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
+            reranker: Annotated[BoundedReranker | None, Depends(result_reranker)]) -> dict[str, int]:
+    """Counters since start: semantic fallbacks used keyword ranking only; rerank fallbacks kept the hybrid order."""
+    return {**(encoder.stats() if encoder is not None else {}), **(reranker.stats() if reranker is not None else {})}
 
 
 @app.post("/internal/v1/embeddings/query", operation_id="embedSearchQuery",
@@ -87,16 +87,11 @@ def embed_search_query(request: QueryEmbeddingRequest,
     return QueryEmbeddingResponse(model_version=MODEL_VERSION, embedding=result.tolist())
 
 
-def require_snapshot(session: Session) -> SearchSnapshot:
+def ranked[Result](search: Callable[[], Result]) -> Result:
     try:
-        snapshot = index.get(session)
-    except ProgrammingError as exc:
-        if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
-            raise
-        snapshot = None
-    if snapshot is None:
-        raise HTTPException(503, "Search index unavailable")
-    return snapshot
+        return search()
+    except httpx.HTTPError:
+        raise HTTPException(503, "Search index unavailable") from None
 
 
 @app.post(
@@ -106,12 +101,11 @@ def require_snapshot(session: Session) -> SearchSnapshot:
 )
 def rank_products(
     request: RankRequest,
-    session: Annotated[Session, Depends(get_session)],
     encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
+    reranker: Annotated[BoundedReranker | None, Depends(result_reranker)],
 ) -> RankedProducts:
-    snapshot = require_snapshot(session)
-    session.rollback()
-    return RankedProducts(product_ids=snapshot.rank(request.q, set(request.eligible_ids), encoder))
+    eligible = set(request.eligible_ids) if request.eligible_ids is not None else None
+    return RankedProducts(product_ids=ranked(lambda: engine.rank(request.q, eligible, encoder, reranker)))
 
 
 @app.post(
@@ -124,10 +118,10 @@ def rank_search_previews(
     session: Annotated[Session, Depends(get_session)],
     encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
 ) -> RankedPreviews:
-    snapshot = require_snapshot(session)
     categories = list_categories(session)
     session.rollback()
+    eligible = set(request.eligible_ids) if request.eligible_ids is not None else None
     return RankedPreviews(
-        product_ids=snapshot.preview_rank(request.q, set(request.eligible_ids), encoder),
+        product_ids=ranked(lambda: engine.preview_rank(request.q, eligible, encoder)),
         categories=category_previews(request.q, categories),
     )

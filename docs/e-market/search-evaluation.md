@@ -1,3 +1,5 @@
+> **Stale after the Qdrant migration.** The numbers below were measured on the previous in-memory ranker. The Qdrant ranker changes tie-breaking, BM25 length normalization, and fusion constants, so some top-10 results have no grade and `scripts.evaluate_search` refuses to score until they are graded. Re-run `--pool`, grade the new candidates, and update this report.
+
 # Buyer search evaluation
 
 Hybrid had the highest overall NDCG@5 at **0.895** across the 25 queries with a relevant pooled result. BM25 scored **0.876**. MiniLM alone performed best on paraphrases. BM25, MiniLM, and Hybrid all returned irrelevant products for each of the five no-match queries.

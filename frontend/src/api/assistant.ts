@@ -4,7 +4,7 @@ import type { Product } from "./catalog";
 export type AssistantOutfit = {
   option: "A" | "B";
   title: string;
-  pieces: { role: string; product: Product }[];
+  pieces: { role: string; product: Product; note?: string | null }[];
   subtotal_vnd: string;
   missing: string[];
 };

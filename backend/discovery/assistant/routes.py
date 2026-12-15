@@ -7,7 +7,9 @@ from fastapi.responses import JSONResponse, Response
 from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import BUYER, SESSION
 
+from . import composer as composer_service
 from . import outfit_service, service, session_service
+from .composer import Composer
 from .interpreter import GroqInterpreter, InterpreterUnavailable
 from .schemas import (
     CreateSession, ExchangeID, ExchangeView, RenameSession, SendMessage, SessionDetail, SessionPage, SessionSummary,
@@ -15,6 +17,7 @@ from .schemas import (
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Shopping assistant"])
 interpreter = GroqInterpreter()
+composer = Composer()
 PRIVATE_HEADERS = {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}
 
 
@@ -66,9 +69,10 @@ def send_message(session_id: UUID, body: SendMessage, buyer: BUYER, session: SES
     claim = session_service.claim_exchange(session, buyer.user_id, session_id, body.client_message_id, body.content)
     if claim.attempt_id is None:
         return claim.exchange
+    extra = {"shown_products": claim.shown_products} if claim.shown_products else {}
     try:
         if claim.outfit_context is None:
-            intent = interpreter.interpret(body.content, claim.history, claim.prior_search)
+            intent = interpreter.interpret(body.content, claim.history, claim.prior_search, **extra)
         else:
             context = {
                 "brief": claim.outfit_context["brief"],
@@ -80,11 +84,17 @@ def send_message(session_id: UUID, body: SendMessage, buyer: BUYER, session: SES
                     for outfit in claim.outfit_context["outfits"]
                 ],
             }
-            intent = interpreter.interpret(body.content, claim.history, claim.prior_search, context)
-        if intent.action in {"curate", "swap", "style", "review"}:
-            reply = outfit_service.build_outfit_reply(session, intent, claim.outfit_context)
+            intent = interpreter.interpret(body.content, claim.history, claim.prior_search, context, **extra)
+        if intent.action == "answer":
+            reply = composer_service.answer(session, composer, intent, claim.shown_products or [], body.content,
+                                            claim.history)
         else:
-            reply = service.build_reply(session, intent)
+            if intent.action in {"curate", "swap", "style", "review"}:
+                reply = outfit_service.build_outfit_reply(session, intent, claim.outfit_context)
+            else:
+                reply = service.build_reply(session, intent)
+            reply = composer_service.enrich(session, composer, intent, reply, body.content, claim.history,
+                                            claim.outfit_context)
     except InterpreterUnavailable as error:
         session_service.fail_exchange(session, claim)
         return JSONResponse(

@@ -1,5 +1,6 @@
 """Assemble and revise saved outfits from ranked catalog listings."""
 
+import re
 from itertools import product as combinations
 
 from sqlalchemy.orm import Session
@@ -11,6 +12,14 @@ from backend.commerce.catalog.schemas import ProductSummary
 from . import service
 from .interpreter import OutfitDirection, SearchIntent
 from .schemas import AssistantReply, Outfit, OutfitBrief, OutfitPiece
+
+
+FORMAL = re.compile(r"\b(?:wedding|office|interview|formal|business|ceremony|gala|cocktail|funeral|church|"
+                    r"graduation|conference|dinner party|black tie|smart casual)\b")
+
+
+def _formal(brief: OutfitBrief) -> bool:
+    return FORMAL.search(" ".join(filter(None, (brief.occasion, brief.style, brief.activities))).lower()) is not None
 
 
 def _subtotal(pieces: list[OutfitPiece]) -> int:
@@ -67,7 +76,7 @@ def _curate(session: Session, brief: OutfitBrief, directions: list[OutfitDirecti
             search = (piece.query, piece.product_type)
             if search not in searches:
                 suggestions, _ = service.rank_suggestions(session, piece.query, budget, include_affordable=True,
-                                                         product_type=piece.product_type)
+                                                         product_type=piece.product_type, formal=_formal(brief))
                 searches[search] = [suggestion.product for suggestion in suggestions]
 
     # Prices and availability can change during any of the ranking calls.
@@ -92,7 +101,7 @@ def _curate(session: Session, brief: OutfitBrief, directions: list[OutfitDirecti
         hero_roles = list(dict.fromkeys(piece.role for direction in directions for piece in direction.pieces
                                         if piece.priority == "hero"))
         message = (f"I found {len(complete)} {'outfit' if len(complete) == 1 else 'outfits'} "
-                   f"within your {budget:,} VND item budget.")
+                   f"within your {budget:,} VND total budget.")
         if hero_roles:
             message += f" I gave these pieces more budget flexibility: {', '.join(hero_roles)}."
         return AssistantReply(message=message, outfit_brief=brief, outfits=complete)
@@ -121,8 +130,11 @@ def _swap(session: Session, outfit: Outfit, brief: OutfitBrief, intent: SearchIn
         return AssistantReply(message="The pieces you're keeping use the full budget. Should I look for alternatives?",
                               needs_clarification=True)
     excluded = {int(piece.product.id) for piece in outfit.pieces}
+    # A replacement keeps the audience of the pieces that stay, even when the request omits it.
     suggestions, _ = service.rank_suggestions(session, intent.query, remaining, excluded=excluded,
-                                             product_type=intent.product_type, required_feature=intent.required_feature)
+                                             product_type=intent.product_type, required_feature=intent.required_feature,
+                                             formal=_formal(brief),
+                                             audience=service.audience_of([piece.product.name for piece in current]))
     session.rollback()
     current = _current_pieces(session, kept)
     if len(current) != len(kept) or _subtotal(current) >= budget:

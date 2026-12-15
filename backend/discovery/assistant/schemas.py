@@ -68,6 +68,7 @@ class OutfitBrief(BaseModel):
 class OutfitPiece(BaseModel):
     role: str
     product: ProductSummary
+    note: str | None = None
 
 
 class Outfit(BaseModel):

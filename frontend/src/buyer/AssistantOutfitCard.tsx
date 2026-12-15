@@ -68,10 +68,11 @@ export function AssistantOutfitCard({ outfit, account, sessionId, exchangeId, on
         </figure>
       )}
       <ul className="product-grid">
-        {outfit.pieces.map(({ role, product }) => (
+        {outfit.pieces.map(({ role, product, note }) => (
           <li key={role} className="assistant-suggestion">
             <span className="assistant-outfit-piece muted">{role}</span>
             <ProductCard product={product} account={account} showCartAction={showCartActions} />
+            {note && <ul className="reason-list"><li>{note}</li></ul>}
           </li>
         ))}
       </ul>

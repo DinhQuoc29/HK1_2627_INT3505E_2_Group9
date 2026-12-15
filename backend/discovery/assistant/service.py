@@ -19,6 +19,19 @@ CHILD_AUDIENCE = re.compile(r"\b(?:toddler[s]?|infant[s]?|baby|babies|kids?|chil
 MEN_AUDIENCE = re.compile(r"\b(?:men|mens|man)\b")
 WOMEN_AUDIENCE = re.compile(r"\b(?:women|womens|woman|ladies)\b")
 UNDERWEAR = re.compile(r"\b(?:underwear|panties|boxer shorts|boy shorts|boyshorts)\b")
+# Garment nouns that catalog titles use interchangeably, as singular stems.
+GARMENT_SYNONYMS = (("trouser", "pant", "slack", "chino"), ("sneaker", "trainer"))
+# Listings that never suit a formal occasion, whatever their search score.
+CASUAL = re.compile(r"\b(?:hiking|cargo|jogger[s]?|gym|workout|athletic|sweat\w*|running|swim\w*|beach|flip[\W_]?flops?"
+                    r"|slippers?|shower|pajamas?|pyjamas?|sleepwear|lounge\w*|tank tops?|hoodies?"
+                    r"|cosplay|costumes?|halloween|punk|gothic|steampunk|biker|thigh[\W_]?high|thigh boots?)\b")
+
+
+def audience_of(titles: list[str]) -> str:
+    """Return 'men' or 'women' when every audience word in the titles agrees, otherwise ''."""
+    text = _fold(" ".join(titles))
+    men, women = MEN_AUDIENCE.search(text), WOMEN_AUDIENCE.search(text)
+    return "men" if men and not women else "women" if women and not men else ""
 
 
 def _eligible_ids(session: Session, cap: int | None) -> list[int]:
@@ -55,8 +68,12 @@ def build_reply(session: Session, intent: SearchIntent) -> AssistantReply:
     if intent.action == "clarify":
         assert intent.question is not None
         return AssistantReply(message=intent.question.strip(), needs_clarification=True, outfit_brief=intent.outfit_brief)
+    if intent.action == "chat":
+        assert intent.reply is not None
+        return AssistantReply(message=intent.reply.strip())
     if intent.action == "unsupported":
-        return AssistantReply(message="I can help you find one type of product or build an outfit for an occasion.")
+        return AssistantReply(message="I can help you find one type of product at a time or build an outfit for an "
+                                      "occasion. Which would you like to start with?")
 
     query, cap = intent.query, intent.max_price_vnd
     assert query is not None
@@ -75,6 +92,7 @@ def build_reply(session: Session, intent: SearchIntent) -> AssistantReply:
 def rank_suggestions(
     session: Session, query: str, cap: int | None, *, excluded: set[int] | None = None,
     include_affordable: bool = False, product_type: str | None = None, required_feature: str | None = None,
+    formal: bool = False, audience: str = "",
 ) -> tuple[list[Suggestion], set[str]]:
     eligible = _eligible_ids(session, cap)
     if excluded:
@@ -92,27 +110,37 @@ def rank_suggestions(
             return [], set(words)
         noun = tokens[-1]
         stem = noun[:-1] if noun.endswith("s") and not noun.endswith("ss") else noun
-        last = f"(?:{noun}|{stem}(?:s|es)?)"
+        alternatives = next((group for group in GARMENT_SYNONYMS if stem in group), (stem,))
+        last = "(?:" + "|".join([noun, *(f"{word}(?:s|es)?" for word in alternatives)]) + ")"
         title_pattern = re.compile(r"\b" + r"[\W_]+".join([*tokens[:-1], last]) + r"\b")
     feature_tokens = re.findall(r"[a-z0-9]+", _fold(required_feature or ""))
     feature_pattern = re.compile(r"\b" + r"[\W_]+".join(feature_tokens) + r"\b") if feature_tokens else None
+    # The audience only guides title filtering; it never becomes a required keyword.
+    outfit_query = _fold(f"{query} {audience}".strip())
+    excluded_titles = CASUAL if formal and not CASUAL.search(_fold(query)) else None
     if include_affordable:
+        coverage: dict[str, int] = {}
         candidates, missing = _suggestions(session, ranked_ids[:50], cap, words, limit=50,
-                                           title_pattern=title_pattern, outfit_query=_fold(query))
+                                           title_pattern=title_pattern, outfit_query=outfit_query, coverage=coverage,
+                                           excluded_titles=excluded_titles)
+        # Prefer listings that confirm more of the requested words, such as 'chino' or 'dress', over
+        # semantic neighbours like gym shorts; the stable sort keeps search order within each tier.
+        candidates.sort(key=lambda item: -coverage[item.product.id])
         shortlist = candidates[:SUGGESTION_LIMIT]
         if len(candidates) > SUGGESTION_LIMIT:
             cheapest = min(candidates, key=lambda item: int(item.product.unit_price_vnd))
             if cheapest not in shortlist:
                 shortlist[-1] = cheapest
         return shortlist, missing
-    return _suggestions(session, ranked_ids, cap, words, title_pattern=title_pattern, outfit_query=_fold(query),
-                        feature_pattern=feature_pattern)
+    return _suggestions(session, ranked_ids, cap, words, title_pattern=title_pattern, outfit_query=outfit_query,
+                        feature_pattern=feature_pattern, excluded_titles=excluded_titles)
 
 
 def _suggestions(
     session: Session, ranked_ids: list[int], cap: int | None, words: list[str],
     *, limit: int = SUGGESTION_LIMIT, title_pattern: re.Pattern | None = None, outfit_query: str = "",
-    feature_pattern: re.Pattern | None = None,
+    feature_pattern: re.Pattern | None = None, coverage: dict[str, int] | None = None,
+    excluded_titles: re.Pattern | None = None,
 ) -> tuple[list[Suggestion], set[str]]:
     suggestions: list[Suggestion] = []
     missing = set(words)
@@ -134,6 +162,8 @@ def _suggestions(
                     continue
                 if UNDERWEAR.search(title) and not UNDERWEAR.search(outfit_query):
                     continue
+                if excluded_titles is not None and excluded_titles.search(title):
+                    continue
             if feature_pattern is not None and feature_pattern.search(
                 _fold(" ".join(filter(None, (product.name, product.description))))
             ) is None:
@@ -154,6 +184,8 @@ def _suggestions(
                 reasons.append("Not stated in the listing: " + ", ".join(f"“{word}”" for word in unconfirmed) + ".")
             suggestions.append(Suggestion(product=product_summary(product, category_slug, shop, quantity, image_url),
                                           reasons=reasons))
+            if coverage is not None:
+                coverage[suggestions[-1].product.id] = len(confirmed)
             if len(suggestions) == limit:
                 return suggestions, missing
     return suggestions, missing
