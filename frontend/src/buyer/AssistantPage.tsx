@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountRequestError } from "../api/accounts";
 import {
-  assistantPath, createAssistantSession, fetchAssistantConversation, fetchAssistantSessions, sendAssistantMessage,
+  assistantPath, createAssistantSession, deleteAssistantSession, fetchAssistantConversation, fetchAssistantSessions, renameAssistantSession, sendAssistantMessage,
   type AssistantConversation, type AssistantExchange, type AssistantOutfit, type AssistantSession,
 } from "../api/assistant";
 import { Icon } from "../icons";
@@ -112,9 +112,12 @@ function SavedChats({ account, sessionId }: { account: SignedIn; sessionId: stri
         {!items && !historyError && <p role="status">Loading saved chats…</p>}
         {items?.length === 0 && <p className="muted">No saved chats yet.</p>}
         {Boolean(items?.length) && <ul>
-          {items?.map((item) => <li key={item.id}>
-            <a href={assistantPath(item.id)} aria-current={item.id === sessionId ? "page" : undefined}>{item.title}</a>
-          </li>)}
+          {items?.map((item) => <ChatItem key={item.id} item={item} current={item.id === sessionId} buyerId={buyerId}
+            onRenamed={(title) => setItems((current) => current?.map((chat) => chat.id === item.id ? { ...chat, title } : chat))}
+            onDeleted={() => {
+              setItems((current) => current?.filter((chat) => chat.id !== item.id));
+              if (item.id === sessionId) navigate(assistantPath(null));
+            }} />)}
         </ul>}
         {historyError && <p role="alert">{historyError}</p>}
         {(cursor || historyError) && (
@@ -130,6 +133,55 @@ function SavedChats({ account, sessionId }: { account: SignedIn; sessionId: stri
       ) : <p>Start a new chat or select a saved conversation.</p>}
     </div>
   );
+}
+
+function ChatItem({ item, current, buyerId, onRenamed, onDeleted }: {
+  item: AssistantSession; current: boolean; buyerId: string;
+  onRenamed: (title: string) => void; onDeleted: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(item.title);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(undefined);
+    try { await action(); } catch (failure) { setError(errorMessage(failure)); } finally { setBusy(false); }
+  }
+
+  if (editing) {
+    return <li>
+      <form className="assistant-rename" onSubmit={(event) => {
+        event.preventDefault();
+        void run(async () => {
+          const saved = await renameAssistantSession(buyerId, item.id, title);
+          onRenamed(saved.title);
+          setEditing(false);
+        });
+      }}>
+        <input value={title} maxLength={60} required aria-label="Chat name" autoFocus
+               onChange={(event) => setTitle(event.target.value)} />
+        <button className="account-secondary" type="submit" disabled={busy || !title.trim()}>Save</button>
+        <button className="account-secondary" type="button" disabled={busy}
+                onClick={() => { setEditing(false); setTitle(item.title); setError(undefined); }}>Cancel</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+    </li>;
+  }
+  return <li>
+    <a href={assistantPath(item.id)} aria-current={current ? "page" : undefined}>{item.title}</a>
+    <span className="assistant-chat-actions">
+      <button className="account-secondary" type="button" disabled={busy} aria-label={`Rename ${item.title}`}
+              onClick={() => { setTitle(item.title); setEditing(true); }}>Rename</button>
+      <button className="account-secondary" type="button" disabled={busy} aria-label={`Delete ${item.title}`}
+              onClick={() => {
+                if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+                void run(async () => { await deleteAssistantSession(buyerId, item.id); onDeleted(); });
+              }}>Delete</button>
+    </span>
+    {error && <p role="alert">{error}</p>}
+  </li>;
 }
 
 function Conversation({ account, sessionId, onTitleChange }: {

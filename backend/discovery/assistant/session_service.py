@@ -79,6 +79,19 @@ def create_session(db: Session, buyer_id: int, session_id: UUID) -> dict:
     return chat
 
 
+def rename_session(db: Session, buyer_id: int, session_id: UUID, title: str) -> dict:
+    chat = _owned_session(db, buyer_id, session_id, lock=True)
+    chat.title = title
+    result = _session_summary(chat)
+    db.commit()
+    return result
+
+
+def delete_session(db: Session, buyer_id: int, session_id: UUID) -> None:
+    db.delete(_owned_session(db, buyer_id, session_id, lock=True))
+    db.commit()
+
+
 def list_sessions(db: Session, buyer_id: int, cursor: str | None) -> dict:
     statement = select(AssistantSession).where(AssistantSession.buyer_id == buyer_id)
     if cursor is not None:
@@ -162,7 +175,7 @@ def claim_exchange(db: Session, buyer_id: int, session_id: UUID, client_message_
         exchange = AssistantExchange(session_id=session_id, client_message_id=client_message_id, content=content,
                                      created_at=now)
         db.add(exchange)
-        if latest is None:
+        if latest is None and chat.title == "New chat":
             chat.title = content[:60].rstrip()
 
     attempt_id = uuid4()

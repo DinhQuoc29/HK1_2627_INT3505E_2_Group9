@@ -63,6 +63,14 @@ export function fetchAssistantSessions(buyerId: string, cursor: string | null = 
   return requestForBuyer<SessionPage>(buyerId, `${sessionsPath}${query}`);
 }
 
+export function renameAssistantSession(buyerId: string, sessionId: string, title: string) {
+  return requestForBuyer<AssistantSession>(buyerId, `${sessionsPath}/${sessionId}`, "PATCH", { title });
+}
+
+export function deleteAssistantSession(buyerId: string, sessionId: string) {
+  return requestForBuyer<void>(buyerId, `${sessionsPath}/${sessionId}`, "DELETE");
+}
+
 export function fetchAssistantConversation(buyerId: string, sessionId: string, before: string | null = null) {
   const query = before ? `?${new URLSearchParams({ before })}` : "";
   return requestForBuyer<AssistantConversation>(buyerId, `${sessionsPath}/${sessionId}${query}`);
