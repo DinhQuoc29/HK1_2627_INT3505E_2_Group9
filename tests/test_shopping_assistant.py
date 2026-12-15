@@ -284,3 +284,36 @@ def test_simultaneous_send_and_stale_lease(checkout_db, monkeypatch):
             session_service.complete_exchange(db, original, {"message": "Late"})
         assert late.value.status_code == 409
         assert session_service.complete_exchange(db, retry, {"message": "Current"})["reply"]["message"] == "Current"
+
+
+def test_owner_can_rename_and_delete_saved_chat(checkout_db, monkeypatch):
+    monkeypatch.setattr(routes.interpreter, "interpret", lambda *_: search_intent())
+    monkeypatch.setattr(service, "request_ranking", lambda request: RankedProducts(product_ids=[]))
+    with TestClient(app) as client:
+        _, owner = register(client)
+        _, other = register(client)
+        first, second = chat(client, owner), chat(client, owner)
+        assert client.post(f"{first}/messages", headers=owner, json=message("Find a shirt")).status_code == 200
+        client.post(f"{second}/messages", headers=owner, json=message("Find a bag"))
+        before = [item["id"] for item in client.get(SESSIONS, headers=owner).json()["items"]]
+
+        assert client.patch(first, headers=ORIGIN, json={"title": "x"}).status_code == 401
+        assert client.patch(first, headers=other, json={"title": "Mine"}).status_code == 404
+        for bad in ({"title": "  "}, {"title": "x" * 61}, {"title": "ok", "extra": 1}, {}):
+            assert client.patch(first, headers=owner, json=bad).status_code == 422
+        renamed = client.patch(first, headers=owner, json={"title": "  Summer outfits  "})
+        assert renamed.status_code == 200 and renamed.json()["title"] == "Summer outfits"
+        assert renamed.headers["Cache-Control"] == "no-store"
+        listed = client.get(SESSIONS, headers=owner).json()["items"]
+        assert [item["id"] for item in listed] == before
+        assert {item["title"] for item in listed} >= {"Summer outfits"}
+
+        assert client.delete(first, headers=other).status_code == 404
+        assert client.get(first, headers=owner).status_code == 200
+        deleted = client.delete(first, headers=owner)
+        assert deleted.status_code == 204 and deleted.headers["Cache-Control"] == "no-store"
+        assert client.get(first, headers=owner).status_code == 404
+        assert client.delete(first, headers=owner).status_code == 404
+        assert client.post(f"{first}/messages", headers=owner, json=message()).status_code == 404
+        assert first.rsplit("/", 1)[1] not in [item["id"] for item in client.get(SESSIONS, headers=owner).json()["items"]]
+        assert client.get(second, headers=owner).status_code == 200

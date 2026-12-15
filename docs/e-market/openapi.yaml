@@ -8918,6 +8918,91 @@ paths:
       description: Reopen an owned chat and read recent exchanges. Pass next_before
         as before to load older exchanges. Saved suggestions reflect the catalog at
         the original reply time.
+    patch:
+      tags:
+      - Shopping assistant
+      summary: Rename Session
+      operationId: renameAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameSession'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+    delete:
+      tags:
+      - Shopping assistant
+      summary: Delete Session
+      operationId: deleteAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/assistant/sessions/{session_id}/messages:
     post:
       tags:
@@ -11676,6 +11761,18 @@ components:
       - full_name
       - password
       title: RegisterRequest
+    RenameSession:
+      properties:
+        title:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Title
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      title: RenameSession
     ReportReceipt:
       properties:
         id:

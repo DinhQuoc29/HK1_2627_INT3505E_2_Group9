@@ -31,6 +31,19 @@ class SendMessage(BaseModel):
     content: Annotated[str, Field(min_length=1, max_length=1000), AfterValidator(strip_message)]
 
 
+def strip_title(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned or "\x00" in cleaned:
+        raise ValueError("Enter a chat name")
+    return cleaned
+
+
+class RenameSession(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[str, Field(min_length=1, max_length=60), AfterValidator(strip_title)]
+
+
 class Suggestion(BaseModel):
     product: ProductSummary
     reasons: list[str]

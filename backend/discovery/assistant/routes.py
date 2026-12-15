@@ -2,14 +2,16 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import BUYER, SESSION
 
 from . import outfit_service, service, session_service
 from .interpreter import GroqInterpreter, InterpreterUnavailable
-from .schemas import CreateSession, ExchangeID, ExchangeView, SendMessage, SessionDetail, SessionPage, SessionSummary
+from .schemas import (
+    CreateSession, ExchangeID, ExchangeView, RenameSession, SendMessage, SessionDetail, SessionPage, SessionSummary,
+)
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Shopping assistant"])
 interpreter = GroqInterpreter()
@@ -33,6 +35,20 @@ def list_sessions(
             responses={200: {"headers": PRIVATE_HEADERS}, 404: {"description": "Session not found"}})
 def get_session(session_id: UUID, buyer: BUYER, session: SESSION, before: ExchangeID | None = None) -> SessionDetail:
     return session_service.get_session(session, buyer.user_id, session_id, before)
+
+
+@router.patch("/sessions/{session_id}", operation_id="renameAssistantSession", response_model=SessionSummary,
+              responses={200: {"headers": PRIVATE_HEADERS}, 404: {"description": "Session not found"}})
+def rename_session(session_id: UUID, body: RenameSession, buyer: BUYER, session: SESSION) -> dict:
+    return session_service.rename_session(session, buyer.user_id, session_id, body.title)
+
+
+@router.delete("/sessions/{session_id}", operation_id="deleteAssistantSession", status_code=204,
+               response_class=Response, responses={204: {"headers": PRIVATE_HEADERS},
+                                                   404: {"description": "Session not found"}})
+def delete_session(session_id: UUID, buyer: BUYER, session: SESSION) -> Response:
+    session_service.delete_session(session, buyer.user_id, session_id)
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.post(
