@@ -3,6 +3,12 @@
 API versions follow the URI major (`/api/v1`, `/api/v2`); the OpenAPI document version follows SemVer.
 See the [lifecycle plan](docs/course/08-API-Lifecycle.md) for the compatibility rules.
 
+## Unreleased
+
+### Added
+- `rating_average`/`rating_count` on the items of `GET /api/v1/search`, `GET /api/v1/popular`, and
+  `GET /api/v1/recommended` (published reviews only), so every product card can show its rating.
+
 ## 1.3.0 – 2026-12-08
 
 ### Added

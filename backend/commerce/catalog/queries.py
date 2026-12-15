@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased, joinedload
@@ -40,6 +41,32 @@ def product_summary(
         in_stock=(quantity or 0) > 0,
         primary_image_url=primary_image_url,
     )
+
+
+def format_average(average: Decimal | None) -> str | None:
+    """The mean of published ratings as shown to shoppers: two decimals, null when unrated."""
+    return f"{average:.2f}" if average is not None else None
+
+
+def with_ratings(session: Session, summaries: list[ProductSummary]) -> list[CatalogProductSummary]:
+    """Add the published rating to each product with one grouped query, keeping the order."""
+    ids = [int(summary.id) for summary in summaries]
+    ratings = {}
+    if ids:
+        ratings = {
+            product_id: (average, count)
+            for product_id, average, count in session.execute(
+                select(Review.product_id, func.avg(Review.rating), func.count())
+                .where(Review.product_id.in_(ids), Review.status == "published")
+                .group_by(Review.product_id)
+            )
+        }
+    rated = []
+    for summary in summaries:
+        average, count = ratings.get(int(summary.id), (None, 0))
+        rated.append(CatalogProductSummary(**summary.model_dump(), rating_average=format_average(average),
+                                           rating_count=count))
+    return rated
 
 
 def product_summary_query():
@@ -107,7 +134,7 @@ def list_products(
         items=[
             CatalogProductSummary(
                 **product_summary(*row[:-2]).model_dump(),
-                rating_average=f"{row[-2]:.2f}" if row[-2] is not None else None,
+                rating_average=format_average(row[-2]),
                 rating_count=row[-1] or 0,
             )
             for row in rows[:limit]
@@ -204,6 +231,6 @@ def get_product(session: Session, product_id: int) -> ProductDetail | None:
         category_name=product.category.name,
         description=product.description,
         image_urls=[image.url for image in product.images],
-        rating_average=f"{average:.2f}" if count else None,
+        rating_average=format_average(average),
         rating_count=count,
     )

@@ -27,7 +27,7 @@ export function ProductCard({
         <div className="product-summary">
           {!catalog && product.brand && <p className="product-brand">{product.brand}</p>}
           <Heading>{product.name}</Heading>
-          {catalog && product.rating_count !== undefined && (
+          {product.rating_count !== undefined && (
             <p className="product-card-rating">
               <StorefrontSymbol name="star" size={16} className={product.rating_average ? "rating-star" : undefined} />
               {product.rating_average
