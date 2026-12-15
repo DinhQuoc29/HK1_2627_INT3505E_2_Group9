@@ -356,8 +356,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`012_cod_order_foundation.sql`](database/migrations/012_cod_order_foundation.sql),
 [`013_order_cases.sql`](database/migrations/013_order_cases.sql),
 [`014_user_notifications.sql`](database/migrations/014_user_notifications.sql),
-[`015_vnpay_sandbox.sql`](database/migrations/015_vnpay_sandbox.sql), and
-[`016_retire_simulated_checkout.sql`](database/migrations/016_retire_simulated_checkout.sql)
+[`015_vnpay_sandbox.sql`](database/migrations/015_vnpay_sandbox.sql),
+[`016_retire_simulated_checkout.sql`](database/migrations/016_retire_simulated_checkout.sql), and
+[`017_seller_applications.sql`](database/migrations/017_seller_applications.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -377,6 +378,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/014_user_notifications.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/015_vnpay_sandbox.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/017_seller_applications.sql
 ```
 
 Compose mounts migration files when the container is created. If a new migration file is
@@ -396,6 +398,12 @@ Migration 014 adds private, deduplicated in-app notifications for order and case
 The header shows the unread count, and `/notifications` links each event to its order.
 See the [COD workflow and test runbook](docs/course/12-COD-workflow-runbook.md) for the
 full state and verification steps.
+
+Migration 017 adds seller applications and notification audiences. A signed-in buyer can
+open **My account → Become a seller**, submit a shop application, and track its status.
+Admin reviews it under **Admin → Seller applications**. Approval creates the shop and
+membership together; the account can then sell and continue buying. See the
+[seller registration plan and runbook](docs/course/14-Seller-self-registration-plan.md).
 
 Migration 015 adds VNPay sandbox payment intents and refund records. Run the expiry worker
 alongside the API for 30-minute stock reservations:

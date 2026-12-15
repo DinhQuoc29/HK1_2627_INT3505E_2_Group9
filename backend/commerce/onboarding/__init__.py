@@ -1,0 +1,1 @@
+"""Seller registration and approval."""

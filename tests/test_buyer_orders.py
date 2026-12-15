@@ -94,7 +94,7 @@ def test_orders_authorization_validation_and_contract(checkout_db):
         assert cancel(client, other, order_id).status_code == 404
         with sessions.begin() as session:
             session.get(User, other_id).role = "seller"
-        assert client.get(ORDERS, headers=other).status_code == 403
+        assert client.get(ORDERS, headers=other).json()["items"] == []
         paths = client.get("/openapi.json").json()["paths"]
         for path, method in ((ORDERS, "get"), (ORDERS + "/{order_id}", "get"), (ORDERS + "/{order_id}/cancel", "post")):
             operation = paths[path][method]

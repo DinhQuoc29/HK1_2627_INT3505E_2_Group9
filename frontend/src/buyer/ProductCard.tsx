@@ -47,9 +47,9 @@ export function ProductCard({
           </div>
         </div>
       </a>
-      {showCartAction && account && (account.status !== "signed_in" || account.buyer.role === "buyer") && (
+      {showCartAction && account && (account.status !== "signed_in" || account.buyer.role !== "admin") && (
         <footer className="product-card-actions">
-          {account.status === "signed_in" && account.buyer.role === "buyer" ? (
+          {account.status === "signed_in" && account.buyer.role !== "admin" ? (
             <CartAction buyerId={account.buyer.id} productId={product.id} inStock={product.in_stock} compact />
           ) : account.status === "guest" ? (
             product.in_stock

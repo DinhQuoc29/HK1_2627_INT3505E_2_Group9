@@ -100,7 +100,7 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
             <p className="price detail-price">{formatPrice(product.unit_price_vnd)}</p>
             <StockStatus available={product.in_stock} />
           </div>
-          {account.status === "signed_in" && account.buyer.role === "buyer" && <CartAction key={`${account.buyer.id}:${id}`}
+          {account.status === "signed_in" && account.buyer.role !== "admin" && <CartAction key={`${account.buyer.id}:${id}`}
             buyerId={account.buyer.id} productId={id} inStock={product.in_stock} />}
           {account.status === "guest" && product.in_stock && <p><a href="/sign-in">Sign in</a> to add to your cart.</p>}
           {account.status === "error" && product.in_stock && <p role="alert">Reload the page to check your session.</p>}
