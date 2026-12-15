@@ -13,6 +13,7 @@ NotificationKind = Literal[
 class NotificationOut(BaseModel):
     id: PositiveDecimal
     kind: NotificationKind
+    audience: Literal["buyer", "seller", "admin"]
     order_id: PositiveDecimal
     shop_id: PositiveDecimal
     case_id: PositiveDecimal | None

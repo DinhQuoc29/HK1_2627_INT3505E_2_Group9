@@ -12,13 +12,15 @@ import { formatPrice } from "../buyer/catalogDisplay";
 import { Icon, type IconName } from "../icons";
 import { AdminOrderCases } from "./AdminOrderCases";
 import { AdminVnpayRefunds } from "./AdminVnpayRefunds";
+import { AdminSellerApplications } from "./AdminSellerApplications";
 
-export type AdminPage = "status" | "categories" | "users" | "shops" | "reports" | "cases" | "payments";
+export type AdminPage = "status" | "categories" | "users" | "shops" | "reports" | "cases" | "payments" | "applications";
 
 const PAGES: [AdminPage, string, IconName][] = [
   ["status", "System status", "chart"], ["categories", "Categories", "grid"], ["users", "Users", "users"],
   ["shops", "Shops", "store"], ["reports", "Reports", "flag"], ["cases", "Order cases", "receipt"],
   ["payments", "VNPay refunds", "receipt"],
+  ["applications", "Seller applications", "store"],
 ];
 
 function failureText(failure: unknown, fallback: string) {
@@ -82,6 +84,7 @@ export function AdminConsole({ account, page }: { account: AccountState; page: A
             : page === "shops" ? <ShopsPanel userId={userId} />
               : page === "cases" ? <AdminOrderCases userId={userId} />
                 : page === "payments" ? <AdminVnpayRefunds userId={userId} />
+                  : page === "applications" ? <AdminSellerApplications userId={userId} />
                 : <ReportsPanel userId={userId} />}
     </section>
   );

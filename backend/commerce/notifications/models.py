@@ -14,6 +14,7 @@ class UserNotification(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     event_key: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
+    audience: Mapped[str] = mapped_column(Text, server_default="buyer")
     shop_order_id: Mapped[int] = mapped_column(ForeignKey("shop_orders.id"))
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
     case_id: Mapped[int | None] = mapped_column(ForeignKey("order_cases.id"))

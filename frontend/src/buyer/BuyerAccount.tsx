@@ -122,6 +122,8 @@ function Profile({ buyer, onBuyer, onLogout }: {
     <div className="account-card">
       <h1>My account</h1>
       <dl><dt>Name</dt><dd>{buyer.full_name}</dd><dt>Email</dt><dd>{buyer.email}</dd></dl>
+      {buyer.role === "buyer" && <p><a href="/seller/apply">Become a seller</a></p>}
+      {buyer.role === "seller" && <p><a href="/seller">Open Seller center</a></p>}
       <section aria-labelledby="change-password">
         <h2 id="change-password">Change password</h2>
         <form className="account-form" onSubmit={updatePassword}>

@@ -13,7 +13,7 @@ export function ProductReviews({ productId, account }: { productId: string; acco
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
-  const buyerId = account.status === "signed_in" && account.buyer.role === "buyer" ? account.buyer.id : undefined;
+  const buyerId = account.status === "signed_in" && account.buyer.role !== "admin" ? account.buyer.id : undefined;
 
   useEffect(() => {
     const controller = new AbortController();

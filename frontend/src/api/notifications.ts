@@ -5,6 +5,7 @@ export type Notification = {
   kind: "order_placed" | "order_confirmed" | "order_dispatched" | "order_delivered" |
     "order_cancelled" | "cod_collected" | "case_opened" | "case_decided" |
     "return_received" | "refund_recorded";
+  audience: "buyer" | "seller" | "admin";
   order_id: string;
   shop_id: string;
   case_id: string | null;

@@ -37,7 +37,7 @@ def test_cod_collection_before_buyer_receipt_and_review(market):
         assert detail["cod_payment"]["collection_status"] == "pending_collection"
         assert client.get(buyer_path, headers=stranger).status_code == 404
         assert client.post(f"{buyer_path}/confirm-receipt", headers=stranger).status_code == 404
-        assert client.post(f"{buyer_path}/confirm-receipt", headers=seller).status_code == 403
+        assert client.post(f"{buyer_path}/confirm-receipt", headers=seller).status_code == 404
         assert client.post("/api/v1/reviews", headers=buyer, json=review).json()["code"] == "review_not_allowed"
         assert client.post(f"{base}/record-collection", headers=market.headers["other_seller"]).status_code == 403
         assert client.post(f"{base}/record-collection", headers=buyer).status_code == 403

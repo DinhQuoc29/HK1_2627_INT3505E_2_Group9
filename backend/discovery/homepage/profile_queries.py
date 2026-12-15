@@ -65,7 +65,7 @@ def initialize_profiles(session: Session, now: datetime) -> None:
     shoppers = union(activity, searches, paid).subquery()
     session.execute(insert(ShopperProfile).from_select(["shopper_id"], select(User.id).join(
         shoppers, User.id == shoppers.c.id,
-    ).where(User.role == "buyer").order_by(User.id)).on_conflict_do_nothing())
+    ).where(User.role.in_(("buyer", "seller"))).order_by(User.id)).on_conflict_do_nothing())
 
 
 @dataclass(frozen=True)
