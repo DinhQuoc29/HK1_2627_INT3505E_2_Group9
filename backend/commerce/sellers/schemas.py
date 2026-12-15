@@ -3,9 +3,9 @@ from typing import Annotated, Literal, Self
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from backend.commerce.catalog.schemas import PositiveDecimal
-from backend.commerce.orders.schemas import ReceiptItem, validate_bigint
+from backend.commerce.orders.schemas import DeliveryAddress, ReceiptItem, validate_bigint
 
-OrderStatus = Literal["paid", "shipping", "completed", "cancelled"]
+OrderStatus = Literal["awaiting_payment", "paid", "placed", "confirmed", "shipping", "completed", "delivered", "cancelled"]
 ListingStatus = Literal["draft", "active", "withdrawn"]
 EditableStatus = Literal["draft", "active"]
 MAX_STOCK = 2_147_483_647
@@ -35,16 +35,30 @@ class SellerOrderSummary(BaseModel):
     order_id: PositiveDecimal
     checkout_id: PositiveDecimal
     status: OrderStatus
+    payment_method: Literal["simulated", "cod", "vnpay"]
+    collection_status: Literal["pending_collection", "collected", "voided"] | None
     buyer_name: str
     placed_at: AwareDatetime
     total_vnd: PositiveDecimal
     item_count: int
 
 
+class SellerCodPayment(BaseModel):
+    amount_due_vnd: PositiveDecimal
+    collection_status: Literal["pending_collection", "collected", "voided"]
+    collected_at: AwareDatetime | None
+    collection_reference: str | None
+
+
 class SellerOrderDetail(SellerOrderSummary):
+    delivery: DeliveryAddress | None
+    confirmed_at: AwareDatetime | None
     dispatched_at: AwareDatetime | None
     delivered_at: AwareDatetime | None
     cancelled_at: AwareDatetime | None
+    carrier_name: str | None
+    tracking_number: str | None
+    cod_payment: SellerCodPayment | None
     items: list[ReceiptItem]
 
 

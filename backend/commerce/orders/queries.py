@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.commerce.catalog.models import Inventory, Product, Shop
 
-from .models import Checkout, OrderItem, Payment, PaymentAllocation, ShopOrder
+from .models import Checkout, CodOrderPayment, OrderItem, Payment, PaymentAllocation, ShopOrder, VnpayOrderAmount, VnpayPaymentIntent
 
 MAX_INVENTORY = 2_147_483_647
 
@@ -49,14 +49,41 @@ def load_receipt(session: Session, buyer_id: int, checkout_id: int):
     ).all()
 
 
+def load_cod_receipt(session: Session, buyer_id: int, checkout_id: int):
+    return session.execute(
+        select(Checkout, ShopOrder, CodOrderPayment, OrderItem)
+        .select_from(Checkout)
+        .join(ShopOrder, ShopOrder.checkout_id == Checkout.id)
+        .join(CodOrderPayment, CodOrderPayment.shop_order_id == ShopOrder.id)
+        .join(OrderItem, OrderItem.shop_order_id == ShopOrder.id)
+        .where(Checkout.buyer_id == buyer_id, Checkout.id == checkout_id, Checkout.payment_method == "cod")
+        .order_by(ShopOrder.shop_id, OrderItem.product_id)
+    ).all()
+
+
+def load_vnpay_receipt(session: Session, buyer_id: int, checkout_id: int):
+    return session.execute(
+        select(Checkout, ShopOrder, VnpayOrderAmount, OrderItem, VnpayPaymentIntent)
+        .select_from(Checkout)
+        .join(ShopOrder, ShopOrder.checkout_id == Checkout.id)
+        .join(VnpayOrderAmount, VnpayOrderAmount.shop_order_id == ShopOrder.id)
+        .join(OrderItem, OrderItem.shop_order_id == ShopOrder.id)
+        .join(VnpayPaymentIntent, VnpayPaymentIntent.checkout_id == Checkout.id)
+        .where(Checkout.buyer_id == buyer_id, Checkout.id == checkout_id,
+               Checkout.payment_method == "vnpay")
+        .order_by(ShopOrder.shop_id, OrderItem.product_id)
+    ).all()
+
+
 def _buyer_order_headers(buyer_id: int):
     return (
-        select(ShopOrder, Checkout, Shop, PaymentAllocation)
+        select(ShopOrder, Checkout, Shop, PaymentAllocation, CodOrderPayment)
         .select_from(ShopOrder)
         .join(Checkout, Checkout.id == ShopOrder.checkout_id)
         .join(Shop, Shop.id == ShopOrder.shop_id)
-        .join(PaymentAllocation, (PaymentAllocation.shop_order_id == ShopOrder.id) &
+        .outerjoin(PaymentAllocation, (PaymentAllocation.shop_order_id == ShopOrder.id) &
               (PaymentAllocation.checkout_id == ShopOrder.checkout_id))
+        .outerjoin(CodOrderPayment, CodOrderPayment.shop_order_id == ShopOrder.id)
         .where(Checkout.buyer_id == buyer_id)
     )
 

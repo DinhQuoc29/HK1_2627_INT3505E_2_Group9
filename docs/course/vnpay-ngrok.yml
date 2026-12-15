@@ -1,0 +1,9 @@
+# Only forward the two VNPay callbacks to the local API.
+on_http_request:
+  - expressions:
+      - "req.method != 'GET' || (req.url.path != '/api/v1/payments/vnpay/ipn' && req.url.path != '/api/v1/payments/vnpay/return')"
+    actions:
+      - type: custom-response
+        config:
+          status_code: 404
+          body: "Not found"

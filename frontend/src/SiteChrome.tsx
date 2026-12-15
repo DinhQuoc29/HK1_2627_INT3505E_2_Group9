@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchBuyerCart, type Cart } from "./api/cart";
+import { fetchNotifications } from "./api/notifications";
 import type { SearchFilters } from "./api/search";
 import type { AccountState } from "./buyer/BuyerAccount";
 import { SearchBar } from "./buyer/SearchBar";
@@ -20,12 +21,12 @@ export function SiteHeader({ path, account, query, filters }: {
           <NavLink path={path} href="/popular" icon="flame" label="Popular" />
           <NavLink path={path} href="/assistant" icon="sparkle" label="Assistant" />
           {account.status === "signed_in" && account.buyer.role === "seller" ? (
-            <><NavLink path={path} href="/seller" icon="store" label="Seller center" /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
+            <><NavLink path={path} href="/seller" icon="store" label="Seller center" /><NotificationNavLink path={path} userId={account.buyer.id} /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
           ) : account.status === "signed_in" && account.buyer.role === "admin" ? (
-            <><NavLink path={path} href="/admin" icon="shield" label="Admin" /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
+            <><NavLink path={path} href="/admin" icon="shield" label="Admin" /><NotificationNavLink path={path} userId={account.buyer.id} /><NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
           ) : account.status === "signed_in" ? (
             <><NavLink path={path} href="/recommended" icon="heart" label="For you" /><NavLink path={path} href="/orders" icon="receipt" label="Orders" />
-              <CartNavLink path={path} buyerId={account.buyer.id} />
+              <CartNavLink path={path} buyerId={account.buyer.id} /><NotificationNavLink path={path} userId={account.buyer.id} />
               <NavLink path={path} href="/account" icon="user" label={firstName(account.buyer.full_name)} /></>
           ) : <><NavLink path={path} href="/cart" icon="cart" label="Cart" />
             {account.status !== "loading" && <a className="nav-cta" href="/sign-in">Sign in</a>}</>}
@@ -44,10 +45,10 @@ export function SiteFooter() {
           <p>A multi-shop marketplace with hybrid search, personal recommendations, and a shopping assistant.</p>
         </div>
         <div><h2>Shop</h2><a href="/catalog">All products</a><a href="/popular">Popular</a><a href="/assistant">Shopping assistant</a></div>
-        <div><h2>Account</h2><a href="/orders">My orders</a><a href="/cart">Cart</a><a href="/account">My account</a></div>
+        <div><h2>Account</h2><a href="/orders">My orders</a><a href="/notifications">Notifications</a><a href="/cart">Cart</a><a href="/account">My account</a></div>
         <div><h2>Business</h2><a href="/seller">Seller center</a><a href="/admin">Admin console</a><a href="/api/v1/health">API status</a></div>
       </div>
-      <div className="footer-bottom"><p className="shell">© 2026 E-Market · Group 9 · INT3505E_2. Payments are simulated.</p></div>
+      <div className="footer-bottom"><p className="shell">© 2026 E-Market · Group 9 · INT3505E_2. COD is tracked manually; VNPay sandbox requires test credentials.</p></div>
     </footer>
   );
 }
@@ -117,4 +118,24 @@ function CartNavLink({ path, buyerId }: { path: string; buyerId: string }) {
       {count !== undefined && count > 0 && <span className="cart-count" role="status" aria-label={`${count} items in cart`}>{count}</span>}
     </a>
   );
+}
+
+function NotificationNavLink({ path, userId }: { path: string; userId: string }) {
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void fetchNotifications(userId).then(
+      (page) => { if (active) setUnread(page.unread_count); },
+      () => { if (active) setUnread(0); },
+    ); };
+    refresh();
+    const interval = window.setInterval(refresh, 30000);
+    window.addEventListener("emarket:notifications-updated", refresh);
+    return () => { active = false; window.clearInterval(interval); window.removeEventListener("emarket:notifications-updated", refresh); };
+  }, [userId, path]);
+  return <a href="/notifications" className="nav-link" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+    aria-current={path === "/notifications" ? "page" : undefined}>
+    <Icon name="bell" /><span className="nav-label">Notifications</span>
+    {unread > 0 && <span className="cart-count" role="status">{unread}</span>}
+  </a>;
 }

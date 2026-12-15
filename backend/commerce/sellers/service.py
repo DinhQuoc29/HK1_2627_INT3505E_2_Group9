@@ -10,12 +10,14 @@ from backend.commerce.audit import record_audit
 from backend.commerce.catalog import management
 from backend.commerce.catalog.models import Product, Shop
 from backend.commerce.orders import queries as order_queries
-from backend.commerce.orders.models import ShopOrder
-from backend.commerce.orders.service import _purchased_item
+from backend.commerce.orders.models import Checkout, CodOrderPayment, ShopOrder
+from backend.commerce.orders.service import _delivery_snapshot, _purchased_item
+from backend.commerce.notifications.service import notify_buyer
 
 from . import queries
 from .schemas import (
-    ProductCreate, ProductPatch, SellerOrderDetail, SellerOrderPage, SellerOrderSummary, SellerProduct,
+    ProductCreate, ProductPatch, SellerCodPayment, SellerOrderDetail,
+    SellerOrderPage, SellerOrderSummary, SellerProduct,
     SellerProductPage, SellerShop, SellerShopCollection,
 )
 
@@ -43,9 +45,10 @@ def require_shop(session: Session, seller: CurrentUser, shop_id: int) -> None:
 # Orders -----------------------------------------------------------------------------------------
 
 def _order_summary(row) -> SellerOrderSummary:
-    order, checkout, buyer_name, total, item_count = row
+    order, checkout, buyer_name, total, item_count, collection_status = row
     return SellerOrderSummary(
-        order_id=str(order.id), checkout_id=str(checkout.id), status=order.status, buyer_name=buyer_name,
+        order_id=str(order.id), checkout_id=str(checkout.id), status=order.status,
+        payment_method=checkout.payment_method, collection_status=collection_status, buyer_name=buyer_name,
         placed_at=checkout.confirmed_at.astimezone(UTC), total_vnd=str(total), item_count=int(item_count),
     )
 
@@ -63,11 +66,18 @@ def get_order(session: Session, seller: CurrentUser, shop_id: int, order_id: int
     row = queries.load_shop_order(session, shop_id, order_id)
     if row is None:
         raise HTTPException(404, "Order not found")
-    order = row[0]
+    order, checkout = row[0], row[1]
+    due = session.get(CodOrderPayment, order.id) if checkout.payment_method == "cod" else None
     return SellerOrderDetail(
         **_order_summary(row).model_dump(),
+        delivery=_delivery_snapshot(checkout), confirmed_at=_utc(order.confirmed_at),
         dispatched_at=_utc(order.dispatched_at), delivered_at=_utc(order.delivered_at),
-        cancelled_at=_utc(order.cancelled_at),
+        cancelled_at=_utc(order.cancelled_at), carrier_name=order.carrier_name,
+        tracking_number=order.tracking_number,
+        cod_payment=SellerCodPayment(amount_due_vnd=str(due.amount_due_vnd),
+                                     collection_status=due.collection_status,
+                                     collected_at=_utc(due.collected_at),
+                                     collection_reference=due.collection_reference) if due is not None else None,
         items=[_purchased_item(item) for item in order_queries.order_items(session, order.id)],
     )
 
@@ -80,17 +90,40 @@ def _lock_order(session: Session, seller: CurrentUser, shop_id: int, order_id: i
     return order
 
 
-def dispatch_order(session: Session, seller: CurrentUser, shop_id: int, order_id: int) -> SellerOrderDetail:
-    """paid -> shipping. The row lock serializes dispatch with buyer cancellation (SPEC-17)."""
+def confirm_cod_order(session: Session, seller: CurrentUser, shop_id: int, order_id: int) -> SellerOrderDetail:
     order = _lock_order(session, seller, shop_id, order_id)
-    if order.status in {"shipping", "completed"}:
+    checkout = session.get(Checkout, order.checkout_id)
+    if checkout.payment_method != "cod":
+        raise conflict("order_not_confirmable", "Only a COD order can be confirmed.")
+    if order.status in {"confirmed", "shipping", "delivered"}:
         session.rollback()
         return get_order(session, seller, shop_id, order_id)
-    if order.status != "paid":
+    if order.status != "placed":
+        raise conflict("order_not_confirmable", "This order can no longer be confirmed.")
+    order.status = "confirmed"
+    order.confirmed_at = session.scalar(select(func.clock_timestamp()))
+    record_audit(session, seller.user_id, "order.confirmed", "shop_order", order.id, shop_id=shop_id)
+    notify_buyer(session, order, "order_confirmed")
+    session.commit()
+    return get_order(session, seller, shop_id, order_id)
+
+
+def dispatch_order(session: Session, seller: CurrentUser, shop_id: int, order_id: int) -> SellerOrderDetail:
+    """The row lock serializes dispatch with buyer cancellation (SPEC-17)."""
+    order = _lock_order(session, seller, shop_id, order_id)
+    checkout = session.get(Checkout, order.checkout_id)
+    if order.status in {"shipping", "delivered", "completed"}:
+        session.rollback()
+        return get_order(session, seller, shop_id, order_id)
+    if checkout.payment_method == "cod":
+        if order.status != "confirmed":
+            raise conflict("order_not_dispatchable", "Confirm the COD order before dispatching it.")
+    elif order.status != "paid":
         raise conflict("order_not_dispatchable", "Only a paid order can be dispatched.")
     dispatched_at = session.scalar(select(func.clock_timestamp()))
     order.status, order.dispatched_at = "shipping", dispatched_at
     record_audit(session, seller.user_id, "order.dispatched", "shop_order", order.id, shop_id=shop_id)
+    notify_buyer(session, order, "order_dispatched")
     session.commit()
     return get_order(session, seller, shop_id, order_id)
 
@@ -98,6 +131,8 @@ def dispatch_order(session: Session, seller: CurrentUser, shop_id: int, order_id
 def deliver_order(session: Session, seller: CurrentUser, shop_id: int, order_id: int) -> SellerOrderDetail:
     """shipping -> completed. Recorded delivery makes the order items eligible for reviews."""
     order = _lock_order(session, seller, shop_id, order_id)
+    if session.get(Checkout, order.checkout_id).payment_method in {"cod", "vnpay"}:
+        raise conflict("buyer_confirmation_required", "The buyer confirms delivery for this order.")
     if order.status == "completed":
         session.rollback()
         return get_order(session, seller, shop_id, order_id)
@@ -106,6 +141,31 @@ def deliver_order(session: Session, seller: CurrentUser, shop_id: int, order_id:
     delivered_at = session.scalar(select(func.clock_timestamp()))
     order.status, order.delivered_at = "completed", delivered_at
     record_audit(session, seller.user_id, "order.delivered", "shop_order", order.id, shop_id=shop_id)
+    notify_buyer(session, order, "order_delivered")
+    session.commit()
+    return get_order(session, seller, shop_id, order_id)
+
+
+def record_cod_collection(session: Session, seller: CurrentUser, shop_id: int, order_id: int) -> SellerOrderDetail:
+    order = _lock_order(session, seller, shop_id, order_id)
+    checkout = session.get(Checkout, order.checkout_id)
+    if checkout.payment_method != "cod":
+        raise conflict("collection_not_allowed", "Only COD orders have a collection record.")
+    due = session.scalar(select(CodOrderPayment).where(CodOrderPayment.shop_order_id == order.id).with_for_update())
+    if due is None:
+        raise RuntimeError("COD order is missing its collection record")
+    if due.collection_status == "collected":
+        session.rollback()
+        return get_order(session, seller, shop_id, order_id)
+    if order.status not in {"shipping", "delivered"} or due.collection_status != "pending_collection":
+        raise conflict("collection_not_allowed", "Dispatch the COD order before recording collection.")
+    collected_at = session.scalar(select(func.clock_timestamp()))
+    due.collection_status, due.collected_at = "collected", collected_at
+    due.collection_actor_id = seller.user_id
+    due.collection_reference = f"COD-{order.id}"
+    record_audit(session, seller.user_id, "order.cod_collected", "shop_order", order.id,
+                 shop_id=shop_id, amount_vnd=due.amount_due_vnd)
+    notify_buyer(session, order, "cod_collected")
     session.commit()
     return get_order(session, seller, shop_id, order_id)
 

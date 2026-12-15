@@ -19,6 +19,7 @@ const PATHS: Record<string, ReactNode> = {
   flag: <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
   grid: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>,
   receipt: <><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
   book: <><path d="M5 4.5h14v16H5z" /><path d="M8 4.5v16M11 8h5M11 11h5M11 14h5" /></>,
   chair: <><path d="M7 12V5.5h10V12" /><path d="M5 12h14v4H5zM7 16v4M17 16v4" /></>,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,

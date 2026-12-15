@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "8f014c11-ddc3-5b0b-b409-1b731975f8e5",
-    "name": "E-Market API v1.3 – end-to-end",
-    "description": "End-to-end business flow of E-Market: discovery, accounts, seller listings with ETag/If-Match, checkout with an idempotency key, fulfilment custom methods, reviews and moderation, admin console and security checks. Run in order against a reset demo database (scripts.reset_demo + scripts.rebuild_search_index). Each run creates its own listing and category, so it can be repeated.",
+    "name": "E-Market API v1.3 - end-to-end",
+    "description": "End-to-end business flow of E-Market: discovery, accounts, seller listings with ETag/If-Match, checkout with an idempotency key, fulfilment custom methods, reviews and moderation, admin console and security checks. Run in order against a reset demo database (scripts.reset_demo + scripts.rebuild_search_index). Each run creates its own listing and category, so it can be repeated. Optional COD cases and notifications folder covers the MB-06 to MB-08 workflow; run it separately with a clean buyer cart.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -838,14 +838,16 @@
                 "exec": [
                   "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"contains listing\", () => { pm.expect(JSON.stringify(body)).to.include(pm.collectionVariables.get('productId')); });"
+                  "pm.test(\"contains listing\", () => { pm.expect(JSON.stringify(body)).to.include(pm.collectionVariables.get('productId')); });",
+                  "pm.collectionVariables.set(\"codItems\", JSON.stringify(body.groups.flatMap(g => g.items.map(i => ({product_id:i.product_id,quantity:i.quantity,unit_price_vnd:i.unit_price_vnd})))));",
+                  "pm.collectionVariables.set(\"codShippingFees\", JSON.stringify(body.groups.map(g => ({shop_id:g.shop.id,shipping_fee_vnd:g.cod_shipping_fee_vnd}))));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Confirm checkout (idempotency key)",
+          "name": "Confirm COD checkout (idempotency key)",
           "request": {
             "method": "POST",
             "header": [
@@ -865,7 +867,7 @@
             "url": "{{baseUrl}}/api/v1/checkouts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation_key\": \"{{confirmationKey}}\",\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1,\n      \"unit_price_vnd\": \"320000\"\n    }\n  ]\n}",
+              "raw": "{\"confirmation_key\":\"{{confirmationKey}}\",\"payment_method\":\"cod\",\"items\":{{codItems}},\"shipping_fees\":{{codShippingFees}},\"delivery\":{\"recipient_name\":\"Postman Buyer\",\"recipient_phone\":\"0912345678\",\"address_line\":\"12 Demo Street\",\"ward\":\"Demo Ward\",\"district\":\"Demo District\",\"province_code\":\"01\"}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -883,7 +885,8 @@
                   "const body = pm.response.json();",
                   "pm.test(\"one shop order\", () => { pm.expect(body.orders.length).to.eql(1); });",
                   "pm.collectionVariables.set('checkoutId', body.checkout_id);",
-                  "pm.collectionVariables.set('orderId', body.orders[0].shop_order_id);"
+                  "pm.collectionVariables.set('orderId', body.orders[0].shop_order_id);",
+                  "pm.test(\"COD payment due\", () => pm.expect(body.orders[0].collection_status).to.eql(\"pending_collection\"));"
                 ]
               }
             },
@@ -919,7 +922,7 @@
             "url": "{{baseUrl}}/api/v1/checkouts",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation_key\": \"{{confirmationKey}}\",\n  \"items\": [\n    {\n      \"product_id\": \"{{productId}}\",\n      \"quantity\": 1,\n      \"unit_price_vnd\": \"320000\"\n    }\n  ]\n}",
+              "raw": "{\"confirmation_key\":\"{{confirmationKey}}\",\"payment_method\":\"cod\",\"items\":{{codItems}},\"shipping_fees\":{{codShippingFees}},\"delivery\":{\"recipient_name\":\"Postman Buyer\",\"recipient_phone\":\"0912345678\",\"address_line\":\"12 Demo Street\",\"ward\":\"Demo Ward\",\"district\":\"Demo District\",\"province_code\":\"01\"}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1016,7 +1019,7 @@
       "name": "05 Seller fulfilment",
       "item": [
         {
-          "name": "Paid orders for the shop",
+          "name": "Placed COD orders for the shop",
           "request": {
             "method": "GET",
             "header": [
@@ -1025,7 +1028,7 @@
                 "value": "Bearer {{sellerToken}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders?status=paid"
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders?status=placed"
           },
           "event": [
             {
@@ -1035,7 +1038,35 @@
                 "exec": [
                   "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"order waiting for dispatch\", () => { pm.expect(body.items.map(o => o.order_id)).to.include(pm.collectionVariables.get('orderId')); });"
+                  "pm.test(\"order waiting for confirmation\", () => { pm.expect(body.items.map(o => o.order_id)).to.include(pm.collectionVariables.get('orderId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller confirms COD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/confirm"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -1130,7 +1161,7 @@
           ]
         },
         {
-          "name": "Deliver (custom method)",
+          "name": "Seller records collection",
           "request": {
             "method": "POST",
             "header": [
@@ -1143,7 +1174,35 @@
                 "value": "{{origin}}"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/deliver"
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/record-collection"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer confirms receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/confirm-receipt"
           },
           "event": [
             {
@@ -1153,7 +1212,7 @@
                 "exec": [
                   "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"completed\", () => { pm.expect(body.status).to.eql('completed'); });",
+                  "pm.test(\"delivered\", () => { pm.expect(body.status).to.eql('delivered'); });",
                   "pm.test(\"delivered timestamp\", () => { pm.expect(body.delivered_at).to.be.a('string'); });"
                 ]
               }
@@ -2194,6 +2253,566 @@
           ]
         }
       ]
+    },
+    {
+      "name": "10 COD cases and notifications (optional)",
+      "description": "Run the main COD flow separately with a clean buyer cart and an active productId from the seller shop. Set codConfirmationKey to a fresh UUID before each run. The delivery-issue subfolder needs another COD order in shipping state; do not run it after buyer receipt.",
+      "item": [
+        {
+          "name": "Add COD item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cart/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"product_id\":\"{{productId}}\",\"quantity\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quote COD cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cart"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const cart = pm.response.json();",
+                  "pm.collectionVariables.set(\"codItems\", JSON.stringify(cart.groups.flatMap(g => g.items.map(i => ({product_id:i.product_id,quantity:i.quantity,unit_price_vnd:i.unit_price_vnd})))));",
+                  "pm.collectionVariables.set(\"codShippingFees\", JSON.stringify(cart.groups.map(g => ({shop_id:g.shop.id,shipping_fee_vnd:g.cod_shipping_fee_vnd}))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place COD checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/checkouts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"confirmation_key\":\"{{codConfirmationKey}}\",\"payment_method\":\"cod\",\"items\":{{codItems}},\"shipping_fees\":{{codShippingFees}},\"delivery\":{\"recipient_name\":\"Postman Buyer\",\"recipient_phone\":\"0912345678\",\"address_line\":\"12 Demo Street\",\"ward\":\"Demo Ward\",\"district\":\"Demo District\",\"province_code\":\"01\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"codConfirmationKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const order = pm.response.json().orders[0];",
+                  "pm.collectionVariables.set(\"orderId\",order.shop_order_id);",
+                  "pm.collectionVariables.set(\"shopId\",order.shop_id);",
+                  "pm.test(\"COD due\", () => pm.expect(order.collection_status).to.eql(\"pending_collection\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller confirms COD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/confirm"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller dispatches COD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/dispatch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller records collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/orders/{{orderId}}/record-collection"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer confirms receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/confirm-receipt"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer requests return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cases",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"kind\":\"return_request\",\"reason\":\"damaged\",\"details\":\"Item arrived damaged\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"caseId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller approves return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/order-cases/{{caseId}}/decide",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\":\"approve\",\"reason\":\"Damage verified from buyer photo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller receives returned parcel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/order-cases/{{caseId}}/mark-returned"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller records manual refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/shops/{{shopId}}/order-cases/{{caseId}}/record-refund",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refund_reference\":\"PM-REFUND-{{orderId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"refunded\", () => pm.expect(pm.response.json().status).to.eql(\"refunded\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer notification inbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const inbox=pm.response.json();",
+                  "pm.test(\"buyer has notifications\", () => pm.expect(inbox.items.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"notificationId\",inbox.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer reads notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delivery issue admin branch (separate order)",
+          "item": [
+            {
+              "name": "Buyer opens missing delivery case",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{buyerToken}}"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cases",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"kind\":\"delivery_issue\",\"reason\":\"not_received\",\"details\":\"The carrier shows dispatched but no parcel arrived\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"caseId\",pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Admin lists open cases",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/admin/order-cases?status=open"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Admin confirms delivery with evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/admin/order-cases/{{caseId}}/resolve",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"decision\":\"confirm_delivered\",\"reason\":\"Carrier delivery signature was verified\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2295,6 +2914,26 @@
     },
     {
       "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "codConfirmationKey",
+      "value": ""
+    },
+    {
+      "key": "codItems",
+      "value": ""
+    },
+    {
+      "key": "codShippingFees",
+      "value": ""
+    },
+    {
+      "key": "caseId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
       "value": ""
     }
   ]

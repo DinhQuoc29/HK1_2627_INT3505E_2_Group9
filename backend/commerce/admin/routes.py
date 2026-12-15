@@ -13,7 +13,7 @@ from . import service
 from .schemas import (
     AdminCategory, AdminCategoryCollection, AdminShop, AdminShopCollection, AdminUser, AdminUserPage,
     CategoryCreate, CategoryPatch, ProductDecision, ProductReportOut, ProductReportPage, ReviewDecision,
-    ReviewReportOut, ReviewReportPage, ShopCreate, ShopMembership, ShopMembershipCollection, StaffCreate,
+    ReviewReportOut, ReviewReportPage, ShopCreate, ShopMembership, ShopMembershipCollection, ShopShippingFeeUpdate, StaffCreate,
     SystemStatus,
 )
 
@@ -80,6 +80,12 @@ def create_shop(body: ShopCreate, admin: ADMIN, session: SESSION, response: Resp
     shop = service.create_shop(session, admin, body)
     response.headers["Location"] = f"/api/v1/admin/shops/{shop.id}"
     return shop
+
+
+@router.patch("/shops/{shop_id}", operation_id="adminUpdateShopShippingFee")
+def update_shop_shipping_fee(shop_id: Identifier, body: ShopShippingFeeUpdate,
+                             admin: ADMIN, session: SESSION) -> AdminShop:
+    return service.update_shop_shipping_fee(session, admin, int(shop_id), body)
 
 
 @router.get("/shops/{shop_id}/members", operation_id="adminListShopMembers")

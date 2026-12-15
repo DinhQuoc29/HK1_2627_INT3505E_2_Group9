@@ -69,16 +69,18 @@ def _order_id(session: Session, review: Review) -> int:
 
 
 def create_review(session: Session, buyer: CurrentBuyer, body: ReviewCreate) -> BuyerReview:
-    """Only the purchaser of an item from a completed (delivered) order can review it, once (SPEC-19)."""
+    """Only the purchaser can review after simulated completion or COD receipt confirmation."""
     order_id, product_id = int(body.order_id), int(body.product_id)
     row = session.execute(
-        select(OrderItem.id, ShopOrder.status).join(ShopOrder, ShopOrder.id == OrderItem.shop_order_id)
+        select(OrderItem.id, ShopOrder.status, Checkout.payment_method)
+        .join(ShopOrder, ShopOrder.id == OrderItem.shop_order_id)
         .join(Checkout, Checkout.id == ShopOrder.checkout_id)
         .where(Checkout.buyer_id == buyer.user_id, ShopOrder.id == order_id, OrderItem.product_id == product_id)
     ).one_or_none()
     if row is None:
         raise HTTPException(404, "Order item not found")
-    if row.status != "completed":
+    if not ((row.payment_method in {"simulated", "vnpay"} and row.status == "completed") or
+            (row.payment_method in {"cod", "vnpay"} and row.status == "delivered")):
         raise conflict("review_not_allowed", "You can review an item after its delivery is recorded.")
     review = session.scalar(
         insert(Review).values(order_item_id=row.id, product_id=product_id, buyer_id=buyer.user_id,

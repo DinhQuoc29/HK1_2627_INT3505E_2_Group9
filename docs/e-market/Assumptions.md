@@ -15,7 +15,7 @@ An assumption is a condition the marketplace relies on about its users, business
 | ASM-05 | Sellers can determine how many units are available to marketplace buyers and report changes caused outside the platform, such as damaged stock or an in-store sale. Physical availability depends on the accuracy and timeliness of those reports. | B02, B03, B05, B06, S01, S02 |
 | ASM-06 | For V1, sellers quote prices and buyers express budgets in one marketplace currency. A buyer's stated recommendation budget is the maximum price for one item. | B03, B05, B06 |
 | ASM-07 | A signed-in account represents one shopper for personalization purposes. Its activity history follows the account across devices. People sharing an account are assumed to share that history. | B01, B03 |
-| ASM-08 | V1 purchases use simulated money. Buyers and sellers can complete the purchase workflow without a bank transfer, card charge, or payout to the shop. | B06, B07, S03 |
+| ASM-08 | Checkout supports COD with manual collection records and VNPay sandbox with test transactions. The application does not transfer money to shops. | B06, B07, S03 |
 | ASM-09 | Sellers can record dispatch at handoff so the marketplace can enforce the cancellation cutoff. Restored stock can be offered for resale after an eligible cancellation. | B07, S03 |
 | ASM-10 | Sellers handle physical dispatch and can report fulfillment milestones accurately. Buyer-visible tracking therefore depends on the seller knowing and reporting the current status. | B07, S03 |
 | ASM-11 | A marketplace administrator can define a category hierarchy and decide where a new category belongs. Sellers can identify an appropriate category for the products they list. | A01, S01, B02 |

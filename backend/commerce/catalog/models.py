@@ -15,6 +15,7 @@ class Shop(Base):
     slug: Mapped[str] = mapped_column(Text, unique=True)
     name: Mapped[str] = mapped_column(Text)
     province_code: Mapped[str] = mapped_column(Text)
+    cod_shipping_fee_vnd: Mapped[int] = mapped_column(BigInteger, server_default="0")
 
 
 class ShopMember(Base):

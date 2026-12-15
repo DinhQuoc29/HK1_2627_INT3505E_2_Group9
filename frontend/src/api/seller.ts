@@ -1,6 +1,7 @@
 import { requestForBuyer, requestWithEtag } from "./accounts";
+import type { DeliveryAddress } from "./checkout";
 
-export type OrderStatus = "paid" | "shipping" | "completed" | "cancelled";
+export type OrderStatus = "awaiting_payment" | "paid" | "placed" | "confirmed" | "shipping" | "completed" | "delivered" | "cancelled";
 export type ListingStatus = "draft" | "active" | "withdrawn";
 
 export type SellerShop = { id: string; slug: string; name: string; province_code: string };
@@ -9,6 +10,8 @@ export type SellerOrderSummary = {
   order_id: string;
   checkout_id: string;
   status: OrderStatus;
+  payment_method: "simulated" | "cod" | "vnpay";
+  collection_status: "pending_collection" | "collected" | "voided" | null;
   buyer_name: string;
   placed_at: string;
   total_vnd: string;
@@ -16,9 +19,15 @@ export type SellerOrderSummary = {
 };
 
 export type SellerOrderDetail = SellerOrderSummary & {
+  delivery: DeliveryAddress | null;
+  confirmed_at: string | null;
   dispatched_at: string | null;
   delivered_at: string | null;
   cancelled_at: string | null;
+  carrier_name: string | null;
+  tracking_number: string | null;
+  cod_payment: { amount_due_vnd: string; collection_status: "pending_collection" | "collected" | "voided";
+                 collected_at: string | null; collection_reference: string | null } | null;
   items: { product_id: string; purchased_name: string; unit_price_vnd: string; quantity: number; line_total_vnd: string }[];
 };
 
@@ -68,8 +77,14 @@ export function fetchShopOrder(userId: string, shopId: string, orderId: string) 
   return requestForBuyer<SellerOrderDetail>(userId, `/shops/${shopId}/orders/${orderId}`);
 }
 
-export function advanceShopOrder(userId: string, shopId: string, orderId: string, step: "dispatch" | "deliver") {
+export function advanceShopOrder(userId: string, shopId: string, orderId: string,
+                                 step: "confirm" | "dispatch" | "deliver") {
   return requestForBuyer<SellerOrderDetail>(userId, `/shops/${shopId}/orders/${orderId}/${step}`, "POST");
+}
+
+export function recordCodCollection(userId: string, shopId: string, orderId: string) {
+  return requestForBuyer<SellerOrderDetail>(userId, `/shops/${shopId}/orders/${orderId}/record-collection`,
+    "POST");
 }
 
 export function fetchShopProducts(userId: string, shopId: string, status: string | null, before: string | null) {
