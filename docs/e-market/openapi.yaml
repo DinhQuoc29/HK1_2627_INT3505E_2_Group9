@@ -10438,7 +10438,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_cursor:
@@ -11067,7 +11067,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_offset:
@@ -11449,7 +11449,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_offset:
