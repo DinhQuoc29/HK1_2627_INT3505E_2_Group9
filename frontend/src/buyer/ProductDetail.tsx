@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatalogRequestError, fetchProduct, type ProductDetail as Product } from "../api/catalog";
 import { recordProductView } from "../api/popular";
 import type { AccountState } from "./BuyerAccount";
-import { Icon } from "../icons";
+import { Icon, StorefrontSymbol } from "../icons";
 import { CartAction } from "./CartAction";
 import { ProductReviews, Stars } from "./ProductReviews";
 import { SimilarProducts } from "./SimilarProducts";
@@ -118,11 +118,37 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
       {product.description && (
         <section className="description">
           <h2 className="section-title">Description</h2>
-          <p>{product.description}</p>
+          <ExpandableText text={product.description} />
         </section>
       )}
       <ProductReviews key={`reviews-${product.id}`} productId={product.id} account={account} />
       <SimilarProducts key={product.id} productId={product.id} account={account} />
+    </>
+  );
+}
+
+function ExpandableText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || expanded) return;
+    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text, expanded]);
+  return (
+    <>
+      <p ref={ref} id="product-description-text" className={expanded ? undefined : "description-clamped"}>{text}</p>
+      {(overflows || expanded) && (
+        <button type="button" className="description-toggle" aria-expanded={expanded} aria-controls="product-description-text"
+                onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show less" : "More"}
+          <StorefrontSymbol name={expanded ? "expand_less" : "expand_more"} size={18} />
+        </button>
+      )}
     </>
   );
 }
