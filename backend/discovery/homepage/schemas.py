@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from backend.commerce.catalog.schemas import ProductSummary
+from backend.commerce.catalog.schemas import CatalogProductSummary
 from backend.commerce.orders.schemas import validate_bigint
 
 BigintId = Annotated[int, Field(gt=0, le=9_223_372_036_854_775_807)]
@@ -12,14 +12,14 @@ RecommendedMaxPrice = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,18})$"), A
 
 
 class RecommendedPage(BaseModel):
-    items: list[ProductSummary]
+    items: list[CatalogProductSummary]
     next_offset: int | None
     total_count: int = Field(ge=0)
     mode: Literal["personalized", "catalog"]
 
 
 class PopularPage(BaseModel):
-    items: list[ProductSummary]
+    items: list[CatalogProductSummary]
     next_cursor: str | None
     total_count: int = Field(ge=0)
     ranking_at: AwareDatetime | None

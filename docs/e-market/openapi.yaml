@@ -1738,6 +1738,61 @@ paths:
         schema:
           type: string
       description: Link a verified Google identity to the signed-in buyer.
+  /api/v1/seller-applications/me:
+    get:
+      tags:
+      - Seller applications
+      summary: List Mine
+      operationId: listMySellerApplications
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationList'
+      security:
+      - AccessToken: []
+  /api/v1/seller-applications:
+    post:
+      tags:
+      - Seller applications
+      summary: Apply
+      operationId: submitSellerApplication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerApplicationCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      security:
+      - AccessToken: []
   /api/v1/cart:
     get:
       tags:
@@ -8286,6 +8341,131 @@ paths:
                     detail: Admin temporarily unavailable
       security:
       - AccessToken: []
+  /api/v1/admin/seller-applications:
+    get:
+      tags:
+      - Seller applications
+      summary: List Admin
+      operationId: adminListSellerApplications
+      security:
+      - AccessToken: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - pending
+            - approved
+            - rejected
+            type: string
+          - type: 'null'
+          default: pending
+          title: Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/seller-applications/{application_id}/approve:
+    post:
+      tags:
+      - Seller applications
+      summary: Approve
+      operationId: adminApproveSellerApplication
+      security:
+      - AccessToken: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - application_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/seller-applications/{application_id}/reject:
+    post:
+      tags:
+      - Seller applications
+      summary: Reject
+      operationId: adminRejectSellerApplication
+      security:
+      - AccessToken: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerApplicationReject'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - application_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/order-cases:
     get:
       tags:
@@ -10697,6 +10877,13 @@ components:
           - return_received
           - refund_recorded
           title: Kind
+        audience:
+          type: string
+          enum:
+          - buyer
+          - seller
+          - admin
+          title: Audience
         order_id:
           type: string
           pattern: ^[1-9][0-9]*$
@@ -10725,6 +10912,7 @@ components:
       required:
       - id
       - kind
+      - audience
       - order_id
       - shop_id
       - case_id
@@ -11071,7 +11259,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_cursor:
@@ -11700,7 +11888,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_offset:
@@ -12094,7 +12282,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_offset:
@@ -12128,6 +12316,136 @@ components:
       - submission_id
       - query
       title: SearchSubmissionInput
+    SellerApplicationCreate:
+      properties:
+        shop_name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Shop Name
+        shop_slug:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          title: Shop Slug
+        province_code:
+          type: string
+          maxLength: 16
+          minLength: 1
+          pattern: ^[A-Z0-9-]+$
+          title: Province Code
+        contact_phone:
+          type: string
+          maxLength: 16
+          pattern: ^\+?[0-9]{9,15}$
+          title: Contact Phone
+      additionalProperties: false
+      type: object
+      required:
+      - shop_name
+      - shop_slug
+      - province_code
+      - contact_phone
+      title: SellerApplicationCreate
+    SellerApplicationList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SellerApplicationOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: SellerApplicationList
+    SellerApplicationOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        user_id:
+          type: string
+          title: User Id
+        applicant_name:
+          type: string
+          title: Applicant Name
+        applicant_email:
+          type: string
+          title: Applicant Email
+        shop_name:
+          type: string
+          title: Shop Name
+        shop_slug:
+          type: string
+          title: Shop Slug
+        province_code:
+          type: string
+          title: Province Code
+        contact_phone:
+          type: string
+          title: Contact Phone
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+        reviewed_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By
+        rejection_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rejection Reason
+        shop_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Shop Id
+      type: object
+      required:
+      - id
+      - user_id
+      - applicant_name
+      - applicant_email
+      - shop_name
+      - shop_slug
+      - province_code
+      - contact_phone
+      - status
+      - created_at
+      - reviewed_at
+      - reviewed_by
+      - rejection_reason
+      - shop_id
+      title: SellerApplicationOut
+    SellerApplicationReject:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: SellerApplicationReject
     SellerCodPayment:
       properties:
         amount_due_vnd:
@@ -13009,6 +13327,8 @@ tags:
   description: Verified reviews after delivery, ratings, and abuse reports.
 - name: Seller center
   description: Shop-scoped fulfillment and listing management.
+- name: Seller applications
+  description: Buyer applications and admin approval for new shops.
 - name: Admin console
   description: Categories, staff accounts, shop memberships, moderation, operations.
 - name: Shopping assistant

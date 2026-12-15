@@ -27,7 +27,7 @@ export function ProductCard({
         <div className="product-summary">
           {!catalog && product.brand && <p className="product-brand">{product.brand}</p>}
           <Heading>{product.name}</Heading>
-          {catalog && product.rating_count !== undefined && (
+          {product.rating_count !== undefined && (
             <p className="product-card-rating">
               <StorefrontSymbol name="star" size={16} className={product.rating_average ? "rating-star" : undefined} />
               {product.rating_average
@@ -47,9 +47,9 @@ export function ProductCard({
           </div>
         </div>
       </a>
-      {showCartAction && account && (account.status !== "signed_in" || account.buyer.role === "buyer") && (
+      {showCartAction && account && (account.status !== "signed_in" || account.buyer.role !== "admin") && (
         <footer className="product-card-actions">
-          {account.status === "signed_in" && account.buyer.role === "buyer" ? (
+          {account.status === "signed_in" && account.buyer.role !== "admin" ? (
             <CartAction buyerId={account.buyer.id} productId={product.id} inStock={product.in_stock} compact />
           ) : account.status === "guest" ? (
             product.in_stock

@@ -354,18 +354,56 @@ Get-Content -LiteralPath database/migrations/018_assistant_outfits.sql -Encoding
   docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f -
 ```
 
-For an older database, run the same command for each missing file in order. For example, migration 012 adds the COD shipping-fee column used when reading listings, and migration 017 adds saved chats. Piping the host file works with containers created before the new migration files were mounted. See the [COD workflow and test runbook](docs/course/12-COD-workflow-runbook.md) for the order, dispute, and notification flows.
+Compose initializes the `emarket` PostgreSQL database on the first start of
+its data volume. It listens on `127.0.0.1:55432` with local development
+credentials `emarket` / `emarket_dev`. Set `EMARKET_DB_PORT` to change the
+Compose host port. For an existing empty PostgreSQL database, apply
+[`001_catalog.sql`](database/migrations/001_catalog.sql),
+[`002_search_documents.sql`](database/migrations/002_search_documents.sql),
+[`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql),
+[`004_search_submissions.sql`](database/migrations/004_search_submissions.sql),
+[`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql),
+[`006_cart_items.sql`](database/migrations/006_cart_items.sql),
+[`007_checkout.sql`](database/migrations/007_checkout.sql),
+[`008_popularity.sql`](database/migrations/008_popularity.sql),
+[`009_recommended.sql`](database/migrations/009_recommended.sql),
+[`010_similar_products.sql`](database/migrations/010_similar_products.sql),
+[`011_marketplace_operations.sql`](database/migrations/011_marketplace_operations.sql),
+[`012_cod_order_foundation.sql`](database/migrations/012_cod_order_foundation.sql),
+[`013_order_cases.sql`](database/migrations/013_order_cases.sql),
+[`014_user_notifications.sql`](database/migrations/014_user_notifications.sql),
+[`015_vnpay_sandbox.sql`](database/migrations/015_vnpay_sandbox.sql),
+[`016_retire_simulated_checkout.sql`](database/migrations/016_retire_simulated_checkout.sql), and
+[`017_seller_applications.sql`](database/migrations/017_seller_applications.sql)
+before running the seed. On an existing Compose volume, apply only the
+migrations that are missing, in the order shown below:
 
-### Reset the local demo intentionally
-
-Use this only when you want to discard the local database contents. It drops the existing tables, including orders, accounts, and saved chats, then reloads the demo. The script accepts only `emarket`, `*_demo`, or `*_test` databases.
-
-```powershell
-uv run --locked --env-file .env python -m scripts.reset_demo --yes
-uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings
+```sh
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/002_search_documents.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/003_product_text_embeddings.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/004_search_submissions.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/005_search_event_processing.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/006_cart_items.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/007_checkout.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/008_popularity.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/009_recommended.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/010_similar_products.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/011_marketplace_operations.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/012_cod_order_foundation.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/013_order_cases.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/014_user_notifications.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/015_vnpay_sandbox.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/017_seller_applications.sql
 ```
 
 ### VNPay sandbox worker
+
+Migration 017 adds seller applications and notification audiences. A signed-in buyer can
+open **My account → Become a seller**, submit a shop application, and track its status.
+Admin reviews it under **Admin → Seller applications**. Approval creates the shop and
+membership together; the account can then sell and continue buying. See the
+[seller registration plan and runbook](docs/course/14-Seller-self-registration-plan.md).
 
 Migration 015 adds VNPay sandbox payment intents and refund records. Run the expiry worker
 alongside the API for 30-minute stock reservations:

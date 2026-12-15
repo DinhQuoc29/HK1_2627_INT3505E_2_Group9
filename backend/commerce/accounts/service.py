@@ -124,7 +124,7 @@ def change_password(session: Session, buyer: CurrentBuyer | CurrentUser, body: C
 
 def link_google_identity(session: Session, buyer: CurrentBuyer, subject: str) -> BuyerProfile:
     user = session.get(User, buyer.user_id, with_for_update=True)
-    if not user or user.role != "buyer" or queries.get_active_session(
+    if not user or user.role not in {"buyer", "seller"} or queries.get_active_session(
         session, buyer.user_id, buyer.session_id, lock=True,
     ) is None:
         raise auth.unauthorized()
@@ -141,6 +141,6 @@ def sign_in_with_google(session: Session, subject: str) -> IssuedSession:
     key = auth.jwt_signing_key()
     identity = queries.get_google_identity(session, subject)
     user = session.get(User, identity.user_id, with_for_update=True) if identity else None
-    if not user or user.role != "buyer":
+    if not user or user.role not in {"buyer", "seller"}:
         raise auth.unauthorized("Sign in with email and link your Google account first")
     return create_session(session, user, key)

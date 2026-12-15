@@ -413,7 +413,7 @@ def test_checkout_validation_authorization_and_openapi(checkout_db):
         assert client.get(f"{CHECKOUTS}/{service.MAX_AMOUNT + 1}", headers=buyer).status_code == 422
         with sessions.begin() as session:
             session.get(User, other_id).role = "seller"
-        assert pay(client, other, body).status_code == 403
+        assert pay(client, other, body).status_code == 409  # Seller still cannot check out someone else's cart.
         spec = client.get("/openapi.json").json()["paths"][CHECKOUTS]["post"]
         assert spec["security"] == [{"AccessToken": []}]
         for code in ("200", "201"):

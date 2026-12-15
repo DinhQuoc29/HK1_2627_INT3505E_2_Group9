@@ -160,7 +160,7 @@ def get_current_buyer(
     session: SESSION,
 ) -> CurrentBuyer:
     user = get_current_user(credentials, session)
-    if user.role != "buyer":
+    if user.role not in {"buyer", "seller"}:
         raise HTTPException(403, "Buyer access required")
     return CurrentBuyer(user.user_id, user.session_id)
 

@@ -21,6 +21,7 @@ from backend.commerce.cases.routes import (
 from backend.commerce.catalog.routes import router as catalog_router
 from backend.commerce.catalog.v2 import router as catalog_v2_router
 from backend.commerce.notifications.routes import router as notification_router
+from backend.commerce.onboarding.routes import admin_router as onboarding_admin_router, user_router as onboarding_user_router
 from backend.commerce.orders.routes import orders_router, router as checkout_router
 from backend.commerce.orders.service import CheckoutConflict, OrderConflict
 from backend.commerce.payments.routes import (
@@ -68,6 +69,7 @@ TAGS = [
     {"name": "VNPay sandbox", "description": "Signed sandbox IPN and admin refund reconciliation."},
     {"name": "Reviews and reports", "description": "Verified reviews after delivery, ratings, and abuse reports."},
     {"name": "Seller center", "description": "Shop-scoped fulfillment and listing management."},
+    {"name": "Seller applications", "description": "Buyer applications and admin approval for new shops."},
     {"name": "Admin console", "description": "Categories, staff accounts, shop memberships, moderation, operations."},
     {"name": "Shopping assistant", "description": "Chat-based discovery grounded in catalog facts."},
 ]
@@ -80,6 +82,7 @@ app.include_router(catalog_router)
 app.include_router(catalog_v2_router)
 app.include_router(search_router)
 app.include_router(account_router)
+app.include_router(onboarding_user_router)
 app.include_router(cart_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
@@ -92,6 +95,7 @@ app.include_router(reviews_router)
 app.include_router(seller_router)
 app.include_router(seller_cases_router)
 app.include_router(admin_router)
+app.include_router(onboarding_admin_router)
 app.include_router(admin_cases_router)
 app.include_router(vnpay_admin_router)
 app.include_router(vnpay_reconcile_router)
@@ -122,6 +126,8 @@ def private_area(path: str) -> str | None:
         return "Checkout"
     if path == "/api/v1/orders" or path.startswith("/api/v1/orders/"):
         return "Orders"
+    if path == "/api/v1/seller-applications" or path.startswith("/api/v1/seller-applications/"):
+        return "Seller applications"
     if path == "/api/v1/notifications" or path.startswith("/api/v1/notifications/"):
         return "Notifications"
     path = path.rstrip("/")

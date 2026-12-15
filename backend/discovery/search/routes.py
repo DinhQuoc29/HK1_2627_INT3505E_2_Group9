@@ -11,7 +11,7 @@ from backend.app.database import get_session
 from backend.commerce.accounts.authentication import (
     BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized, valid_storefront_origin,
 )
-from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries
+from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries, with_ratings
 from backend.commerce.catalog.schemas import CatalogError
 
 from .hints import select_category_hint
@@ -68,7 +68,7 @@ def search_products(
     products = search_product_summaries(session, ranking.product_ids, filters)
     end = params.offset + params.limit
     return SearchProductPage(
-        items=products[params.offset:end],
+        items=with_ratings(session, products[params.offset:end]),
         next_offset=end if len(products) > end else None,
         total_count=len(products),
     )

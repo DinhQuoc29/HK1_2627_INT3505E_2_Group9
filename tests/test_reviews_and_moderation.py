@@ -177,3 +177,32 @@ def test_search_rating_filter_excludes_unrated(market):
         assert search_candidate_ids(session, SearchFilters(min_rating=4)) == [int(market.products[0])]
         assert search_candidate_ids(session, SearchFilters(min_rating=5)) == []
         assert len(search_candidate_ids(session, SearchFilters())) == 2
+
+
+def test_listing_cards_carry_the_published_rating(market, monkeypatch):
+    from backend.discovery.search import routes as search_routes
+    from backend.discovery.search.schemas import RankedProducts
+
+    reviewed, unrated = market.products
+    # Rank both products for any query, so the test covers the route without the search service.
+    monkeypatch.setattr(search_routes, "request_ranking",
+                        lambda request: RankedProducts(product_ids=[int(unrated), int(reviewed)]))
+    with TestClient(app) as client:
+        login_all(client, market)
+        _, buyer = register(client)
+        receipt = completed_purchase(client, market, buyer)
+        assert client.post(REVIEWS, headers=buyer, json=review_body(receipt, rating=4)).status_code == 201
+
+        expected = {reviewed: ("4.00", 1), unrated: (None, 0)}
+        for path in ("/api/v1/search?q=hat", "/api/v1/popular"):
+            items = client.get(path).json()["items"]
+            assert {item["id"]: (item["rating_average"], item["rating_count"]) for item in items} == expected, path
+        search = client.get("/api/v1/search?q=hat").json()["items"]
+        assert [item["id"] for item in search] == [unrated, reviewed]  # ranking order is kept
+
+        # A review removed by its author no longer counts on the cards.
+        review_id = client.get(f"/api/v1/orders/{receipt['orders'][0]['shop_order_id']}/reviews",
+                               headers=buyer).json()["items"][0]["id"]
+        assert client.delete(f"{REVIEWS}/{review_id}", headers=buyer).status_code == 204
+        items = client.get("/api/v1/popular").json()["items"]
+        assert {item["id"]: item["rating_count"] for item in items} == {reviewed: 0, unrated: 0}

@@ -4,7 +4,7 @@ from sqlalchemy import Integer, and_, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from backend.commerce.catalog.models import Category, Inventory, Product
-from backend.commerce.catalog.queries import product_summary, product_summary_query
+from backend.commerce.catalog.queries import product_summary, product_summary_query, with_ratings
 from backend.discovery.search.embeddings import MODEL_VERSION
 from backend.discovery.search.models import ProductTextEmbedding
 
@@ -44,7 +44,7 @@ def list_popular_products(session: Session, limit: int, cursor: PopularCursor | 
         query = query.where(Product.id > cursor.product_id)
 
     rows = session.execute(query.add_columns(position).order_by(Product.id).limit(limit + 1)).all()
-    items = [product_summary(*row[:-1]) for row in rows[:limit]]
+    items = with_ratings(session, [product_summary(*row[:-1]) for row in rows[:limit]])
     next_cursor = None
     if len(rows) > limit:
         next_cursor = PopularCursor(generation=generation.id if generation else None, position=rows[limit - 1][-1],
@@ -71,7 +71,7 @@ def list_recommended_products(session: Session, buyer_id: int, limit: int, offse
         count_query = count_query.where(Product.unit_price <= max_price_vnd)
     if interest is None:
         rows = session.execute(query.order_by(Product.id).offset(offset).limit(limit + 1)).all()
-        return RecommendedPage(items=[product_summary(*row) for row in rows[:limit]],
+        return RecommendedPage(items=with_ratings(session, [product_summary(*row) for row in rows[:limit]]),
                                next_offset=offset + limit if len(rows) > limit else None,
                                total_count=session.scalar(count_query) or 0, mode="catalog")
 
@@ -86,6 +86,6 @@ def list_recommended_products(session: Session, buyer_id: int, limit: int, offse
 
     ranked = sorted(rows, key=rank)
     end = offset + limit
-    return RecommendedPage(items=[product_summary(*row[:-3]) for row in ranked[offset:end]],
+    return RecommendedPage(items=with_ratings(session, [product_summary(*row[:-3]) for row in ranked[offset:end]]),
                            next_offset=end if len(rows) > end else None,
                            total_count=len(ranked), mode="personalized")
