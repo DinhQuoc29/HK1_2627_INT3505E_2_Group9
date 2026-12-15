@@ -1,28 +1,71 @@
-from fastapi import APIRouter, Depends, Response
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 
 from backend.app.rate_limit import rate_limit
-from backend.commerce.catalog.routes import CatalogSession
-from backend.commerce.catalog.schemas import CatalogError
+from backend.commerce.accounts.authentication import BUYER, SESSION
 
-from . import service
-from .schemas import AssistantReply, AssistantRequest
+from . import service, session_service
+from .interpreter import GroqInterpreter, InterpreterUnavailable
+from .schemas import CreateSession, ExchangeID, ExchangeView, SendMessage, SessionDetail, SessionPage, SessionSummary
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Shopping assistant"])
+interpreter = GroqInterpreter()
+PRIVATE_HEADERS = {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}
+
+
+@router.post("/sessions", operation_id="createAssistantSession", status_code=201, response_model=SessionSummary,
+             responses={201: {"headers": PRIVATE_HEADERS}, 404: {"description": "Session not found"}})
+def create_session(body: CreateSession, buyer: BUYER, session: SESSION) -> dict:
+    return session_service.create_session(session, buyer.user_id, body.session_id)
+
+
+@router.get("/sessions", operation_id="listAssistantSessions", responses={200: {"headers": PRIVATE_HEADERS}})
+def list_sessions(
+    buyer: BUYER, session: SESSION, cursor: Annotated[str | None, Query(max_length=140)] = None,
+) -> SessionPage:
+    return session_service.list_sessions(session, buyer.user_id, cursor)
+
+
+@router.get("/sessions/{session_id}", operation_id="getAssistantSession",
+            responses={200: {"headers": PRIVATE_HEADERS}, 404: {"description": "Session not found"}})
+def get_session(session_id: UUID, buyer: BUYER, session: SESSION, before: ExchangeID | None = None) -> SessionDetail:
+    return session_service.get_session(session, buyer.user_id, session_id, before)
 
 
 @router.post(
-    "/replies", operation_id="replyShoppingAssistant",
+    "/sessions/{session_id}/messages", operation_id="sendAssistantMessage", response_model=ExchangeView,
     dependencies=[Depends(rate_limit("assistant", 30))],
-    description="Interpret the shopper's need and budget, ask a clarifying question when the budget or product "
-                "is ambiguous, and otherwise return up to five eligible listings with catalog-based reasons. "
-                "Every suggestion is active, in stock, and at or below the per-item cap.",
     responses={
-        200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
-        429: {"model": CatalogError, "description": "Too many assistant requests"},
-        503: {"model": CatalogError, "description": "Assistant temporarily unavailable"},
+        200: {"headers": PRIVATE_HEADERS},
+        404: {"description": "Session not found"},
+        409: {"description": "Session has an unresolved message or the message ID was reused"},
+        429: {"description": "Assistant rate limit reached"},
+        503: {"description": "Assistant temporarily unavailable. Retry with the same message ID."},
     },
 )
-def reply(body: AssistantRequest, session: CatalogSession, response: Response) -> AssistantReply:
-    # Public and cookie-free, so no storefront Origin check; replies are personal and never cached.
-    response.headers["Cache-Control"] = "no-store"
-    return service.reply(session, body)
+def send_message(session_id: UUID, body: SendMessage, buyer: BUYER, session: SESSION) -> dict | JSONResponse:
+    claim = session_service.claim_exchange(session, buyer.user_id, session_id, body.client_message_id, body.content)
+    if claim.attempt_id is None:
+        return claim.exchange
+    try:
+        intent = interpreter.interpret(body.content, claim.history, claim.prior_search)
+        reply = service.build_reply(session, intent)
+    except InterpreterUnavailable as error:
+        session_service.fail_exchange(session, claim)
+        return JSONResponse(
+            status_code=429 if error.rate_limited else 503,
+            content={"detail": "Assistant quota reached. Try again later." if error.rate_limited
+                     else "The assistant is temporarily unavailable. Try again.",
+                     "client_message_id": str(body.client_message_id)},
+            headers={"Retry-After": error.retry_after} if error.retry_after is not None else None,
+        )
+    except HTTPException as error:
+        if error.status_code != 503:
+            raise
+        session_service.fail_exchange(session, claim)
+        return JSONResponse(status_code=503, content={"detail": "Search is temporarily unavailable. Try again.",
+                                                      "client_message_id": str(body.client_message_id)})
+    return session_service.complete_exchange(session, claim, reply.model_dump(mode="json"))

@@ -1,44 +1,73 @@
-from typing import Annotated, Literal, Self
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from backend.commerce.catalog.schemas import PositiveDecimal, ProductSummary
 from backend.commerce.orders.schemas import validate_bigint
 
+ExchangeID = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,18}$"), AfterValidator(validate_bigint)]
 
-class AssistantTurn(BaseModel):
+
+class CreateSession(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Literal["user", "assistant"]
-    content: Annotated[str, Field(min_length=1, max_length=1000)]
+    session_id: UUID
 
 
-class AssistantRequest(BaseModel):
-    """Stateless conversation: the client sends the turns so far, ending with the shopper's message."""
+def strip_message(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned or "\x00" in cleaned:
+        raise ValueError("Enter a non-empty shopping message")
+    return cleaned
 
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{
-        "messages": [{"role": "user", "content": "Tôi cần tai nghe bluetooth dưới 500k"}],
-    }]})
 
-    messages: Annotated[list[AssistantTurn], Field(min_length=1, max_length=12)]
-    max_price_vnd: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,18}$"), AfterValidator(validate_bigint)] | None = None
+class SendMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    @model_validator(mode="after")
-    def ends_with_shopper(self) -> Self:
-        if self.messages[-1].role != "user":
-            raise ValueError("The last message must come from the shopper")
-        return self
+    client_message_id: UUID
+    content: Annotated[str, Field(min_length=1, max_length=1000), AfterValidator(strip_message)]
 
 
 class Suggestion(BaseModel):
     product: ProductSummary
-    reasons: list[str] = Field(description="Explanations built only from current catalog fields.")
+    reasons: list[str]
 
 
 class AssistantReply(BaseModel):
     message: str
-    needs_clarification: bool
-    query: str = Field(description="Search phrase the assistant used.")
-    max_price_vnd: PositiveDecimal | None = Field(description="Per-item cap applied to every suggestion.")
-    suggestions: list[Suggestion]
-    interpreter: Literal["rules", "claude"] = Field(description="Which interpreter extracted the constraints.")
+    needs_clarification: bool = False
+    query: str | None = None
+    max_price_vnd: PositiveDecimal | None = None
+    suggestions: list[Suggestion] = Field(default_factory=list)
+    interpreter: Literal["llm"] = "llm"
+
+
+class SessionSummary(BaseModel):
+    id: UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class SessionPage(BaseModel):
+    items: list[SessionSummary]
+    next_cursor: str | None
+
+
+class ExchangeView(BaseModel):
+    id: ExchangeID
+    client_message_id: UUID
+    content: str
+    status: Literal["pending", "completed", "failed"]
+    retry_at: datetime | None
+    reply: AssistantReply | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class SessionDetail(BaseModel):
+    session: SessionSummary
+    exchanges: list[ExchangeView]
+    next_before: ExchangeID | None

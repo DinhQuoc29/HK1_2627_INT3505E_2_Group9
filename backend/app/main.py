@@ -123,6 +123,8 @@ def private_area(path: str) -> str | None:
     if path == "/api/v1/notifications" or path.startswith("/api/v1/notifications/"):
         return "Notifications"
     path = path.rstrip("/")
+    if path == "/api/v1/assistant" or path.startswith("/api/v1/assistant/"):
+        return "Shopping assistant"
     if path == "/api/v1/popular" or (path.startswith("/api/v1/products/") and path.endswith("/views")):
         return "Popularity"
     if path == "/api/v1/recommended":
@@ -190,7 +192,7 @@ async def order_conflict(_request: Request, error: OrderConflict) -> JSONRespons
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, error: RequestValidationError) -> Response:
-    if request.url.path.rstrip("/") == "/api/v1/search-submissions":
+    if request.url.path.rstrip("/") == "/api/v1/search-submissions" or private_area(request.url.path) == "Shopping assistant":
         return JSONResponse(status_code=422, content={"detail": [
             {field: issue[field] for field in ("loc", "msg", "type")} for issue in error.errors()
         ]})

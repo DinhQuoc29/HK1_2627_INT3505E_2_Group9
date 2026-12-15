@@ -25,6 +25,24 @@ _HEADPHONES = {
 _USER = {"id": "6", "email": "buyer@example.com", "full_name": "Demo Buyer", "role": "buyer", "google_linked": False}
 _SESSION = {"access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>",
             "token_type": "Bearer", "expires_in": 900, "user": _USER}
+_ASSISTANT_SESSION_ID = "9b1edc4a-dcd7-4730-b36c-700912214986"
+_ASSISTANT_CONTENT = "Tôi muốn mua áo sơ mi dưới 200 nghìn"
+_ASSISTANT_MESSAGE = {
+    "client_message_id": "13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+    "content": _ASSISTANT_CONTENT,
+}
+_ASSISTANT_SESSION = {
+    "id": _ASSISTANT_SESSION_ID, "title": _ASSISTANT_CONTENT,
+    "created_at": "2026-12-15T09:19:58Z", "updated_at": "2026-12-15T09:20:01Z",
+}
+_ASSISTANT_EXCHANGE = {
+    **_ASSISTANT_MESSAGE,
+    "id": "12", "status": "completed", "retry_at": None,
+    "created_at": "2026-12-15T09:20:00Z", "updated_at": "2026-12-15T09:20:01Z",
+    "reply": {"message": "I couldn't find an in-stock listing for “shirt” at or under 200,000 VND. "
+                         "Try a broader description or budget.", "needs_clarification": False,
+              "query": "shirt", "max_price_vnd": "200000", "suggestions": [], "interpreter": "llm"},
+}
 _CART_LINE = {
     "product_id": "1", "name": _BOOK["name"], "primary_image_url": _BOOK["primary_image_url"], "quantity": 1,
     "available_quantity": 25, "availability": "available", "unit_price_vnd": "300000", "line_total_vnd": "300000",
@@ -188,9 +206,30 @@ OPERATIONS: dict[str, dict[str, Any]] = {
         "responses": {"422": {"missing": _ex({"detail": [{"loc": ["body", "query"], "msg": "Field required",
                                                           "type": "missing"}]}, "Query missing")}},
     },
-    "replyShoppingAssistant": {
-        "responses": {"422": {"missing": _ex({"detail": [{"type": "missing", "loc": ["body", "messages"],
-                                                          "msg": "Field required", "input": {}}]}, "No messages")}},
+    "createAssistantSession": {
+        "description": "Create a private shopping chat for the signed-in buyer. Retry with the same session UUID "
+                       "to recover the session after a lost response.",
+        "request": {"create": _ex({"session_id": _ASSISTANT_SESSION_ID}, "Client-generated session UUID")},
+        "responses": {"201": {"created": _ex({**_ASSISTANT_SESSION, "title": "New chat",
+                                             "updated_at": _ASSISTANT_SESSION["created_at"]}, "New chat")}},
+    },
+    "listAssistantSessions": {
+        "description": "List the buyer's saved chats, most recently updated first. Pass next_cursor as cursor "
+                       "to load another page.",
+        "responses": {"200": {"history": _ex({"items": [_ASSISTANT_SESSION], "next_cursor": None}, "One saved chat")}},
+    },
+    "getAssistantSession": {
+        "description": "Reopen an owned chat and read recent exchanges. Pass next_before as before to load older "
+                       "exchanges. Saved suggestions reflect the catalog at the original reply time.",
+        "responses": {"200": {"history": _ex({"session": _ASSISTANT_SESSION, "exchanges": [_ASSISTANT_EXCHANGE],
+                                             "next_before": None}, "Saved shirt search")}},
+    },
+    "sendAssistantMessage": {
+        "description": "Send one shopper message. Use a new client_message_id for each new message. To retry, send "
+                       "the same UUID and content. A completed retry returns its original exchange. The assistant "
+                       "loads saved context and uses hybrid search for active, in-stock listings within budget.",
+        "request": {"search": _ex(_ASSISTANT_MESSAGE, "Search for a shirt under VND 200,000")},
+        "responses": {"200": {"completed": _ex(_ASSISTANT_EXCHANGE, "Completed search with no eligible listings")}},
     },
     "recordProductView": {
         "responses": {"429": {"too_many": _ex(_error("Too many product views"), "View rate limit reached")}},
