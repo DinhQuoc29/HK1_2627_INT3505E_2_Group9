@@ -6,6 +6,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from backend.commerce.catalog.schemas import PositiveDecimal, ProductSummary
 from backend.commerce.orders.schemas import validate_bigint
+from backend.discovery.search.schemas import MAX_BIGINT
 
 ExchangeID = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,18}$"), AfterValidator(validate_bigint)]
 
@@ -35,6 +36,35 @@ class Suggestion(BaseModel):
     reasons: list[str]
 
 
+BriefText = Annotated[str, Field(min_length=1, max_length=160)]
+Budget = Annotated[int, Field(ge=1, le=MAX_BIGINT)]
+OutfitOption = Literal["A", "B"]
+
+
+class OutfitBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    occasion: BriefText | None
+    activities: BriefText | None
+    climate: BriefText | None
+    style: BriefText | None
+    owned: Annotated[list[BriefText], Field(max_length=5)]
+    total_budget_vnd: Budget | None
+
+
+class OutfitPiece(BaseModel):
+    role: str
+    product: ProductSummary
+
+
+class Outfit(BaseModel):
+    option: OutfitOption
+    title: str
+    pieces: list[OutfitPiece]
+    subtotal_vnd: Annotated[str, Field(pattern=r"^(0|[1-9][0-9]*)$")]
+    missing: list[str]
+
+
 class AssistantReply(BaseModel):
     message: str
     needs_clarification: bool = False
@@ -42,6 +72,8 @@ class AssistantReply(BaseModel):
     max_price_vnd: PositiveDecimal | None = None
     suggestions: list[Suggestion] = Field(default_factory=list)
     interpreter: Literal["llm"] = "llm"
+    outfit_brief: OutfitBrief | None = None
+    outfits: list[Outfit] = Field(default_factory=list)
 
 
 class SessionSummary(BaseModel):

@@ -25,6 +25,7 @@ class ExchangeClaim:
     attempt_id: UUID | None
     history: list[tuple[str, str]]
     prior_search: dict[str, str | None] | None
+    outfit_context: dict | None = None
 
 
 def _error(status: int, detail: str) -> HTTPException:
@@ -123,6 +124,21 @@ def _model_context(db: Session, session_id: UUID) -> tuple[list[tuple[str, str]]
     return history, prior_search
 
 
+def _outfit_context(db: Session, session_id: UUID) -> dict | None:
+    completed = select(AssistantExchange.reply).where(
+        AssistantExchange.session_id == session_id, AssistantExchange.status == "completed",
+    ).order_by(AssistantExchange.id.desc())
+    brief = db.scalar(completed.with_only_columns(AssistantExchange.reply["outfit_brief"]).where(
+        AssistantExchange.reply["outfit_brief"].astext.is_not(None),
+    ).limit(1))
+    outfits = db.scalar(completed.with_only_columns(AssistantExchange.reply["outfits"]).where(
+        AssistantExchange.reply["outfits"].astext.not_in(("[]", "null")),
+    ).limit(1))
+    if brief is None and outfits is None:
+        return None
+    return {"brief": brief, "outfits": outfits or []}
+
+
 def claim_exchange(db: Session, buyer_id: int, session_id: UUID, client_message_id: UUID,
                    content: str) -> ExchangeClaim:
     chat = _owned_session(db, buyer_id, session_id, lock=True)
@@ -156,7 +172,8 @@ def claim_exchange(db: Session, buyer_id: int, session_id: UUID, client_message_
     exchange.updated_at = chat.updated_at = now
     db.flush()
     history, prior_search = _model_context(db, session_id)
-    claim = ExchangeClaim(buyer_id, session_id, exchange.id, _exchange_summary(exchange), attempt_id, history, prior_search)
+    claim = ExchangeClaim(buyer_id, session_id, exchange.id, _exchange_summary(exchange), attempt_id, history,
+                          prior_search, _outfit_context(db, session_id))
     db.commit()
     return claim
 

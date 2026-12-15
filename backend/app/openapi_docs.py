@@ -41,7 +41,37 @@ _ASSISTANT_EXCHANGE = {
     "created_at": "2026-12-15T09:20:00Z", "updated_at": "2026-12-15T09:20:01Z",
     "reply": {"message": "I couldn't find an in-stock listing for “shirt” at or under 200,000 VND. "
                          "Try a broader description or budget.", "needs_clarification": False,
-              "query": "shirt", "max_price_vnd": "200000", "suggestions": [], "interpreter": "llm"},
+              "query": "shirt", "max_price_vnd": "200000", "suggestions": [], "interpreter": "llm",
+              "outfit_brief": None, "outfits": []},
+}
+_ASSISTANT_OUTFIT_MESSAGE = {
+    "client_message_id": "ccbecd83-d2f5-4d6c-95ed-04b23ece8533",
+    "content": "Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. "
+               "I already own a straw hat.",
+}
+_ASSISTANT_OUTFIT_EXCHANGE = {
+    **_ASSISTANT_OUTFIT_MESSAGE,
+    "id": "13", "status": "completed", "retry_at": None,
+    "created_at": "2026-12-16T09:20:00Z", "updated_at": "2026-12-16T09:20:01Z",
+    "reply": {
+        "message": "Here's one outfit for a beach walk and dinner. Item subtotal excludes shipping.",
+        "needs_clarification": False, "query": None, "max_price_vnd": None, "suggestions": [], "interpreter": "llm",
+        "outfit_brief": {"occasion": "beach trip", "activities": "walking and dinner", "climate": "hot",
+                         "style": "casual", "owned": ["straw hat"], "total_budget_vnd": 1000000},
+        "outfits": [{
+            "option": "A", "title": "Beach dinner", "subtotal_vnd": "720000", "missing": [],
+            "pieces": [
+                {"role": "shirt", "product": {**_BOOK, "id": "310", "name": "Ivory linen-blend shirt",
+                                              "category_slug": "thoi-trang", "unit_price_vnd": "300000",
+                                              "shop": {"name": "Demo Clothing Shop", "province_code": "01"},
+                                              "primary_image_url": None}},
+                {"role": "shorts", "product": {**_BOOK, "id": "311", "name": "Sand chino shorts",
+                                               "category_slug": "thoi-trang", "unit_price_vnd": "420000",
+                                               "shop": {"name": "Demo Clothing Shop", "province_code": "01"},
+                                               "primary_image_url": None}},
+            ],
+        }],
+    },
 }
 _CART_LINE = {
     "product_id": "1", "name": _BOOK["name"], "primary_image_url": _BOOK["primary_image_url"], "quantity": 1,
@@ -227,9 +257,22 @@ OPERATIONS: dict[str, dict[str, Any]] = {
     "sendAssistantMessage": {
         "description": "Send one shopper message. Use a new client_message_id for each new message. To retry, send "
                        "the same UUID and content. A completed retry returns its original exchange. The assistant "
-                       "loads saved context and uses hybrid search for active, in-stock listings within budget.",
-        "request": {"search": _ex(_ASSISTANT_MESSAGE, "Search for a shirt under VND 200,000")},
-        "responses": {"200": {"completed": _ex(_ASSISTANT_EXCHANGE, "Completed search with no eligible listings")}},
+                       "loads saved context and uses hybrid search for active, in-stock listings. It can search "
+                       "within a per-item cap or assemble an outfit within a shared item budget before shipping.",
+        "request": {"search": _ex(_ASSISTANT_MESSAGE, "Search for a shirt under VND 200,000"),
+                    "outfit": _ex(_ASSISTANT_OUTFIT_MESSAGE, "Plan a beach outfit under VND 1,000,000")},
+        "responses": {"200": {"completed": _ex(_ASSISTANT_EXCHANGE, "Completed search with no eligible listings"),
+                              "outfit": _ex(_ASSISTANT_OUTFIT_EXCHANGE, "Completed outfit within the shared budget")}},
+    },
+    "getAssistantOutfitPreview": {
+        "description": "Read the saved mannequin preview for an outfit in the buyer's chat. "
+                       "A 200 response contains the Base64 image and its media type. A 404 can mean no preview "
+                       "has been generated yet.",
+    },
+    "createAssistantOutfitPreview": {
+        "description": "Generate a mannequin preview using the catalog photos for a complete outfit. "
+                       "Returns the saved image if one already exists for this exchange and option. "
+                       "This operation uses a separate image provider from chat.",
     },
     "recordProductView": {
         "responses": {"429": {"too_many": _ex(_error("Too many product views"), "View rate limit reached")}},

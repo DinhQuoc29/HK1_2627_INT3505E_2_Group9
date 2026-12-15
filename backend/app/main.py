@@ -29,6 +29,7 @@ from backend.commerce.payments.routes import (
 )
 from backend.commerce.reviews.routes import router as reviews_router
 from backend.commerce.sellers.routes import router as seller_router
+from backend.discovery.assistant.preview_service import router as assistant_preview_router
 from backend.discovery.assistant.routes import router as assistant_router
 from backend.discovery.homepage.routes import router as popular_router
 from backend.discovery.search.routes import router as search_router
@@ -95,6 +96,7 @@ app.include_router(admin_cases_router)
 app.include_router(vnpay_admin_router)
 app.include_router(vnpay_reconcile_router)
 app.include_router(assistant_router)
+app.include_router(assistant_preview_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews", "/api/v1/search/hint"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, LargeBinary, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,3 +32,13 @@ class AssistantExchange(Base):
     reply: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AssistantOutfitPreview(Base):
+    __tablename__ = "assistant_outfit_previews"
+
+    exchange_id: Mapped[int] = mapped_column(
+        ForeignKey("assistant_exchanges.id", ondelete="CASCADE"), primary_key=True,
+    )
+    option: Mapped[str] = mapped_column(Text, primary_key=True)
+    image: Mapped[bytes] = mapped_column(LargeBinary)

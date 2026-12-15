@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import BUYER, SESSION
 
-from . import service, session_service
+from . import outfit_service, service, session_service
 from .interpreter import GroqInterpreter, InterpreterUnavailable
 from .schemas import CreateSession, ExchangeID, ExchangeView, SendMessage, SessionDetail, SessionPage, SessionSummary
 
@@ -51,8 +51,24 @@ def send_message(session_id: UUID, body: SendMessage, buyer: BUYER, session: SES
     if claim.attempt_id is None:
         return claim.exchange
     try:
-        intent = interpreter.interpret(body.content, claim.history, claim.prior_search)
-        reply = service.build_reply(session, intent)
+        if claim.outfit_context is None:
+            intent = interpreter.interpret(body.content, claim.history, claim.prior_search)
+        else:
+            context = {
+                "brief": claim.outfit_context["brief"],
+                "options": [
+                    {"option": outfit["option"], "title": outfit["title"], "missing": outfit["missing"], "pieces": [
+                        {"role": piece["role"], "name": piece["product"]["name"][:120]}
+                        for piece in outfit["pieces"]
+                    ]}
+                    for outfit in claim.outfit_context["outfits"]
+                ],
+            }
+            intent = interpreter.interpret(body.content, claim.history, claim.prior_search, context)
+        if intent.action in {"curate", "swap", "style", "review"}:
+            reply = outfit_service.build_outfit_reply(session, intent, claim.outfit_context)
+        else:
+            reply = service.build_reply(session, intent)
     except InterpreterUnavailable as error:
         session_service.fail_exchange(session, claim)
         return JSONResponse(

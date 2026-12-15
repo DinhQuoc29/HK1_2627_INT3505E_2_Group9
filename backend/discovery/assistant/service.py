@@ -15,6 +15,10 @@ from .interpreter import SearchIntent
 from .schemas import AssistantReply, Suggestion
 
 SUGGESTION_LIMIT = 5
+CHILD_AUDIENCE = re.compile(r"\b(?:toddler[s]?|infant[s]?|baby|babies|kids?|children|boys|girls|youth)\b")
+MEN_AUDIENCE = re.compile(r"\b(?:men|mens|man)\b")
+WOMEN_AUDIENCE = re.compile(r"\b(?:women|womens|woman|ladies)\b")
+UNDERWEAR = re.compile(r"\b(?:underwear|panties|boxer shorts|boy shorts|boyshorts)\b")
 
 
 def _eligible_ids(session: Session, cap: int | None) -> list[int]:
@@ -36,21 +40,27 @@ def _evidence(words: list[str], product: Product, category_name: str) -> tuple[l
     return confirmed, [word for word in words if word not in confirmed]
 
 
+def _audience_matches(query: str, title: str) -> bool:
+    if CHILD_AUDIENCE.search(query):
+        return True
+    if CHILD_AUDIENCE.search(title):
+        return False
+    query_men, query_women = MEN_AUDIENCE.search(query), WOMEN_AUDIENCE.search(query)
+    title_men, title_women = MEN_AUDIENCE.search(title), WOMEN_AUDIENCE.search(title)
+    return not ((query_men and not query_women and title_women and not title_men)
+                or (query_women and not query_men and title_men and not title_women))
+
+
 def build_reply(session: Session, intent: SearchIntent) -> AssistantReply:
     if intent.action == "clarify":
         assert intent.question is not None
-        return AssistantReply(message=intent.question, needs_clarification=True)
+        return AssistantReply(message=intent.question.strip(), needs_clarification=True, outfit_brief=intent.outfit_brief)
     if intent.action == "unsupported":
-        return AssistantReply(message="I can help you find one type of product. What would you like to look for?")
+        return AssistantReply(message="I can help you find one type of product or build an outfit for an occasion.")
 
     query, cap = intent.query, intent.max_price_vnd
     assert query is not None
-    eligible = _eligible_ids(session, cap)
-    session.rollback()
-    ranked_ids = request_ranking(RankRequest(q=query, eligible_ids=eligible)).product_ids if eligible else []
-    ranked_ids = list(dict.fromkeys(ranked_ids))
-    words = list(dict.fromkeys(word for word in re.findall(r"[a-z0-9]+", _fold(query)) if len(word) > 2))
-    suggestions, missing = _suggestions(session, ranked_ids, cap, words)
+    suggestions, missing = rank_suggestions(session, query, cap)
     budget = f" at or under {cap:,} VND" if cap is not None else ""
     if suggestions:
         message = f"Here are {len(suggestions)} in-stock listings for “{query}”{budget}."
@@ -62,8 +72,47 @@ def build_reply(session: Session, intent: SearchIntent) -> AssistantReply:
                           suggestions=suggestions)
 
 
+def rank_suggestions(
+    session: Session, query: str, cap: int | None, *, excluded: set[int] | None = None,
+    include_affordable: bool = False, product_type: str | None = None, required_feature: str | None = None,
+) -> tuple[list[Suggestion], set[str]]:
+    eligible = _eligible_ids(session, cap)
+    if excluded:
+        eligible = [product_id for product_id in eligible if product_id not in excluded]
+    session.rollback()
+    ranked_ids = request_ranking(RankRequest(q=query, eligible_ids=eligible)).product_ids if eligible else []
+    ranked_ids = list(dict.fromkeys(ranked_ids))
+    if excluded:
+        ranked_ids = [product_id for product_id in ranked_ids if product_id not in excluded]
+    words = list(dict.fromkeys(word for word in re.findall(r"[a-z0-9]+", _fold(query)) if len(word) > 2))
+    title_pattern = None
+    if product_type is not None:
+        tokens = re.findall(r"[a-z0-9]+", _fold(product_type))
+        if not tokens:
+            return [], set(words)
+        noun = tokens[-1]
+        stem = noun[:-1] if noun.endswith("s") and not noun.endswith("ss") else noun
+        last = f"(?:{noun}|{stem}(?:s|es)?)"
+        title_pattern = re.compile(r"\b" + r"[\W_]+".join([*tokens[:-1], last]) + r"\b")
+    feature_tokens = re.findall(r"[a-z0-9]+", _fold(required_feature or ""))
+    feature_pattern = re.compile(r"\b" + r"[\W_]+".join(feature_tokens) + r"\b") if feature_tokens else None
+    if include_affordable:
+        candidates, missing = _suggestions(session, ranked_ids[:50], cap, words, limit=50,
+                                           title_pattern=title_pattern, outfit_query=_fold(query))
+        shortlist = candidates[:SUGGESTION_LIMIT]
+        if len(candidates) > SUGGESTION_LIMIT:
+            cheapest = min(candidates, key=lambda item: int(item.product.unit_price_vnd))
+            if cheapest not in shortlist:
+                shortlist[-1] = cheapest
+        return shortlist, missing
+    return _suggestions(session, ranked_ids, cap, words, title_pattern=title_pattern, outfit_query=_fold(query),
+                        feature_pattern=feature_pattern)
+
+
 def _suggestions(
     session: Session, ranked_ids: list[int], cap: int | None, words: list[str],
+    *, limit: int = SUGGESTION_LIMIT, title_pattern: re.Pattern | None = None, outfit_query: str = "",
+    feature_pattern: re.Pattern | None = None,
 ) -> tuple[list[Suggestion], set[str]]:
     suggestions: list[Suggestion] = []
     missing = set(words)
@@ -79,6 +128,16 @@ def _suggestions(
             if row is None:
                 continue
             product, category_slug, shop, quantity, image_url, category_name, stock = row
+            if title_pattern is not None:
+                title = _fold(product.name)
+                if title_pattern.search(title) is None or not _audience_matches(outfit_query, title):
+                    continue
+                if UNDERWEAR.search(title) and not UNDERWEAR.search(outfit_query):
+                    continue
+            if feature_pattern is not None and feature_pattern.search(
+                _fold(" ".join(filter(None, (product.name, product.description))))
+            ) is None:
+                continue
             confirmed, unconfirmed = _evidence(words, product, category_name)
             # Semantic ranking may include weak candidates even when none of the requested words are present.
             if words and not confirmed:
@@ -95,6 +154,6 @@ def _suggestions(
                 reasons.append("Not stated in the listing: " + ", ".join(f"“{word}”" for word in unconfirmed) + ".")
             suggestions.append(Suggestion(product=product_summary(product, category_slug, shop, quantity, image_url),
                                           reasons=reasons))
-            if len(suggestions) == SUGGESTION_LIMIT:
+            if len(suggestions) == limit:
                 return suggestions, missing
     return suggestions, missing
