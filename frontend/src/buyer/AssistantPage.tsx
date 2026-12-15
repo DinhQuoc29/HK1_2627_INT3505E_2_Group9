@@ -1,38 +1,239 @@
-import { useState, type FormEvent } from "react";
-import { askAssistant, type AssistantReply, type ChatTurn } from "../api/assistant";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AccountRequestError } from "../api/accounts";
+import {
+  assistantPath, createAssistantSession, fetchAssistantConversation, fetchAssistantSessions, sendAssistantMessage,
+  type AssistantConversation, type AssistantExchange, type AssistantSession,
+} from "../api/assistant";
 import { Icon } from "../icons";
+import { navigate } from "../navigation";
 import type { AccountState } from "./BuyerAccount";
 import { ProductCard } from "./ProductCard";
 
-type Exchange = { turn: ChatTurn; reply?: AssistantReply };
+type SignedIn = Extract<AccountState, { status: "signed_in" }>;
 
-const EXAMPLES = ["Tôi cần tai nghe bluetooth dưới 500k", "a warm scarf under 300k", "2 hats, 200k in total"];
+const EXAMPLES = ["Tôi muốn mua áo sơ mi dưới 200 nghìn", "Running shoes under 1 million VND"];
 
-export function AssistantPage({ account }: { account: AccountState }) {
-  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "The assistant is temporarily unavailable. Try again.";
+}
+
+export function AssistantPage({ account, sessionId }: { account: AccountState; sessionId: string | null }) {
+  useEffect(() => {
+    function revalidateRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", revalidateRestoredPage);
+    return () => window.removeEventListener("pageshow", revalidateRestoredPage);
+  }, []);
+
+  return (
+    <section className="assistant">
+      <header className="assistant-hero">
+        <span className="assistant-avatar" aria-hidden="true"><Icon name="sparkle" size={26} /></span>
+        <div>
+          <h1>Shopping assistant</h1>
+          <p>Find a product within your budget in Vietnamese or English.</p>
+        </div>
+      </header>
+      {account.status === "loading" && <p role="status">Loading your account…</p>}
+      {account.status === "error" && <p role="alert">Could not load your account. Reload the page to try again.</p>}
+      {account.status === "guest" && (
+        <p><a href={`/sign-in?${new URLSearchParams({ next: assistantPath(sessionId) })}`}>Sign in</a> to start or resume a saved chat.</p>
+      )}
+      {account.status === "signed_in" && (account.buyer.role === "buyer" ? (
+        <SavedChats key={`${account.buyer.id}:${sessionId}`} account={account} sessionId={sessionId} />
+      ) : <p>Sign in with a buyer account to use the shopping assistant.</p>)}
+    </section>
+  );
+}
+
+function SavedChats({ account, sessionId }: { account: SignedIn; sessionId: string | null }) {
+  const buyerId = account.buyer.id;
+  const [items, setItems] = useState<AssistantSession[]>();
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string>();
+  const [createError, setCreateError] = useState<string>();
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const createId = useRef<string>(undefined);
+  const active = useRef(false);
+
+  useEffect(() => {
+    active.current = true;
+    void fetchAssistantSessions(buyerId).then(
+      (page) => {
+        if (!active.current) return;
+        setItems(page.items);
+        setCursor(page.next_cursor);
+      },
+      (failure: unknown) => { if (active.current) setHistoryError(errorMessage(failure)); },
+    );
+    return () => { active.current = false; };
+  }, [buyerId]);
+
+  async function newChat() {
+    if (creating) return;
+    createId.current ??= window.crypto.randomUUID();
+    setCreating(true);
+    setCreateError(undefined);
+    try {
+      const created = await createAssistantSession(buyerId, createId.current);
+      if (active.current) navigate(assistantPath(created.id));
+    } catch (failure) {
+      if (active.current) setCreateError(errorMessage(failure));
+    } finally {
+      if (active.current) setCreating(false);
+    }
+  }
+
+  async function loadHistory() {
+    setLoadingHistory(true);
+    setHistoryError(undefined);
+    try {
+      const page = await fetchAssistantSessions(buyerId, cursor);
+      if (!active.current) return;
+      setItems((current) => [...new Map([...(current ?? []), ...page.items].map((item) => [item.id, item])).values()]);
+      setCursor(page.next_cursor);
+    } catch (failure) {
+      if (active.current) setHistoryError(errorMessage(failure));
+    } finally {
+      if (active.current) setLoadingHistory(false);
+    }
+  }
+
+  return (
+    <div className="assistant-layout">
+      <nav className="assistant-history" aria-label="Saved chats">
+        <button className="account-secondary" type="button" disabled={creating} onClick={() => void newChat()}>
+          {creating ? "Starting chat…" : "New chat"}
+        </button>
+        {createError && <p role="alert">{createError}</p>}
+        {!items && !historyError && <p role="status">Loading saved chats…</p>}
+        {items?.length === 0 && <p className="muted">No saved chats yet.</p>}
+        {Boolean(items?.length) && <ul>
+          {items?.map((item) => <li key={item.id}>
+            <a href={assistantPath(item.id)} aria-current={item.id === sessionId ? "page" : undefined}>{item.title}</a>
+          </li>)}
+        </ul>}
+        {historyError && <p role="alert">{historyError}</p>}
+        {(cursor || historyError) && (
+          <button className="account-secondary" type="button" disabled={loadingHistory} onClick={() => void loadHistory()}>
+            {historyError ? "Retry chat history" : "Older chats"}
+          </button>
+        )}
+      </nav>
+      {sessionId ? (
+        <Conversation account={account} sessionId={sessionId} onTitleChange={(title) => {
+          setItems((current) => current?.map((item) => item.id === sessionId ? { ...item, title } : item));
+        }} />
+      ) : <p>Start a new chat or select a saved conversation.</p>}
+    </div>
+  );
+}
+
+function Conversation({ account, sessionId, onTitleChange }: {
+  account: SignedIn; sessionId: string; onTitleChange: (title: string) => void;
+}) {
+  const buyerId = account.buyer.id;
+  const [conversation, setConversation] = useState<AssistantConversation>();
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string>();
+  const [sendError, setSendError] = useState<string>();
+  const [newReplies, setNewReplies] = useState<string[]>([]);
+  const [retryReady, setRetryReady] = useState(false);
+  const active = useRef(false);
+  const latest = conversation?.exchanges.at(-1);
+  const retryAt = latest?.retry_at;
+  const unresolved = latest && latest.status !== "completed";
 
-  async function send(text: string) {
+  useEffect(() => {
+    active.current = true;
+    void fetchAssistantConversation(buyerId, sessionId).then(
+      (result) => { if (active.current) setConversation(result); },
+      (failure: unknown) => { if (active.current) setLoadError(errorMessage(failure)); },
+    );
+    return () => { active.current = false; };
+  }, [buyerId, sessionId]);
+
+  useEffect(() => {
+    const delay = retryAt ? Date.parse(retryAt) - Date.now() : 0;
+    setRetryReady(delay <= 0);
+    if (delay > 0) {
+      const timer = window.setTimeout(() => setRetryReady(true), delay);
+      return () => window.clearTimeout(timer);
+    }
+  }, [retryAt]);
+
+  function mergeExchange(exchange: AssistantExchange) {
+    setConversation((current) => {
+      if (!current) return current;
+      const items = new Map(current.exchanges.map((item) => [item.client_message_id, item]));
+      items.set(exchange.client_message_id, exchange);
+      return { ...current, exchanges: [...items.values()] };
+    });
+  }
+
+  async function checkConversation(older = false, failedMessageId?: string) {
+    setLoading(true);
+    setLoadError(undefined);
+    try {
+      const result = await fetchAssistantConversation(buyerId, sessionId, older ? conversation?.next_before : null);
+      if (!active.current) return;
+      const recovered = result.exchanges.find((item) => item.client_message_id === failedMessageId);
+      if (recovered?.status === "completed") {
+        setSendError(undefined);
+        setNewReplies((current) => [...current, recovered.client_message_id]);
+      }
+      onTitleChange(result.session.title);
+      setConversation((current) => {
+        if (!current) return result;
+        const exchanges = older ? [...result.exchanges, ...current.exchanges] : [...current.exchanges, ...result.exchanges];
+        return {
+          ...result, exchanges: [...new Map(exchanges.map((item) => [item.client_message_id, item])).values()],
+          next_before: older ? result.next_before : current.next_before,
+        };
+      });
+    } catch (failure) {
+      if (active.current) setLoadError(errorMessage(failure));
+    } finally {
+      if (active.current) setLoading(false);
+    }
+  }
+
+  async function send(text: string, messageId?: string) {
     const content = text.trim();
-    if (!content || pending) return;
-    const history: ChatTurn[] = exchanges.flatMap(({ turn, reply }) =>
-      reply ? [turn, { role: "assistant" as const, content: reply.message }] : [turn]).slice(-10);
-    const turn: ChatTurn = { role: "user", content: content.slice(0, 1000) };
-    setExchanges((current) => [...current, { turn }]);
+    if (!content || pending || (!messageId && unresolved)) return;
+    const id = messageId ?? window.crypto.randomUUID();
+    const now = new Date().toISOString();
+    const sending: AssistantExchange = latest?.client_message_id === id
+      ? { ...latest, status: "pending" }
+      : { id, client_message_id: id, content, status: "pending", reply: null, retry_at: null, created_at: now, updated_at: now };
+    mergeExchange(sending);
     setDraft("");
     setPending(true);
-    setError(undefined);
+    setSendError(undefined);
     try {
-      const reply = await askAssistant([...history, turn]);
-      setExchanges((current) => current.map((entry, index) => index === current.length - 1 ? { ...entry, reply } : entry));
+      const response = await sendAssistantMessage(buyerId, sessionId, id, content);
+      if (!active.current) return;
+      if (conversation?.exchanges.length === 0) onTitleChange(Array.from(content).slice(0, 60).join("").trimEnd());
+      setNewReplies((current) => [...current, id]);
+      mergeExchange(response);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "The assistant is unavailable.");
-      setExchanges((current) => current.slice(0, -1));
-      setDraft(content);
+      if (!active.current) return;
+      setSendError(errorMessage(failure));
+      if (!messageId && failure instanceof AccountRequestError && failure.status === 409) {
+        setDraft(content);
+        setConversation((current) => current && {
+          ...current, exchanges: current.exchanges.filter((item) => item.client_message_id !== id),
+        });
+      } else {
+        mergeExchange({ ...sending, status: "failed", retry_at: null });
+      }
+      await checkConversation(false, id);
     } finally {
-      setPending(false);
+      if (active.current) setPending(false);
     }
   }
 
@@ -42,58 +243,86 @@ export function AssistantPage({ account }: { account: AccountState }) {
   }
 
   return (
-    <section className="assistant">
-      <header className="assistant-hero">
-        <span className="assistant-avatar"><Icon name="sparkle" size={26} /></span>
-        <div>
-          <h1>Shopping assistant</h1>
-          <p>Describe what you need and your budget, in Vietnamese or English. Suggestions come only from listings
-            that are in stock now, and every reason is taken from the listing itself.</p>
-        </div>
-      </header>
-      {exchanges.length === 0 && (
-        <div className="prompt-chips">
-          <span className="muted">Try:</span>
-          {EXAMPLES.map((example) => (
-            <button key={example} type="button" onClick={() => void send(example)}><Icon name="chat" size={14} /> {example}</button>
+    <div className="assistant-conversation">
+      <p className="muted">Your chat is saved. Relevant chat text is sent to an external AI model.</p>
+      {loadError && <div className="notice" role="alert">
+        <p>{loadError}</p>
+        <button className="account-secondary" type="button" disabled={loading} onClick={() => void checkConversation()}>
+          Reload chat
+        </button>
+      </div>}
+      {!conversation && !loadError && <p role="status">Loading chat…</p>}
+      {conversation && <>
+        {conversation.next_before && <button className="account-secondary" type="button" disabled={loading || pending}
+          onClick={() => void checkConversation(true)}>Older messages</button>}
+        {conversation.exchanges.length === 0 && (
+          <div className="prompt-chips">
+            {EXAMPLES.map((example) => <button key={example} type="button" onClick={() => void send(example)}>
+              <Icon name="chat" size={14} /> {example}
+            </button>)}
+          </div>
+        )}
+        <ol className="chat-log" aria-label="Messages" aria-live="polite">
+          {conversation.exchanges.map((exchange) => (
+            <ChatMessage key={exchange.client_message_id} exchange={exchange} account={account}
+              historical={!newReplies.includes(exchange.client_message_id)} />
           ))}
+        </ol>
+        {pending && <p className="typing" role="status"><span /><span /><span /> Waiting for the assistant…</p>}
+        {sendError && <p className="notice" role="alert">{sendError}</p>}
+        {unresolved && !pending && (
+          <div className="assistant-actions">
+            {latest.status === "pending" && <p className="muted">This message is still processing.</p>}
+            {latest.status === "failed" && !sendError && <p className="muted">This message needs to be retried.</p>}
+            <button className="account-secondary" type="button" disabled={!retryReady || loading}
+              onClick={() => void send(latest.content, latest.client_message_id)}>Retry message</button>
+            {latest.status === "pending" && (
+              <button className="account-secondary" type="button" disabled={loading}
+                onClick={() => void checkConversation()}>Check for reply</button>
+            )}
+          </div>
+        )}
+        <form className="search-bar assistant-form" onSubmit={submit}>
+          <input aria-label="Message" value={draft} maxLength={1000} placeholder="e.g. a shirt under 200,000 VND"
+            onChange={(event) => setDraft(event.currentTarget.value)} />
+          <button type="submit" disabled={pending || Boolean(unresolved) || !draft.trim()}>
+            <Icon name="send" /><span>Send</span>
+          </button>
+        </form>
+      </>}
+    </div>
+  );
+}
+
+function ChatMessage({ exchange, account, historical }: {
+  exchange: AssistantExchange; account: SignedIn; historical: boolean;
+}) {
+  const { content, reply, updated_at } = exchange;
+  return (
+    <li>
+      <p className="chat-user">{content}</p>
+      {reply && (
+        <div className="chat-assistant">
+          <span className="chat-avatar" aria-hidden="true"><Icon name="sparkle" size={16} /></span>
+          <div className="chat-body">
+            <p>{reply.message}</p>
+            {reply.suggestions.length > 0 && <>
+              {historical && <p className="muted">
+                Suggested <time dateTime={updated_at}>{new Date(updated_at).toLocaleString()}</time>.
+                Open a listing for current price and availability.
+              </p>}
+              <ul className="product-grid">
+                {reply.suggestions.map(({ product, reasons }) => (
+                  <li key={product.id} className="assistant-suggestion">
+                    <ProductCard product={product} account={account} showCartAction={!historical} />
+                    <ul className="reason-list">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                  </li>
+                ))}
+              </ul>
+            </>}
+          </div>
         </div>
       )}
-      <ol className="chat-log" aria-live="polite">
-        {exchanges.map(({ turn, reply }, index) => (
-          <li key={index}>
-            <p className="chat-user">{turn.content}</p>
-            {reply && (
-              <div className="chat-assistant">
-                <span className="chat-avatar" aria-hidden="true"><Icon name="sparkle" size={16} /></span>
-                <div className="chat-body">
-                <p>{reply.message}</p>
-                {reply.suggestions.length > 0 && (
-                  <ul className="product-grid">
-                    {reply.suggestions.map(({ product, reasons }) => (
-                      <li key={product.id} className="assistant-suggestion">
-                        <ProductCard product={product} account={account} showCartAction />
-                        <ul className="reason-list">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                </div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {pending && <p className="typing" role="status"><span /><span /><span /> Thinking…</p>}
-      {error && <p className="notice" role="alert">{error}</p>}
-      <form className="search-bar assistant-form" onSubmit={submit}>
-        <input aria-label="Message" value={draft} maxLength={1000} placeholder="e.g. running shoes under 1 triệu"
-          onChange={(event) => setDraft(event.currentTarget.value)} />
-        <button type="submit" disabled={pending || !draft.trim()}><Icon name="send" /><span>Send</span></button>
-        {exchanges.length > 0 && (
-          <button className="account-secondary" type="button" onClick={() => setExchanges([])}>New chat</button>
-        )}
-      </form>
-    </section>
+    </li>
   );
 }

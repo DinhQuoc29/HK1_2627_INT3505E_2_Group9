@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { getBuyerProfile, type BuyerProfile } from "./api/accounts";
+import { assistantPath, validAssistantSessionId } from "./api/assistant";
 import { searchFilters } from "./api/search";
 import { AdminConsole, type AdminPage } from "./admin/AdminConsole";
 import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
@@ -82,6 +83,13 @@ function App({ root }: { root: HTMLElement }) {
   function showAccount(buyer: BuyerProfile) {
     setAccount({ status: "signed_in", buyer });
     if (path === "/register" || path === "/sign-in") {
+      const returnTo = params.get("next");
+      if (path === "/sign-in" && buyer.role === "buyer" &&
+        (returnTo === "/assistant" || returnTo?.startsWith("/assistant?"))) {
+        const destination = new URL(returnTo, window.location.origin);
+        navigate(assistantPath(validAssistantSessionId(destination.searchParams.get("session"))), { replace: true });
+        return;
+      }
       navigate(path === "/sign-in" && buyer.role === "buyer" ? "/catalog" : homeFor(buyer), { replace: true });
     }
   }
@@ -108,7 +116,7 @@ function App({ root }: { root: HTMLElement }) {
         ) : adminPage ? (
           <AdminConsole account={account} page={adminPage} />
         ) : path === "/assistant" || path === "/assistant/" ? (
-          <AssistantPage account={account} />
+          <AssistantPage account={account} sessionId={validAssistantSessionId(params.get("session"))} />
         ) : path === "/search" ? (
           <SearchResults query={query} filters={filters} offset={pageOffset} account={account} />
         ) : path === "/popular" || path === "/popular/" ? (
