@@ -26,7 +26,7 @@ export type ProductDetail = Product & {
 };
 
 export type ProductPage = { items: Product[]; next_offset: number | null; total_count: number };
-export const CATALOG_PAGE_SIZE = 6;
+export const CATALOG_PAGE_SIZE = 30;
 export const CATALOG_SORT_LABELS = {
   featured: "Featured",
   popular: "Most popular",

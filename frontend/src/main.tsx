@@ -21,6 +21,8 @@ import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { handleInternalLink, navigate } from "./navigation";
 import "./storefront.css";
 import "./homepage.css";
+import "./marketplace.css";
+import "./redesign.css";
 
 const root = document.getElementById("root");
 
