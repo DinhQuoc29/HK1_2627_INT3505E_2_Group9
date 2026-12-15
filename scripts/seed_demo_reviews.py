@@ -54,9 +54,13 @@ from scripts.seed_demo_accounts import DEFAULT_PASSWORD
 REVIEWERS = (
     "Linh Nguyen", "Minh Tran", "An Pham", "Hoa Le", "Quang Vo", "Thao Dang",
     "Emily Carter", "James Walker", "Sofia Martinez", "Daniel Kim", "Olivia Brown", "Lucas Silva",
+    "Mai Hoang", "Tuan Bui", "Lan Do", "Khoa Ngo", "Ngoc Duong", "Huy Ly",
+    "Grace Lee", "Noah Wilson", "Ava Thompson", "Ethan Clark", "Mia Lopez", "Liam Turner",
+    "Chloe Adams", "Ryan Scott", "Zoe Mitchell", "Owen Harris", "Ella Young", "Jack Allen",
 )
-# Share of products that receive 1, 2, … reviews. Most products get a few, some get many.
-REVIEWS_PER_PRODUCT = {1: 20, 2: 20, 3: 18, 4: 14, 5: 10, 6: 8, 7: 6, 8: 4}
+# Share of products that receive 1, 2, … reviews. Every product gets at least one; the cap of 10 keeps
+# every listing in stock (the catalog seed starts each product with at least 17 units).
+REVIEWS_PER_PRODUCT = {1: 6, 2: 12, 3: 16, 4: 16, 5: 14, 6: 12, 7: 9, 8: 7, 10: 8}
 BATCH = 10  # products per checkout
 ACTION_ERRORS = (CartConflict, CheckoutConflict, OrderConflict, ApiError, HTTPException)
 PROVINCES = ("HN", "HCM", "DN", "HP", "CT")
@@ -146,13 +150,14 @@ def plan_reviews(session: Session, products: int, reviewers: int, seed: int) -> 
     by_category: dict[str, list[int]] = defaultdict(list)
     for product_id, category_id in rows:
         by_category[roots[category_id]].append(product_id)
-    # Spread the reviewed products evenly over the top-level categories.
+    # 0 means every active product; otherwise spread the products evenly over the top-level categories.
     chosen: list[tuple[int, str]] = []
     names = sorted(by_category)
     share = max(1, products // max(1, len(names)))
     for name in names:
         candidates = by_category[name]
-        chosen += [(product_id, name) for product_id in rng.sample(candidates, min(share, len(candidates)))]
+        take = len(candidates) if products == 0 else min(share, len(candidates))
+        chosen += [(product_id, name) for product_id in rng.sample(candidates, take)]
     counts, weights = zip(*REVIEWS_PER_PRODUCT.items(), strict=True)
     plan = []
     for product_id, category in sorted(chosen):
@@ -277,14 +282,14 @@ def report(session: Session, reviewer_ids: list[int]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Add demo ratings and reviews through the purchase flow")
-    parser.add_argument("--products", type=int, default=240, help="products to review (default 240)")
+    parser.add_argument("--products", type=int, default=0, help="products to review (default 0 = every active product)")
     parser.add_argument("--reviewers", type=int, default=len(REVIEWERS),
                         help=f"demo reviewer accounts, at most {len(REVIEWERS)} (default all)")
     parser.add_argument("--seed", type=int, default=2026, help="random seed for a repeatable plan")
     parser.add_argument("--dry-run", action="store_true", help="print the plan without changing the database")
     args = parser.parse_args()
-    if not 1 <= args.reviewers <= len(REVIEWERS) or args.products < 1:
-        parser.error(f"--reviewers must be 1–{len(REVIEWERS)} and --products at least 1")
+    if not 1 <= args.reviewers <= len(REVIEWERS) or args.products < 0:
+        parser.error(f"--reviewers must be 1–{len(REVIEWERS)} and --products 0 or more")
     if not (database_url := os.environ.get("DATABASE_URL")):
         print("Set DATABASE_URL (run with --env-file .env).", file=sys.stderr)
         return 1
