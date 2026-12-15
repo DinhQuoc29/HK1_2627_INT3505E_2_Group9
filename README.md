@@ -5,115 +5,94 @@ Buyers browse, search, chat with a shopping assistant, check out across shops, a
 items. Sellers manage listings and fulfill orders in the seller center. Admins manage categories,
 staff, shops, and moderation in the admin console.
 
-| Document | Purpose |
-| --- | --- |
-| [API quickstart and integration guide](docs/course/04-API-Guide.md) | Authentication, conventions, examples, integration workflow |
-| [OpenAPI 1.3.0](docs/e-market/openapi.yaml) | Contract; Swagger UI at `http://127.0.0.1:8000/docs` |
-| [Postman collection](docs/postman/E-Market.postman_collection.json) | End-to-end flow and security checks (newman) |
-| [Course deliverables](docs/course/README.md) | Brief, architecture, patterns, tests, performance, security, lifecycle, final report |
-| [CHANGELOG](CHANGELOG.md) | Release history and deprecations |
+## Run E-Market locally
 
-## Quick demo
+Run the commands below in PowerShell from the repository root. Start Docker Desktop first. You need Python 3.12 or newer, `uv`, and Node.js 22.12 or newer.
 
-With Docker running and dependencies installed (next section), this restores a known demo state:
-schema, 3,000 products, and demo accounts for every role.
-
-```sh
-docker compose up -d --wait postgres rabbitmq
-cp .env.example .env    # then set EMARKET_JWT_SIGNING_KEY (see below)
-uv run --locked --env-file .env python -m scripts.reset_demo --yes
-uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings
-```
-
-`reset_demo` refuses databases other than `emarket`, `*_demo`, and `*_test`. Demo accounts use the
-password in `EMARKET_DEMO_PASSWORD` (default `emarket-demo-2026`, local use only):
-
-| Role | Email | Opens |
-| --- | --- | --- |
-| Admin | `admin@example.com` | `/admin` |
-| Buyer | `buyer@example.com`, `buyer2@example.com` | storefront |
-| Seller | `demo.catalog.<shop-slug>@example.invalid`, e.g. `demo.catalog.dien-tu@example.invalid` | `/seller` |
-
-To refresh only the accounts on an existing database, run `python -m scripts.seed_demo_accounts`.
-
-## Local development
-
-Install [uv](https://docs.astral.sh/uv/), Python 3.12 or newer, and Node.js
-22.12 or newer.
-
-From the repository root, install the dependencies:
-
-```sh
-uv sync --locked
-npm --prefix frontend ci
-```
-
-Set up PostgreSQL, RabbitMQ, and the initial search index using the commands below.
-Run each block in its own PowerShell terminal from the repository root.
-Both FastAPI apps, the relay, and the workers load the same root `.env`.
-
-For a fresh checkout, copy the template and generate a local signing key:
+### 1. Start PostgreSQL and RabbitMQ
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d --wait postgres rabbitmq
+```
+
+For a first run, complete the setup in step 2. If you already have a populated database, skip to step 3 after applying any [missing migrations](#upgrade-an-existing-database).
+
+### 2. Set up a fresh checkout once
+
+```powershell
+uv sync --locked
+npm.cmd --prefix frontend ci
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 uv run --locked python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Set `EMARKET_JWT_SIGNING_KEY` in `.env` to the generated value and keep it
-across restarts. Keep real settings in the ignored `.env` and placeholders
-in `.env.example`.
+Paste the generated value into `EMARKET_JWT_SIGNING_KEY` in the root `.env` and keep that value across restarts. Set `GROQ_API_KEY` in the same file to enable the shopping assistant. Save `.env` as **UTF-8 without BOM** so `uv --env-file .env` can read it. The template already points to the local Compose database and broker.
 
-**Terminal 1 — public API**
+On a fresh Compose volume, PostgreSQL applies the schema automatically. Load the demo catalog, create the demo accounts, and prepare hybrid search:
 
 ```powershell
-uv run --locked --env-file .env uvicorn backend.app.main:app --port 8000 --forwarded-allow-ips 127.0.0.1 --no-access-log --reload
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /seeds/demo_product_catalog.sql
+uv run --locked --env-file .env python -m scripts.seed_demo_accounts
+uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings
 ```
 
-**Terminal 2 — internal search**
+The first index build downloads MiniLM and generates product and category vectors. The demo account script sets the passwords of the demo accounts, so run it when you want to create or refresh those logins.
+
+### 3. Start the application
+
+Run each row in a **separate PowerShell terminal**, from the repository root. Leave the terminals open while you use the app.
+
+| Terminal | Service | Command |
+| --- | --- | --- |
+| 1 | Public API | `uv run --locked --env-file .env uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --forwarded-allow-ips 127.0.0.1 --no-access-log` |
+| 2 | Internal search API | `uv run --locked --env-file .env uvicorn backend.discovery.search.main:app --host 127.0.0.1 --port 8001 --no-access-log` |
+| 3 | Storefront | `npm.cmd --prefix frontend run dev` |
+| 4 | Outbox relay | `uv run --locked --env-file .env python -m backend.messaging.relay` |
+| 5 | Search worker | `uv run --locked --env-file .env python -m backend.discovery.search.worker` |
+| 6 | Homepage worker | `uv run --locked --env-file .env python -m backend.discovery.homepage.worker` |
+
+The first three processes serve the Assistant. Run all six to process catalog and activity events for the full local app. For VNPay sandbox stock reservations, also run the [payment expiry worker](#local-catalog-database).
+
+### 4. Open the storefront and try the assistant
+
+Open the [storefront](http://127.0.0.1:5173) or go directly to the [shopping assistant](http://127.0.0.1:5173/assistant). Sign in with your buyer account or use the seeded demo login `buyer@example.com` / `emarket-demo-2026`. If you set `EMARKET_DEMO_PASSWORD` before seeding, use that password. Start a new chat and ask **?Find me a shirt under VND 200,000.?**
+
+| Local page | Address |
+| --- | --- |
+| Public API docs | [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+| Public API health | [127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health) |
+| Internal search health | [127.0.0.1:8001/internal/v1/health](http://127.0.0.1:8001/internal/v1/health) |
+| RabbitMQ management | [127.0.0.1:15672](http://127.0.0.1:15672) |
+
+The seeded admin account is `admin@example.com`. Seeded seller accounts follow `demo.catalog.<shop-slug>@example.invalid`, such as `demo.catalog.dien-tu@example.invalid`. They use the same local demo password.
+
+### Stop or restart
+
+Press `Ctrl+C` in each application terminal. Stop the containers from the repository root:
 
 ```powershell
-uv run --locked --env-file .env uvicorn backend.discovery.search.main:app --host 127.0.0.1 --port 8001 --no-access-log
+docker compose stop postgres rabbitmq
 ```
 
-**Terminal 3 — frontend**
+This keeps the database volume, including accounts, catalog data, orders, and assistant chats. On your next run, start the containers and application terminals again. Repeat dependency installation after relevant lockfiles change, and apply any new migrations before starting the APIs.
 
-```powershell
-npm.cmd --prefix frontend run dev
-```
+### If startup or assistant search fails
 
-Open http://127.0.0.1:5173. Vite forwards `/api/v1` requests to the public API
-on port 8000. Set `EMARKET_API_PROXY_TARGET` before starting Vite when using
-another public API port. The public API exposes `/api/v1/health` and calls
-the ranking endpoints under `/internal/v1` on port 8001. The search service
-exposes `/internal/v1/health`. Both health endpoints check process availability.
-Set `SEARCH_SERVICE_URL` in `.env` to override the internal service address.
-Disable Uvicorn access logging as shown so search queries stay out of request logs.
+- If `uv` reports an environment-file error at position 0, reopen `.env` in your editor and save it as UTF-8 without BOM. Restart the public API after changing the Groq key or signing key.
+- If Docker starts successfully but a catalog query reports a missing table or column, check [the migration steps for existing databases](#upgrade-an-existing-database).
+- If the search health endpoint returns 200 but ranking returns 503, check the internal search logs. If the search index is missing, run `uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings` and restart the internal search API.
+- If sign-in fails on cross-origin checks, use `http://127.0.0.1:5173` exactly. For custom ports, align `EMARKET_APP_ORIGIN` with the storefront URL, `EMARKET_API_PROXY_TARGET` with the public API, and `SEARCH_SERVICE_URL` with internal search.
+- If Groq reports a quota limit, retry the saved message after the limit clears.
 
-**Terminal 4 — outbox relay**
+## Documentation
 
-```powershell
-uv run --locked --env-file .env python -m backend.messaging.relay
-```
-
-**Terminal 5 — search worker**
-
-```powershell
-uv run --locked --env-file .env python -m backend.discovery.search.worker
-```
-
-**Terminal 6 — homepage worker**
-
-```powershell
-uv run --locked --env-file .env python -m backend.discovery.homepage.worker
-```
-
-The relay and workers use `amqp://emarket:emarket_dev@127.0.0.1:5672/%2F` by
-default. Set `AMQP_URL` in `.env` if you change the broker address,
-credentials, or virtual host. The local RabbitMQ management page is at
-`http://127.0.0.1:15672` and uses the Compose development credentials.
-
-If a search returns 503 while the search health endpoint returns 200, check
-the internal search terminal's startup logs for database or index setup errors.
+| Document | Purpose |
+| --- | --- |
+| [API quickstart and integration guide](docs/course/04-API-Guide.md) | Authentication, conventions, examples, and integration workflow |
+| [OpenAPI 1.3.0](docs/e-market/openapi.yaml) | API contract |
+| [Postman collection](docs/postman/E-Market.postman_collection.json) | End-to-end flow and security checks with Newman |
+| [Course deliverables](docs/course/README.md) | Brief, architecture, patterns, tests, performance, security, lifecycle, and final report |
+| [Changelog](CHANGELOG.md) | Release history and deprecations |
 
 ## Buyer accounts
 
@@ -309,18 +288,33 @@ uv run --locked python -m pytest tests/test_admin_console.py tests/test_reviews_
 
 ## Shopping assistant
 
-Open `/assistant` and describe a need and budget in Vietnamese or English, such as
-`Tôi cần tai nghe bluetooth dưới 500k`. The assistant asks a clarifying question when a budget could be
-per item or a total, searches with the same hybrid ranking as the search page, keeps only active,
-in-stock listings within the per-item budget, and explains each suggestion with listing facts. It says
-so when no listing confirms a requested feature. Conversations are not stored on the server.
+Sign in as a buyer and open `/assistant`. Start a chat and ask for one type of product, such as
+`Find me a shirt under VND 200,000`. The assistant replies in English. It
+interprets the request with an LLM and uses the same hybrid ranking as the search page. It shows up to
+five active, in-stock listings within the per-item budget and explains each suggestion using catalog
+facts. When needed, it asks a clarifying question.
 
-The built-in rule interpreter needs no external service. To use Claude for interpreting messages instead,
-install the `anthropic` package in the environment and set `EMARKET_ASSISTANT_PROVIDER=anthropic` and
-`ANTHROPIC_API_KEY` (optionally `EMARKET_ASSISTANT_MODEL`); any failure falls back to the rules.
+For the outfit demo, try `Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. I already own a straw hat.`
+The assistant uses the occasion, preferences, and pieces you already own to prioritize purchases. It shows up to two outfits with up to three purchased pieces each and an item subtotal within the shared budget. Ask to swap a piece, such as `Replace the sandals in outfit A with a cheaper pair`, or review an outfit to refresh price and stock. The outfit subtotal excludes shipping. Add the pieces you want to the cart and use the normal checkout.
+
+Conversations and the suggestions shown are saved to the buyer's account. Reopen a chat to continue it
+or refine a budget. Open old suggestions in the storefront to see current availability and prices.
+Relevant chat text is sent to Groq for interpretation.
+
+Create an API key on the [Groq free plan](https://console.groq.com/docs/rate-limits), set `GROQ_API_KEY`
+in the ignored root `.env`, and run the public API with `uv run --locked --env-file .env` as shown
+under [Run E-Market locally](#run-e-market-locally). The default model is `openai/gpt-oss-20b`.
+`EMARKET_ASSISTANT_MODEL` can select another model that supports strict structured output.
+Keep the key on the backend. The buyer can retry a saved message if Groq reaches its quota or Groq
+or search becomes temporarily unavailable.
+
+To enable **Preview on mannequin**, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the same backend `.env`. Use a token with access to Workers AI for that account. The backend uses FLUX.2 [klein] 4B on demand with the mannequin and catalog photos for a complete outfit. The preview is saved with that outfit, and you can keep using the chat and cart if it is unavailable. Use the original listing photos to inspect the products. [Cloudflare model documentation](https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/)
+
+The [API guide](docs/course/04-API-Guide.md#trợ-lý-mua-sắm) shows how to create a session,
+send a message, and reopen a chat through the authenticated API.
 
 ```powershell
-uv run --locked python -m pytest tests/test_shopping_assistant.py
+uv run --locked python -m pytest tests/test_shopping_assistant.py tests/test_assistant_outfits.py
 ```
 
 ## API versions
@@ -331,11 +325,33 @@ uv run --locked python -m pytest tests/test_shopping_assistant.py
 
 ## Local catalog database
 
-Start Docker Desktop, then run these commands from the repository root:
+Local Compose uses the `emarket` database on `127.0.0.1:55432` with PostgreSQL user `emarket` and password `emarket_dev`. If you change `EMARKET_DB_PORT`, update `DATABASE_URL` to match. Compose runs the [numbered migrations](database/migrations/) when it initializes a fresh volume.
 
-```sh
-docker compose up -d --wait postgres rabbitmq
-docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /seeds/demo_product_catalog.sql
+### Upgrade an existing database
+
+Running `docker compose up` on an existing PostgreSQL volume starts the server with its current schema. Apply only the migrations that are missing, in numerical order. These checks show the markers for the current checkout and assistant migrations. A `false` value means the corresponding migration is missing.
+
+```powershell
+@'
+SELECT
+  to_regclass('public.cod_order_payments') IS NOT NULL AS applied_012,
+  to_regclass('public.order_cases') IS NOT NULL AS applied_013,
+  to_regclass('public.user_notifications') IS NOT NULL AS applied_014,
+  to_regclass('public.vnpay_payment_intents') IS NOT NULL AS applied_015,
+  EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = to_regclass('public.checkouts') AND conname = 'checkouts_new_payment_method'
+  ) AS applied_016,
+  to_regclass('public.assistant_sessions') IS NOT NULL AS applied_017,
+  to_regclass('public.assistant_outfit_previews') IS NOT NULL AS applied_018;
+'@ | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f -
+```
+
+For example, if only migration 018 is missing:
+
+```powershell
+Get-Content -LiteralPath database/migrations/018_assistant_outfits.sql -Encoding UTF8 |
+  docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f -
 ```
 
 Compose initializes the `emarket` PostgreSQL database on the first start of
@@ -381,23 +397,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/017_seller_applications.sql
 ```
 
-Compose mounts migration files when the container is created. If a new migration file is
-missing inside an older container, run `docker compose up -d --force-recreate postgres` first (the data
-volume is kept).
-
-Migration 016 retires simulated checkout and preserves existing receipts.
-Migration 012 adds the COD data foundation. The COD flow supports seller confirmation and one-click dispatch,
-manual COD collection, and buyer receipt confirmation with an audit record.
-Migration 013 adds delivery disputes and return cases. A buyer may request a return for
-damage, wrong item, or a mismatch with the description within seven days after confirming
-receipt. Seller pays return shipping on an approved return. After dispatch, admin can
-confirm delivery with evidence or cancel delivery and record a manual money resolution.
-Stock is restored only when the parcel is physically returned. Collected COD is marked
-refunded only after the seller or admin records a verified manual refund reference.
-Migration 014 adds private, deduplicated in-app notifications for order and case events.
-The header shows the unread count, and `/notifications` links each event to its order.
-See the [COD workflow and test runbook](docs/course/12-COD-workflow-runbook.md) for the
-full state and verification steps.
+### VNPay sandbox worker
 
 Migration 017 adds seller applications and notification audiences. A signed-in buyer can
 open **My account → Become a seller**, submit a shop application, and track its status.

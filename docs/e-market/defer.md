@@ -20,9 +20,10 @@ Related [Recommended implementation plan](../../plan/feature-recommended-1.md).
 
 - **Minimum-rating filter:** unrated products are excluded when a minimum rating is selected (REQ-20).
 - **Seller and admin workflows:** seller center (shop-scoped orders and listings), admin console (categories, staff, shops, moderation). The first admin is created with `scripts.create_staff_account`.
-- **Shopping assistant:** `POST /api/v1/assistant/replies` and the `/assistant` page. Rule interpreter by default; the Claude interpreter is optional (`EMARKET_ASSISTANT_PROVIDER=anthropic`). Ranking uses the hybrid search engine rather than the Recommended engine, so guests can use it too.
+- **Shopping assistant:** API 1.3.0 introduced `/assistant` with public stateless replies and hybrid search. The saved-chat update uses the authenticated `/api/v1/assistant/sessions` API and an LLM interpreter. See the [feature description](features.md#shopping-assistant).
 
 ## Still open
 
 - Persist assistant click-throughs to measure suggestion quality.
+- Build an outfit for an occasion within one combined budget.
 - Shared (cross-process) rate-limit counters before running several API processes.

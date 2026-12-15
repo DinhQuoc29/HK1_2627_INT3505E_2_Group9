@@ -106,13 +106,18 @@ export async function getBuyerProfile(): Promise<BuyerProfile | null> {
   return buyer && accessToken ? request<BuyerProfile>("/users/me", "GET", undefined, accessToken) : null;
 }
 
-export function requestForBuyer<T>(buyerId: string, path: string, method = "GET", body?: object) {
-  return withSessionLock(async () => {
+export function requestForBuyer<T>(
+  buyerId: string, path: string, method = "GET", body?: object, { background = false } = {},
+) {
+  async function buyerToken() {
     if (activeBuyerId !== buyerId) {
       throw new AccountRequestError(401, "Your session has ended or changed. Reload the page to continue.");
     }
-    return request<T>(path, method, body, await freshBuyerToken(method !== "GET"));
-  });
+    return freshBuyerToken(method !== "GET");
+  }
+  // Long-running previews only need the lock while validating or refreshing the buyer token.
+  if (background) return withSessionLock(buyerToken).then((token) => request<T>(path, method, body, token));
+  return withSessionLock(async () => request<T>(path, method, body, await buyerToken()));
 }
 
 /** Authenticated request for any role that also returns the ETag (optimistic concurrency). */

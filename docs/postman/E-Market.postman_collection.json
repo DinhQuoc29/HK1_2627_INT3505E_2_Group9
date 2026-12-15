@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8f014c11-ddc3-5b0b-b409-1b731975f8e5",
     "name": "E-Market API v1.3 - end-to-end",
-    "description": "End-to-end business flow of E-Market: discovery, accounts, seller listings with ETag/If-Match, checkout with an idempotency key, fulfilment custom methods, reviews and moderation, admin console and security checks. Run in order against a reset demo database (scripts.reset_demo + scripts.rebuild_search_index). Each run creates its own listing and category, so it can be repeated. Optional COD cases and notifications folder covers the MB-06 to MB-08 workflow; run it separately with a clean buyer cart.",
+    "description": "End-to-end business flow of E-Market: discovery, accounts, seller listings with ETag/If-Match, checkout with an idempotency key, fulfilment custom methods, reviews and moderation, admin console and security checks. Run in order against a reset demo database (scripts.reset_demo + scripts.rebuild_search_index). Each run creates its own listing and category, so it can be repeated. Optional COD cases and notifications folder covers the MB-06 to MB-08 workflow; run it separately with a clean buyer cart. Set runAssistant=true to include the assistant flow with a configured Groq key.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -232,78 +232,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Shopping assistant",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/v1/assistant/replies",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Tôi cần tai nghe bluetooth dưới 500k\"\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"budget parsed\", () => { pm.expect(body.max_price_vnd).to.eql('500000'); });",
-                  "pm.test(\"suggestions within budget\", () => { body.suggestions.forEach(s => pm.expect(Number(s.product.unit_price_vnd)).to.be.at.most(500000)); });",
-                  "pm.test(\"grounded reasons\", () => { body.suggestions.forEach(s => pm.expect(s.reasons.length).to.be.above(0)); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Assistant asks to clarify a total budget",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/v1/assistant/replies",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"2 hats, 200k in total\"\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"needs clarification\", () => { pm.expect(body.needs_clarification).to.be.true; });"
                 ]
               }
             }
@@ -538,6 +466,318 @@
                   "pm.test(\"email matches\", () => { pm.expect(body.email).to.eql(pm.collectionVariables.get('buyerEmail')); });",
                   "pm.test(\"no-store cache\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });"
                 ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assistant sessions (optional)",
+      "description": "Run with runAssistant=true after buyer authentication and with Groq configured on the API server. Includes one product request and a replay. Set runAssistantOutfit=true to also request a beach outfit, and runAssistantPreview=true to generate and reopen a mannequin preview when a complete outfit with supported catalog photos is available.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get('runAssistant') !== 'true') pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Create saved chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{assistantSessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('assistantSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.response.to.have.status(201));",
+                  "pm.test('session UUID matches', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('assistantSessionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search for a shirt under VND 200,000",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_message_id\": \"{{assistantMessageId}}\",\n  \"content\": \"T?i mu?n mua ?o s? mi d??i 200 ngh?n\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('assistantMessageId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('reply saved', () => pm.response.to.have.status(200));",
+                  "const exchange = pm.response.json();",
+                  "pm.collectionVariables.set('assistantExchangeId', exchange.id);",
+                  "pm.test('model interpreted the per-item cap', () => { pm.expect(exchange.status).to.eql('completed'); pm.expect(exchange.reply.interpreter).to.eql('llm'); pm.expect(exchange.reply.max_price_vnd).to.eql('200000'); });",
+                  "pm.test('suggestions are available and within budget', () => { exchange.reply.suggestions.forEach(({product}) => { pm.expect(product.in_stock).to.be.true; pm.expect(Number(product.unit_price_vnd)).to.be.at.most(200000); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay the saved reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_message_id\": \"{{assistantMessageId}}\",\n  \"content\": \"T?i mu?n mua ?o s? mi d??i 200 ngh?n\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('replay succeeds', () => pm.response.to.have.status(200));",
+                  "pm.test('same exchange', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('assistantExchangeId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List saved chats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('session appears in history', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().items.some(item => item.id === pm.collectionVariables.get('assistantSessionId'))).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen saved chat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('saved reply is present once', () => { pm.response.to.have.status(200); const {exchanges} = pm.response.json(); pm.expect(exchanges.map(item => item.id)).to.eql([pm.collectionVariables.get('assistantExchangeId')]); });",
+                  "pm.test('chat is not cacheable', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a beach outfit under VND 1,000,000",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Origin", "value": "{{origin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_message_id\": \"{{assistantOutfitMessageId}}\",\n  \"content\": \"Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. I already own a straw hat.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('assistantPreviewPath');",
+                  "pm.collectionVariables.unset('assistantPreviewSaved');",
+                  "if (pm.variables.get('runAssistantOutfit') !== 'true') pm.execution.skipRequest();",
+                  "pm.collectionVariables.set('assistantOutfitMessageId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('outfit reply saved', () => pm.response.to.have.status(200));",
+                  "const exchange = pm.response.json();",
+                  "const outfits = exchange.reply?.outfits ?? [];",
+                  "pm.test('at most two options fit the shared budget', () => { pm.expect(outfits.length).to.be.at.most(2); outfits.forEach(outfit => { pm.expect(outfit.pieces.length).to.be.at.most(3); const total = outfit.pieces.reduce((sum, piece) => sum + Number(piece.product.unit_price_vnd), 0); pm.expect(Number(outfit.subtotal_vnd)).to.eql(total); pm.expect(total).to.be.at.most(1000000); }); });",
+                  "const eligible = outfits.find(outfit => !outfit.missing.length && outfit.pieces.length && outfit.pieces.every(piece => /^https:\\/\\/m\\.media-amazon\\.com\\//.test(piece.product.primary_image_url ?? '')));",
+                  "if (eligible) pm.collectionVariables.set('assistantPreviewPath', `/exchanges/${exchange.id}/outfits/${eligible.option}/preview`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate a mannequin preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Origin", "value": "{{origin}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}{{assistantPreviewPath}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.variables.get('runAssistantOutfit') !== 'true' || pm.variables.get('runAssistantPreview') !== 'true' || !pm.variables.get('assistantPreviewPath')) pm.execution.skipRequest();"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('preview generated', () => { pm.response.to.have.status(200); const preview = pm.response.json(); pm.expect(preview.media_type).to.eql('image/jpeg'); pm.expect(preview.image_base64).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('assistantPreviewSaved', 'true');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen the saved mannequin preview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}{{assistantPreviewPath}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.variables.get('runAssistantOutfit') !== 'true' || pm.variables.get('runAssistantPreview') !== 'true' || !pm.variables.get('assistantPreviewPath') || pm.variables.get('assistantPreviewSaved') !== 'true') pm.execution.skipRequest();"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('preview loaded from saved outfit', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().image_base64).to.be.a('string').and.not.empty; pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });"]
               }
             }
           ]
@@ -2935,6 +3175,18 @@
     {
       "key": "notificationId",
       "value": ""
+    },
+    {
+      "key": "runAssistant",
+      "value": "false"
+    },
+    {
+      "key": "runAssistantOutfit",
+      "value": "false"
+    },
+    {
+      "key": "runAssistantPreview",
+      "value": "false"
     }
   ]
 }

@@ -49,7 +49,7 @@ Kiểm thử truy cập chéo (tự động):
 - Pydantic `extra="forbid"` ở mọi body: trường lạ → 422, chống **mass assignment** (ví dụ không thể gửi
   `role`, `version`, `moderated` khi tạo sản phẩm/đăng ký).
 - Ràng buộc kiểu/độ dài/pattern: id là số thập phân ≤ 19 chữ số và ≤ `BIGINT`, giá dạng chuỗi số, URL ảnh
-  `http(s)`, slug, độ dài text (review ≤ 2000, chat ≤ 1000 × 12 lượt), `quantity` strict int.
+  `http(s)`, slug, độ dài text (review ≤ 2000, mỗi tin nhắn trợ lý ≤ 1000 ký tự), `quantity` strict int.
 - SQL chỉ qua SQLAlchemy tham số hóa; engine `hide_parameters=True` để lỗi DB không lộ dữ liệu.
 - Ràng buộc ở database (CHECK, UNIQUE, FK) là lớp phòng thủ thứ hai (ví dụ rating 1–5, một review mỗi order item).
 - Field mask v2 chỉ chấp nhận danh sách trường cho phép → `400`.
@@ -62,8 +62,9 @@ Kiểm thử truy cập chéo (tự động):
 - Bí mật chỉ ở `.env` (bị `.gitignore`); repo chỉ có `.env.example`. CI dùng khóa giả riêng.
 - Log truy cập ghi **route template** (`/api/v1/orders/{order_id}`), không ghi query string (tránh lộ từ khóa
   tìm kiếm), không ghi body/token.
-- Trợ lý mua sắm không lưu hội thoại phía server. Khi bật Claude API (tùy chọn), chỉ nội dung chat được gửi đi,
-  không có định danh người dùng.
+- Trợ lý mua sắm lưu hội thoại trong PostgreSQL và giới hạn quyền đọc, ghi cho buyer sở hữu phiên.
+  Backend gửi nội dung và ngữ cảnh tìm kiếm cần thiết đến Groq. Thông tin xác thực, định danh tài khoản và
+  thông tin liên hệ lấy từ hồ sơ không được gửi sang nhà cung cấp.
 
 ## 5. Rate limiting và tài nguyên (API4)
 

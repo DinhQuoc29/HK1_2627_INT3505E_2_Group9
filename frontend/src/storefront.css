@@ -376,19 +376,40 @@ p.notice { margin: .5rem 0; }
 .assistant-hero h1 { margin: 0 0 .3rem; }
 .assistant-hero p { margin: 0; color: rgba(255, 255, 255, .85); max-width: 46rem; }
 .assistant-avatar { display: grid; place-items: center; flex: none; width: 3.6rem; height: 3.6rem; border-radius: 18px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .3); }
+.assistant-layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+.assistant-history { display: grid; gap: .65rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.assistant-history ul { list-style: none; padding: 0; margin: 0; }
+.assistant-history ul a { display: block; padding: .55rem .7rem; border-radius: .5rem; overflow-wrap: anywhere; }
+.assistant-history ul a[aria-current="page"] { background: var(--primary-50); color: var(--primary); }
+.assistant-history p, .assistant-conversation > p, .assistant-actions p { margin: 0; }
+.assistant-conversation { display: grid; min-width: 0; gap: 1rem; }
+.assistant-conversation > .account-secondary { justify-self: start; }
+.assistant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+@media (max-width: 650px) { .assistant-layout { grid-template-columns: minmax(0, 1fr); } }
 .prompt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .prompt-chips button { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .95rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); font-size: .88rem; transition: border-color .15s ease, color .15s ease; }
 .prompt-chips button:hover { border-color: var(--primary); color: var(--primary); }
 .chat-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; }
 .chat-log > li { display: grid; gap: .6rem; }
 .chat-user { justify-self: end; margin: 0; max-width: min(75%, 36rem); padding: .7rem 1rem; background: var(--gradient); color: #fff;
-  border-radius: 18px 18px 4px 18px; box-shadow: 0 8px 20px -10px rgba(91, 69, 255, .7); }
+  border-radius: 18px 18px 4px 18px; box-shadow: 0 8px 20px -10px rgba(91, 69, 255, .7); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-assistant { display: flex; gap: .75rem; align-items: flex-start; }
 .chat-avatar { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--primary-50); color: var(--primary); }
 .chat-body { flex: 1; min-width: 0; padding: .9rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 4px 18px 18px 18px; box-shadow: var(--shadow-sm); }
 .chat-body > p { margin: 0 0 .8rem; }
 .chat-body .product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
 .assistant-suggestion { display: grid; gap: .5rem; align-content: start; }
+.assistant-outfits { display: grid; gap: 1rem; }
+.assistant-outfits > p { margin: 0; }
+.assistant-outfit { display: grid; gap: .75rem; padding: .9rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.assistant-outfit > header, .assistant-outfit-preview { display: grid; gap: .35rem; }
+.assistant-outfit > header h2 { margin: 0; font-size: 1rem; }
+.assistant-outfit > header h2 span { margin-inline-start: .5rem; font-weight: 500; }
+.assistant-outfit > p, .assistant-outfit > header p, .assistant-outfit .product-grid, .assistant-outfit-preview { margin: 0; }
+.assistant-outfit .product-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.assistant-outfit-piece { font-size: .85rem; }
+.assistant-outfit-preview img { display: block; width: min(100%, 20rem); height: auto; border-radius: var(--radius); }
+.assistant-outfit-preview figcaption { color: var(--muted); font-size: .85rem; }
 .reason-list { margin: 0; padding: .6rem .7rem .6rem 1.5rem; border-radius: 10px; background: var(--surface-2); font-size: .78rem; color: #3b3f58; }
 .reason-list li + li { margin-top: .2rem; }
 .typing { display: inline-flex; align-items: center; gap: .3rem; margin: 0; color: var(--muted); font-size: .9rem; }
