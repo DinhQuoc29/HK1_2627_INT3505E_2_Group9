@@ -64,6 +64,8 @@ These proposed specifications define software behavior and acceptance checks for
 
 **SPEC-18 as built.** The assistant uses Groq to extract a single-product intent and optional per-item VND limit from a buyer-owned saved chat. It passes a validated search phrase and eligible product IDs to hybrid search. It returns up to five active, in-stock listings within the cap, a clarification, or an explicit no-match result. The buyer can reopen a conversation, refine a prior budget, and retry a failed message without creating a duplicate. See the [implementation plan and verification](../../plan/feature-shopping-assistant-1.md).
 
+**Outfit demo.** Groq extracts the occasion, shared item budget, and pieces to search for. The backend validates a combination against current prices and stock, then saves the outfit in the conversation. When requested, Cloudflare Workers AI generates a styling preview from the selected catalog photos and a mannequin reference. See the [outfit implementation plan](../../plan/feature-shopping-assistant-2.md).
+
 Retrieval-augmented generation (RAG) over product descriptions or manuals is an optional extension to SPEC-18. Current price and stock come from the catalog when the assistant recommends a listing.
 
 ## Decisions awaiting the team

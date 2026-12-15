@@ -8899,6 +8899,8 @@ paths:
                         max_price_vnd: '200000'
                         suggestions: []
                         interpreter: llm
+                        outfit_brief: null
+                        outfits: []
                     next_before: null
           headers:
             Cache-Control:
@@ -8944,6 +8946,12 @@ paths:
                 value:
                   client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
                   content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+              outfit:
+                summary: Plan a beach outfit under VND 1,000,000
+                value:
+                  client_message_id: ccbecd83-d2f5-4d6c-95ed-04b23ece8533
+                  content: Plan a casual beach outfit for walking and dinner in hot
+                    weather under VND 1,000,000. I already own a straw hat.
       responses:
         '200':
           description: Successful Response
@@ -8970,6 +8978,65 @@ paths:
                       max_price_vnd: '200000'
                       suggestions: []
                       interpreter: llm
+                      outfit_brief: null
+                      outfits: []
+                outfit:
+                  summary: Completed outfit within the shared budget
+                  value:
+                    client_message_id: ccbecd83-d2f5-4d6c-95ed-04b23ece8533
+                    content: Plan a casual beach outfit for walking and dinner in
+                      hot weather under VND 1,000,000. I already own a straw hat.
+                    id: '13'
+                    status: completed
+                    retry_at: null
+                    created_at: '2026-12-16T09:20:00Z'
+                    updated_at: '2026-12-16T09:20:01Z'
+                    reply:
+                      message: Here's one outfit for a beach walk and dinner. Item
+                        subtotal excludes shipping.
+                      needs_clarification: false
+                      query: null
+                      max_price_vnd: null
+                      suggestions: []
+                      interpreter: llm
+                      outfit_brief:
+                        occasion: beach trip
+                        activities: walking and dinner
+                        climate: hot
+                        style: casual
+                        owned:
+                        - straw hat
+                        total_budget_vnd: 1000000
+                      outfits:
+                      - option: A
+                        title: Beach dinner
+                        subtotal_vnd: '720000'
+                        missing: []
+                        pieces:
+                        - role: shirt
+                          product:
+                            id: '310'
+                            name: Ivory linen-blend shirt
+                            brand: null
+                            category_slug: thoi-trang
+                            shop:
+                              name: Demo Clothing Shop
+                              province_code: '01'
+                            unit_price_vnd: '300000'
+                            in_stock: true
+                            primary_image_url: null
+                        - role: shorts
+                          product:
+                            id: '311'
+                            name: Sand chino shorts
+                            brand: null
+                            category_slug: thoi-trang
+                            shop:
+                              name: Demo Clothing Shop
+                              province_code: '01'
+                            unit_price_vnd: '420000'
+                            in_stock: true
+                            primary_image_url: null
           headers:
             Cache-Control:
               schema:
@@ -9006,7 +9073,149 @@ paths:
       description: Send one shopper message. Use a new client_message_id for each
         new message. To retry, send the same UUID and content. A completed retry returns
         its original exchange. The assistant loads saved context and uses hybrid search
-        for active, in-stock listings within budget.
+        for active, in-stock listings. It can search within a per-item cap or assemble
+        an outfit within a shared item budget before shipping.
+  /api/v1/assistant/sessions/{session_id}/exchanges/{exchange_id}/outfits/{option}/preview:
+    get:
+      tags:
+      - Shopping assistant
+      summary: Get Preview
+      operationId: getAssistantOutfitPreview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Exchange Id
+      - name: option
+        in: path
+        required: true
+        schema:
+          enum:
+          - A
+          - B
+          type: string
+          title: Option
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutfitPreviewResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Outfit or saved preview not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - exchange_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Read the saved mannequin preview for an outfit in the buyer's chat.
+        A 200 response contains the Base64 image and its media type. A 404 can mean
+        no preview has been generated yet.
+    post:
+      tags:
+      - Shopping assistant
+      summary: Create Preview
+      operationId: createAssistantOutfitPreview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Exchange Id
+      - name: option
+        in: path
+        required: true
+        schema:
+          enum:
+          - A
+          - B
+          type: string
+          title: Option
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutfitPreviewResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Outfit not found
+        '409':
+          description: Outfit does not have all the necessary catalog photos
+        '429':
+          description: Preview rate limit or provider quota reached
+        '503':
+          description: Mannequin preview temporarily unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - exchange_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Generate a mannequin preview using the catalog photos for a complete
+        outfit. Returns the saved image if one already exists for this exchange and
+        option. This operation uses a separate image provider from chat.
   /api/v1/health:
     get:
       tags:
@@ -9293,6 +9502,15 @@ components:
           const: llm
           title: Interpreter
           default: llm
+        outfit_brief:
+          anyOf:
+          - $ref: '#/components/schemas/OutfitBrief'
+          - type: 'null'
+        outfits:
+          items:
+            $ref: '#/components/schemas/Outfit'
+          type: array
+          title: Outfits
       type: object
       required:
       - message
@@ -10616,6 +10834,120 @@ components:
       - oldest_pending_age_seconds
       - retried_pending
       title: OutboxStatus
+    Outfit:
+      properties:
+        option:
+          type: string
+          enum:
+          - A
+          - B
+          title: Option
+        title:
+          type: string
+          title: Title
+        pieces:
+          items:
+            $ref: '#/components/schemas/OutfitPiece'
+          type: array
+          title: Pieces
+        subtotal_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Subtotal Vnd
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+      type: object
+      required:
+      - option
+      - title
+      - pieces
+      - subtotal_vnd
+      - missing
+      title: Outfit
+    OutfitBrief:
+      properties:
+        occasion:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Occasion
+        activities:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Activities
+        climate:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Climate
+        style:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Style
+        owned:
+          items:
+            type: string
+            maxLength: 160
+            minLength: 1
+          type: array
+          maxItems: 5
+          title: Owned
+        total_budget_vnd:
+          anyOf:
+          - type: integer
+            maximum: 9.223372036854776e+18
+            minimum: 1.0
+          - type: 'null'
+          title: Total Budget Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - occasion
+      - activities
+      - climate
+      - style
+      - owned
+      - total_budget_vnd
+      title: OutfitBrief
+    OutfitPiece:
+      properties:
+        role:
+          type: string
+          title: Role
+        product:
+          $ref: '#/components/schemas/ProductSummary'
+      type: object
+      required:
+      - role
+      - product
+      title: OutfitPiece
+    OutfitPreviewResponse:
+      properties:
+        image_base64:
+          type: string
+          title: Image Base64
+        media_type:
+          type: string
+          const: image/jpeg
+          title: Media Type
+          default: image/jpeg
+      type: object
+      required:
+      - image_base64
+      title: OutfitPreviewResponse
     PageInfo:
       properties:
         limit:

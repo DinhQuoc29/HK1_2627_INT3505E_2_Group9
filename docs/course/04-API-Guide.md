@@ -125,6 +125,16 @@ Ví dụ khi không có sản phẩm phù hợp:
 - Nếu nhận `429`, `503` hoặc mất kết nối, thử lại với UUID và nội dung tin nhắn cũ. Tuân theo `Retry-After` nếu có. Nếu nhận `409` do phiên còn lượt đang xử lý, mở lại phiên để kiểm tra trạng thái.
 - Sau khi thiết lập khóa Groq, chạy thư mục Postman **02 Authentication**, rồi **Assistant sessions (optional)** với biến `runAssistant=true`.
 
+Để thử gợi ý trang phục, gửi tin nhắn `Gợi ý trang phục đi biển dưới 1 triệu, để đi dạo và ăn tối. Tôi đã có mũ rơm.` với UUID mới. `reply.outfits` chứa tối đa hai phương án. Mỗi phương án có `subtotal_vnd` cho tổng giá sản phẩm trước phí giao hàng và `missing` cho các món còn thiếu. Dùng `option` và ID của lượt trả lời để tạo hoặc mở lại ảnh của phương án:
+
+```http
+POST /api/v1/assistant/sessions/{session_id}/exchanges/{exchange_id}/outfits/{option}/preview
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
+```
+
+API trả về `image_base64` và `media_type`. Gọi `GET` cùng đường dẫn để xem ảnh đã lưu. Ảnh cần cấu hình Cloudflare Workers AI trên backend. Người mua vẫn có thể dùng các gợi ý và giỏ hàng khi tính năng tạo ảnh tạm thời không khả dụng.
+
 **Seller cập nhật giá an toàn**
 
 ```http

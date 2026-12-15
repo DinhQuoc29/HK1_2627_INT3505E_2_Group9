@@ -14,9 +14,11 @@
 
 A signed-in buyer opens the Assistant, starts or resumes a chat, and describes one type of product in Vietnamese or English. For “I want a shirt under VND 200,000,” the LLM interprets the product and per-item budget. E-Market uses hybrid search to return up to five active, in-stock listings priced at or below VND 200,000 each. The buyer can open any suggested listing.
 
-The assistant asks a short question when it needs to resolve the product or budget. If no eligible listing matches, it tells the buyer. A buyer can reopen their saved chat and refine the search, for example by asking for a lower price. The saved chat includes prior suggestions, and a new search uses current catalog prices and stock. Outfit building with a shared budget is deferred.
+The assistant asks a short question when it needs to resolve the product or budget. If no eligible listing matches, it tells the buyer. A buyer can reopen their saved chat and refine the search, for example by asking for a lower price. The saved chat includes prior suggestions, and a new search uses current catalog prices and stock.
 
-[Buyer use case B08](Use_Cases.md#b08-saved-shopping-chat) · [Implementation plan and verification](../../plan/feature-shopping-assistant-1.md)
+The outfit demo uses a shared item budget. The assistant prioritizes pieces for the occasion, ranks catalog candidates with hybrid search, and shows up to two combinations of at most three purchased pieces. Buyers can request a mannequin preview, ask for a swap, and review the current subtotal before using the normal cart. The preview uses catalog photos and is saved with the specific outfit.
+
+[Buyer use case B08](Use_Cases.md#b08-saved-shopping-chat) · [Product-search implementation](../../plan/feature-shopping-assistant-1.md) · [Outfit demo implementation](../../plan/feature-shopping-assistant-2.md)
 
 ## Homepage decisions
 

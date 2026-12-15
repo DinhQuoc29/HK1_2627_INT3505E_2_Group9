@@ -474,7 +474,7 @@
     },
     {
       "name": "Assistant sessions (optional)",
-      "description": "Run with runAssistant=true after buyer authentication and with Groq configured on the API server. Includes one live model request and a replay.",
+      "description": "Run with runAssistant=true after buyer authentication and with Groq configured on the API server. Includes one product request and a replay. Set runAssistantOutfit=true to also request a beach outfit, and runAssistantPreview=true to generate and reopen a mannequin preview when a complete outfit with supported catalog photos is available.",
       "event": [
         {
           "listen": "prerequest",
@@ -679,6 +679,105 @@
                   "pm.test('saved reply is present once', () => { pm.response.to.have.status(200); const {exchanges} = pm.response.json(); pm.expect(exchanges.map(item => item.id)).to.eql([pm.collectionVariables.get('assistantExchangeId')]); });",
                   "pm.test('chat is not cacheable', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
                 ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a beach outfit under VND 1,000,000",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Origin", "value": "{{origin}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_message_id\": \"{{assistantOutfitMessageId}}\",\n  \"content\": \"Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. I already own a straw hat.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('assistantPreviewPath');",
+                  "pm.collectionVariables.unset('assistantPreviewSaved');",
+                  "if (pm.variables.get('runAssistantOutfit') !== 'true') pm.execution.skipRequest();",
+                  "pm.collectionVariables.set('assistantOutfitMessageId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('outfit reply saved', () => pm.response.to.have.status(200));",
+                  "const exchange = pm.response.json();",
+                  "const outfits = exchange.reply?.outfits ?? [];",
+                  "pm.test('at most two options fit the shared budget', () => { pm.expect(outfits.length).to.be.at.most(2); outfits.forEach(outfit => { pm.expect(outfit.pieces.length).to.be.at.most(3); const total = outfit.pieces.reduce((sum, piece) => sum + Number(piece.product.unit_price_vnd), 0); pm.expect(Number(outfit.subtotal_vnd)).to.eql(total); pm.expect(total).to.be.at.most(1000000); }); });",
+                  "const eligible = outfits.find(outfit => !outfit.missing.length && outfit.pieces.length && outfit.pieces.every(piece => /^https:\\/\\/m\\.media-amazon\\.com\\//.test(piece.product.primary_image_url ?? '')));",
+                  "if (eligible) pm.collectionVariables.set('assistantPreviewPath', `/exchanges/${exchange.id}/outfits/${eligible.option}/preview`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate a mannequin preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+              { "key": "Origin", "value": "{{origin}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}{{assistantPreviewPath}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.variables.get('runAssistantOutfit') !== 'true' || pm.variables.get('runAssistantPreview') !== 'true' || !pm.variables.get('assistantPreviewPath')) pm.execution.skipRequest();"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('preview generated', () => { pm.response.to.have.status(200); const preview = pm.response.json(); pm.expect(preview.media_type).to.eql('image/jpeg'); pm.expect(preview.image_base64).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('assistantPreviewSaved', 'true');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen the saved mannequin preview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/api/v1/assistant/sessions/{{assistantSessionId}}{{assistantPreviewPath}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.variables.get('runAssistantOutfit') !== 'true' || pm.variables.get('runAssistantPreview') !== 'true' || !pm.variables.get('assistantPreviewPath') || pm.variables.get('assistantPreviewSaved') !== 'true') pm.execution.skipRequest();"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('preview loaded from saved outfit', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().image_base64).to.be.a('string').and.not.empty; pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });"]
               }
             }
           ]
@@ -3079,6 +3178,14 @@
     },
     {
       "key": "runAssistant",
+      "value": "false"
+    },
+    {
+      "key": "runAssistantOutfit",
+      "value": "false"
+    },
+    {
+      "key": "runAssistantPreview",
       "value": "false"
     }
   ]

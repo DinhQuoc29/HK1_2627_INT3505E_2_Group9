@@ -33,7 +33,7 @@ Homepage recommendations and similar alternatives are on sale, in stock, and wit
 
 | ID | Use case | Main flow and outcome |
 | --- | --- | --- |
-| B08 | Find a product with the shopping assistant | Describe a product and budget in a saved chat, answer a clarifying question if needed, and open a suggested listing. |
+| B08 | Find a product or build an outfit with the shopping assistant | Ask for a product within a per-item budget or curate an occasion outfit within a shared budget. Reopen the saved chat to continue. |
 | B09 | Choose products using customer reviews | Read published reviews and the aggregate rating on a product page, or filter search results by rating. This ships alongside review submission so the filter has real data. |
 | B10 | Review a completed purchase | Select an item from a completed order, submit a rating and review, and edit or remove it later. Only the purchaser can submit a review for that order item, once. |
 
@@ -44,7 +44,15 @@ Homepage recommendations and similar alternatives are on sale, in stock, and wit
 3. Hybrid search ranks active, in-stock listings within any stated per-item limit. The buyer sees up to five suggestions with catalog prices and can open a listing. The assistant explains when no eligible listing matches.
 4. The buyer can reopen the same chat later and refine the search. If a reply fails temporarily, they can retry the saved message.
 
-[Feature behavior](features.md#shopping-assistant) · [Implementation plan and verification](../../plan/feature-shopping-assistant-1.md)
+For an occasion outfit, the buyer can use the same chat to follow this flow.
+
+1. Describe the occasion, planned activities, climate, style preferences, pieces they already own, and total item budget. The assistant asks a short question if a detail would change the outfit.
+2. Review which pieces the assistant prioritizes. It gives the most important pieces priority while keeping the purchases within the shared budget.
+3. Compare up to two outfit options, each with up to three purchased pieces. If the catalog can fill only part of the outfit, the assistant identifies the missing pieces.
+4. Ask for styling advice, swap one piece, or request a mannequin preview of a complete outfit using its catalog photos. The assistant keeps the other pieces during a swap and recalculates the subtotal.
+5. Review current item prices, stock, and subtotal before adding the chosen items to the normal cart. Checkout calculates shipping.
+
+[Feature behavior](features.md#shopping-assistant) · [Product-search implementation](../../plan/feature-shopping-assistant-1.md) · [Outfit demo implementation](../../plan/feature-shopping-assistant-2.md)
 
 ## Seller
 
