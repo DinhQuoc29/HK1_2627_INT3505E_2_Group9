@@ -14,12 +14,23 @@ from backend.commerce.accounts.routes import router as account_router
 from backend.commerce.admin.routes import router as admin_router
 from backend.commerce.cart.routes import router as cart_router
 from backend.commerce.cart.service import CartConflict
+from backend.commerce.cases.routes import (
+    admin_router as admin_cases_router, buyer_router as buyer_cases_router,
+    seller_router as seller_cases_router,
+)
 from backend.commerce.catalog.routes import router as catalog_router
 from backend.commerce.catalog.v2 import router as catalog_v2_router
+from backend.commerce.notifications.routes import router as notification_router
+from backend.commerce.onboarding.routes import admin_router as onboarding_admin_router, user_router as onboarding_user_router
 from backend.commerce.orders.routes import orders_router, router as checkout_router
 from backend.commerce.orders.service import CheckoutConflict, OrderConflict
+from backend.commerce.payments.routes import (
+    admin_router as vnpay_admin_router, reconcile_router as vnpay_reconcile_router,
+    router as vnpay_router,
+)
 from backend.commerce.reviews.routes import router as reviews_router
 from backend.commerce.sellers.routes import router as seller_router
+from backend.discovery.assistant.preview_service import router as assistant_preview_router
 from backend.discovery.assistant.routes import router as assistant_router
 from backend.discovery.homepage.routes import router as popular_router
 from backend.discovery.search.routes import router as search_router
@@ -55,8 +66,12 @@ TAGS = [
     {"name": "Search", "description": "Hybrid BM25 + semantic search, previews, and personalized hint."},
     {"name": "Accounts", "description": "Registration, sessions, refresh, password, and Google linking."},
     {"name": "Buyer cart"}, {"name": "Buyer checkout"}, {"name": "Buyer orders"},
+    {"name": "Order cases", "description": "COD delivery disputes, returns, and manual refund evidence."},
+    {"name": "Notifications", "description": "Private, idempotent in-app order events."},
+    {"name": "VNPay sandbox", "description": "Signed sandbox IPN and admin refund reconciliation."},
     {"name": "Reviews and reports", "description": "Verified reviews after delivery, ratings, and abuse reports."},
     {"name": "Seller center", "description": "Shop-scoped fulfillment and listing management."},
+    {"name": "Seller applications", "description": "Buyer applications and admin approval for new shops."},
     {"name": "Admin console", "description": "Categories, staff accounts, shop memberships, moderation, operations."},
     {"name": "Shopping assistant", "description": "Chat-based discovery grounded in catalog facts."},
 ]
@@ -69,16 +84,26 @@ app.include_router(catalog_router)
 app.include_router(catalog_v2_router)
 app.include_router(search_router)
 app.include_router(account_router)
+app.include_router(onboarding_user_router)
 app.include_router(cart_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
+app.include_router(buyer_cases_router)
+app.include_router(notification_router)
+app.include_router(vnpay_router)
 app.include_router(popular_router)
 app.include_router(similar_products_router)
 app.include_router(reviews_router)
 app.include_router(seller_router)
+app.include_router(seller_cases_router)
 app.include_router(admin_router)
+app.include_router(onboarding_admin_router)
+app.include_router(admin_cases_router)
+app.include_router(vnpay_admin_router)
+app.include_router(vnpay_reconcile_router)
 app.include_router(assistant_router)
 app.include_router(metrics_router)
+app.include_router(assistant_preview_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews", "/api/v1/search/hint"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
@@ -105,7 +130,13 @@ def private_area(path: str) -> str | None:
         return "Checkout"
     if path == "/api/v1/orders" or path.startswith("/api/v1/orders/"):
         return "Orders"
+    if path == "/api/v1/seller-applications" or path.startswith("/api/v1/seller-applications/"):
+        return "Seller applications"
+    if path == "/api/v1/notifications" or path.startswith("/api/v1/notifications/"):
+        return "Notifications"
     path = path.rstrip("/")
+    if path == "/api/v1/assistant" or path.startswith("/api/v1/assistant/"):
+        return "Shopping assistant"
     if path == "/api/v1/popular" or (path.startswith("/api/v1/products/") and path.endswith("/views")):
         return "Popularity"
     if path == "/api/v1/recommended":
@@ -173,7 +204,7 @@ async def order_conflict(_request: Request, error: OrderConflict) -> JSONRespons
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, error: RequestValidationError) -> Response:
-    if request.url.path.rstrip("/") == "/api/v1/search-submissions":
+    if request.url.path.rstrip("/") == "/api/v1/search-submissions" or private_area(request.url.path) == "Shopping assistant":
         return JSONResponse(status_code=422, content={"detail": [
             {field: issue[field] for field in ("loc", "msg", "type")} for issue in error.errors()
         ]})

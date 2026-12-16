@@ -41,7 +41,7 @@ def main() -> int:
         for migration in sorted(MIGRATIONS.glob("*.sql")):
             print(f"Applying {migration.name}")
             driver.execute(migration.read_text(encoding="utf-8"), prepare=False)
-        print("Loading the catalog seed (3,000 products)")
+        print("Loading the catalog seed")
         driver.execute(SEED.read_text(encoding="utf-8"), prepare=False)
     engine.dispose()
     seed_demo_accounts.main()

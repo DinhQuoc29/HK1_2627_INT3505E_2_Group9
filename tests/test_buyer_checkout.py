@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from threading import Barrier, Event
 from time import sleep
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import jwt
@@ -17,6 +18,7 @@ from backend.commerce.accounts.models import SessionRecord, User
 from backend.commerce.catalog.models import Category, Inventory, Product, Shop
 from backend.commerce.orders import service
 from backend.commerce.orders.models import Checkout, OrderItem, Payment, PaymentAllocation, ShopOrder
+from backend.commerce.payments import vnpay
 from backend.messaging.outbox import OutboxEvent
 from backend.messaging.rabbitmq import EventEnvelope, declare_topology
 from backend.messaging.relay import relay_once
@@ -30,6 +32,9 @@ SIGNING_KEY = "checkout-testing-signing-key-" * 3
 def checkout_db(event_sessions, monkeypatch):
     monkeypatch.setenv("EMARKET_APP_ORIGIN", ORIGIN["Origin"])
     monkeypatch.setenv("EMARKET_JWT_SIGNING_KEY", SIGNING_KEY)
+    monkeypatch.setenv("VNPAY_TMN_CODE", "TEST1234")
+    monkeypatch.setenv("VNPAY_HASH_SECRET", "sandbox-secret-for-tests")
+    monkeypatch.setenv("VNPAY_RETURN_URL", "http://127.0.0.1:8000/api/v1/payments/vnpay/return")
     monkeypatch.setattr(authentication, "_limits", {})
 
     def scoped_session():
@@ -67,15 +72,51 @@ def reviewed_cart(client, headers, product_ids):
     return review(client.get("/api/v1/cart", headers=headers).json())
 
 
-def review(cart):
-    return {"confirmation_key": str(uuid4()), "items": [
-        {key: item[key] for key in ("product_id", "quantity", "unit_price_vnd")}
-        for group in cart["groups"] for item in group["items"]
-    ]}
+DELIVERY = {
+    "recipient_name": "Checkout Buyer", "recipient_phone": "0901234567", "address_line": "12 Pho Hue",
+    "ward": "Pho Hue", "district": "Hai Ba Trung", "province_code": "HN",
+}
+
+
+def review(cart, payment_method="vnpay"):
+    return {
+        "confirmation_key": str(uuid4()), "payment_method": payment_method, "delivery": DELIVERY,
+        "items": [{key: item[key] for key in ("product_id", "quantity", "unit_price_vnd")}
+                  for group in cart["groups"] for item in group["items"]],
+        "shipping_fees": [{"shop_id": group["shop"]["id"],
+                           "shipping_fee_vnd": group["cod_shipping_fee_vnd"]} for group in cart["groups"]],
+    }
 
 
 def pay(client, headers, body):
     return client.post(CHECKOUTS, headers=headers, json=body)
+
+
+def callback(receipt, *, amount=None, response_code="00", transaction_status="00"):
+    payment_url = parse_qs(urlsplit(receipt["payment_url"]).query)
+    values = {key: item[0] for key, item in payment_url.items()}
+    values = {
+        "vnp_Amount": str(amount if amount is not None else int(receipt["amount_vnd"]) * 100),
+        "vnp_TmnCode": "TEST1234", "vnp_TxnRef": values["vnp_TxnRef"],
+        "vnp_ResponseCode": response_code, "vnp_TransactionStatus": transaction_status,
+        "vnp_TransactionNo": "987654", "vnp_PayDate": "20261214120000",
+    }
+    values["vnp_SecureHash"] = vnpay.sign("sandbox-secret-for-tests", vnpay.canonical_query(values))
+    return values
+
+
+def settle_vnpay(client, receipt):
+    result = client.get("/api/v1/payments/vnpay/ipn", params=callback(receipt))
+    assert result.json()["RspCode"] == "00", result.text
+
+
+def paid_checkout(client, headers, body):
+    created = pay(client, headers, body)
+    assert created.status_code == 201, created.text
+    settle_vnpay(client, created.json())
+    receipt = client.get(created.headers["Location"], headers=headers).json()
+    assert receipt["intent_status"] == "paid"
+    return receipt
 
 
 def assert_no_purchase(session):
@@ -91,11 +132,13 @@ def test_checkout_receipt_and_snapshots(checkout_db):
         body = reviewed_cart(client, headers, products)
         created = pay(client, headers, body)
         assert created.status_code == 201, created.text
-        receipt = created.json()
+        settle_vnpay(client, created.json())
+        receipt = client.get(created.headers["Location"], headers=headers).json()
+        assert receipt["intent_status"] == "paid"
         assert created.headers["Location"] == f"{CHECKOUTS}/{receipt['checkout_id']}"
         assert created.headers["Cache-Control"] == "no-store"
-        assert receipt["payment"]["amount_vnd"] == "100"
-        assert [item["allocation_vnd"] for item in receipt["orders"]] == ["60", "40"]
+        assert receipt["amount_vnd"] == "100"
+        assert [item["amount_vnd"] for item in receipt["orders"]] == ["60", "40"]
         assert client.get("/api/v1/cart", headers=headers).json()["groups"] == []
         with sessions.begin() as session:
             orders = session.scalars(select(ShopOrder).order_by(ShopOrder.id)).all()
@@ -106,14 +149,54 @@ def test_checkout_receipt_and_snapshots(checkout_db):
             assert [session.get(Inventory, int(product)).quantity for product in products] == [1, 1]
             product = session.get(Product, int(products[0]))
             product.name, product.unit_price, product.status = "New name", 200, "withdrawn"
-            orders[0].status, orders[0].cancelled_at = "cancelled", datetime.now(UTC)
-            session.get(PaymentAllocation, orders[0].id).reversed_at = datetime.now(UTC)
         fetched = client.get(created.headers["Location"], headers=headers)
         assert fetched.headers["Cache-Control"] == "no-store"
         assert fetched.json() == receipt
         assert receipt["orders"][0]["items"][0]["purchased_name"] == "Hat"
         assert receipt["orders"][0]["items"][0]["unit_price_vnd"] == "60"
         assert pay(client, headers, body).json() == receipt
+
+
+def test_delivery_address_is_validated_and_snapshotted_for_every_shop(checkout_db):
+    sessions, products = checkout_db
+    with TestClient(app) as client:
+        buyer_id, headers = register(client)
+        _, other = register(client)
+        body = reviewed_cart(client, headers, products)
+        delivery = {
+            "recipient_name": "  Nguyen Van A  ", "recipient_phone": "090 123 4567",
+            "address_line": "12 Pho Hue", "ward": "Pho Hue", "district": "Hai Ba Trung",
+            "province_code": "hn", "delivery_note": "Call on arrival",
+        }
+        invalid = pay(client, headers, body | {"delivery": delivery | {"recipient_phone": "abc"}})
+        assert invalid.status_code == 422
+        incomplete = pay(client, headers, body | {"delivery": {
+            key: value for key, value in delivery.items() if key != "ward"
+        }})
+        assert incomplete.status_code == 422
+        with sessions.begin() as session:
+            assert_no_purchase(session)
+
+        body["delivery"] = delivery
+        created = pay(client, headers, body)
+        assert created.status_code == 201, created.text
+        receipt = created.json()
+        snapshot = delivery | {"recipient_name": "Nguyen Van A", "recipient_phone": "0901234567",
+                               "province_code": "HN"}
+        assert receipt["delivery"] == snapshot
+        assert len(receipt["orders"]) == 2
+        with sessions.begin() as session:
+            checkout = session.get(Checkout, int(receipt["checkout_id"]))
+            assert checkout.recipient_name == "Nguyen Van A"
+            assert checkout.recipient_phone == "0901234567"
+            session.get(User, buyer_id).full_name = "Changed Buyer Name"
+
+        assert pay(client, headers, body).json() == receipt
+        assert client.get(created.headers["Location"], headers=headers).json() == receipt
+        assert client.get(created.headers["Location"], headers=other).status_code == 404
+        changed_address = body | {"delivery": delivery | {"address_line": "14 Pho Hue"}}
+        conflict = pay(client, headers, changed_address)
+        assert conflict.status_code == 409 and conflict.json()["code"] == "confirmation_key_conflict"
 
 
 def test_checkout_conflicts_and_reconfirmation(checkout_db):
@@ -148,7 +231,7 @@ def test_checkout_conflicts_and_reconfirmation(checkout_db):
             assert [session.get(Inventory, int(product)).quantity for product in (first, second)] == [2, 2]
             session.get(Product, int(first)).unit_price = 62
         current = review(client.get("/api/v1/cart", headers=headers).json())
-        assert pay(client, headers, current).json()["payment"]["amount_vnd"] == "164"
+        assert pay(client, headers, current).json()["amount_vnd"] == "164"
 
 
 def parallel_confirm(*requests):
@@ -174,6 +257,7 @@ def test_checkout_concurrent_replay_and_same_uuid_for_another_buyer(checkout_db)
         assert a.headers["Location"] == b.headers["Location"]
         reviewed_cart(client, headers, (first,))
         assert pay(client, headers, body).json() == a.json()
+        settle_vnpay(client, a.json())
         changed = pay(client, headers, body | {"items": body["items"][:1]})
         assert changed.status_code == 409 and changed.json()["code"] == "confirmation_key_conflict"
         with sessions() as session:
@@ -232,30 +316,40 @@ def test_checkout_rechecks_session_expiry_after_waiting_for_buyer_lock(checkout_
         assert_no_purchase(session)
 
 
-def test_checkout_rolls_back_decline_and_event_failure(checkout_db, monkeypatch):
+def test_checkout_rejects_retired_or_missing_payment_method(checkout_db):
     sessions, products = checkout_db
-    append = service.append_event
-
-    def fail_after_insert(db, *args):
-        append(db, *args)
-        db.flush()
-        raise RuntimeError("interrupt checkout")
-
     with TestClient(app) as client:
         _, headers = register(client)
         body = reviewed_cart(client, headers, products)
-        for function, replacement, status in (("simulate_payment", lambda _: False, 409),
-                                               ("append_event", fail_after_insert, 500)):
-            with monkeypatch.context() as patch:
-                patch.setattr(service, function, replacement)
-                result = pay(client, headers, body)
-            assert result.status_code == status, result.text
-            if status == 409:
-                assert result.json()["code"] == "payment_declined"
-            with sessions() as session:
-                assert_no_purchase(session)
-                assert [session.get(Inventory, int(product)).quantity for product in products] == [2, 2]
-            assert review(client.get("/api/v1/cart", headers=headers).json())["items"] == body["items"]
+        del body["payment_method"]
+        for invalid in (body, body | {"payment_method": "simulated"}):
+            assert pay(client, headers, invalid).status_code == 422
+        assert review(client.get("/api/v1/cart", headers=headers).json())["items"] == body["items"]
+        with sessions() as session:
+            assert_no_purchase(session)
+            assert [session.get(Inventory, int(product)).quantity for product in products] == [2, 2]
+
+
+def test_cod_checkout_rolls_back_notification_failure(checkout_db, monkeypatch):
+    sessions, products = checkout_db
+    notify = service.notify_sellers
+
+    def fail_after_insert(db, *args):
+        notify(db, *args)
+        db.flush()
+        raise RuntimeError("interrupt checkout")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        _, headers = register(client)
+        body = reviewed_cart(client, headers, products) | {"payment_method": "cod"}
+        with monkeypatch.context() as patch:
+            patch.setattr(service, "notify_sellers", fail_after_insert)
+            result = pay(client, headers, body)
+        assert result.status_code == 500, result.text
+        with sessions() as session:
+            assert_no_purchase(session)
+            assert [session.get(Inventory, int(product)).quantity for product in products] == [2, 2]
+        assert review(client.get("/api/v1/cart", headers=headers).json())["items"] == body["items"]
         assert pay(client, headers, body).status_code == 201
 
 
@@ -265,9 +359,8 @@ def test_checkout_events_deliver_after_broker_recovers(checkout_db, broker, monk
     monkeypatch.setenv("AMQP_URL", "amqp://127.0.0.1:1/%2F")
     with TestClient(app) as client:
         _, headers = register(client)
-        created = pay(client, headers, reviewed_cart(client, headers, products))
-        assert created.status_code == 201, created.text
-    paid_ids = {int(order["shop_order_id"]) for order in created.json()["orders"]}
+        receipt = paid_checkout(client, headers, reviewed_cart(client, headers, products))
+    paid_ids = {int(order["shop_order_id"]) for order in receipt["orders"]}
     with sessions.begin() as session:
         events = session.scalars(select(OutboxEvent)).all()
         assert all(event.published_at is None for event in events)
@@ -320,7 +413,7 @@ def test_checkout_validation_authorization_and_openapi(checkout_db):
         assert client.get(f"{CHECKOUTS}/{service.MAX_AMOUNT + 1}", headers=buyer).status_code == 422
         with sessions.begin() as session:
             session.get(User, other_id).role = "seller"
-        assert pay(client, other, body).status_code == 403
+        assert pay(client, other, body).status_code == 409  # Seller still cannot check out someone else's cart.
         spec = client.get("/openapi.json").json()["paths"][CHECKOUTS]["post"]
         assert spec["security"] == [{"AccessToken": []}]
         for code in ("200", "201"):
@@ -333,14 +426,15 @@ def test_checkout_database_rejects_invalid_purchase_links(checkout_db):
         buyer_id, headers = register(client)
         _, other = register(client)
         body = reviewed_cart(client, headers, products)
-        first = pay(client, headers, body).json()
-        second = pay(client, other, reviewed_cart(client, other, products)).json()
+        first = paid_checkout(client, headers, body)
+        second = paid_checkout(client, other, reviewed_cart(client, other, products))
     checkout_id, other_checkout_id = int(first["checkout_id"]), int(second["checkout_id"])
     order_id = int(first["orders"][0]["shop_order_id"])
     shop_id = int(first["orders"][0]["shop_id"])
     with pytest.raises(IntegrityError), sessions.begin() as session:
         current = session.get(Checkout, checkout_id)
-        session.add(Checkout(buyer_id=buyer_id, confirmation_key=current.confirmation_key, confirmation_fingerprint="same"))
+        session.add(Checkout(buyer_id=buyer_id, confirmation_key=current.confirmation_key, confirmation_fingerprint="same",
+                             payment_method=current.payment_method, **body["delivery"]))
     with pytest.raises(IntegrityError), sessions.begin() as session:
         session.add(ShopOrder(checkout_id=checkout_id, shop_id=shop_id))
     with pytest.raises(IntegrityError), sessions.begin() as session:

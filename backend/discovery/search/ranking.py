@@ -1,12 +1,10 @@
 from collections import defaultdict
-from dataclasses import dataclass, field
-
-import numpy as np
-
 from backend.commerce.catalog.schemas import CategorySummary
 
-from .bm25 import CANDIDATE_LIMIT, BM25Index, normalize_lexical_text, tokenize
-from .embeddings import BoundedQueryEncoder, VectorBatch
+from .bm25 import CANDIDATE_LIMIT, normalize_lexical_text, query_sparse_vector, tokenize
+from .embeddings import BoundedQueryEncoder
+from .qdrant import QdrantStore, point_text
+from .rerank import RERANK_DEPTH, BoundedReranker
 from .schemas import CATEGORY_PREVIEW_LIMIT, PRODUCT_PREVIEW_LIMIT
 
 RRF_CONSTANT = 60
@@ -46,6 +44,11 @@ def category_previews(query: str, categories: list[CategorySummary]) -> list[Cat
     return [category for _, _, _, category in matches[:CATEGORY_PREVIEW_LIMIT]]
 
 
+def rerank_text(title: str, category: str | None) -> str:
+    """What the cross-encoder reads for a product: the title, then its category (which names the audience)."""
+    return f"{title}. Category: {category}" if category else title
+
+
 def reciprocal_rank_fusion(*rankings: list[int], weights: tuple[float, ...] | None = None) -> list[int]:
     scores: dict[int, float] = defaultdict(float)
     if weights is None:
@@ -56,63 +59,68 @@ def reciprocal_rank_fusion(*rankings: list[int], weights: tuple[float, ...] | No
     return sorted(scores, key=lambda product_id: (-scores[product_id], product_id))
 
 
-@dataclass(frozen=True)
-class SearchSnapshot:
-    keyword: BM25Index
-    semantic_ids: tuple[int, ...]
-    vectors: VectorBatch
-    title_words: dict[int, tuple[str, ...]] = field(default_factory=dict)
+# Qdrant's native RRF returns at most this many fused products; the API pages through them (offset is capped at 400).
+FUSED_LIMIT = 2 * CANDIDATE_LIMIT
+TITLE_SCAN_LIMIT = 100
 
-    def semantic_rank(
-        self, query_vector: VectorBatch, eligible_ids: set[int], limit: int = CANDIDATE_LIMIT,
-    ) -> list[int]:
-        positions = [
-            position for position, product_id in enumerate(self.semantic_ids)
-            if product_id in eligible_ids
-        ]
-        if not positions:
+
+class SearchEngine:
+    """Hybrid ranking over Qdrant. Eligibility is a filter inside every retrieval branch; None means all active."""
+
+    def __init__(self, store: QdrantStore) -> None:
+        self.store = store
+
+    def rank(self, query: str, eligible_ids: set[int] | None, encoder: BoundedQueryEncoder | None = None,
+             reranker: BoundedReranker | None = None) -> list[int]:
+        sparse = query_sparse_vector(query)
+        if sparse is None:
             return []
-        scores = self.vectors[positions] @ query_vector
-        ranked = sorted(zip(positions, scores, strict=True),
-                        key=lambda item: (-item[1], self.semantic_ids[item[0]]))
-        return [self.semantic_ids[position] for position, _ in ranked[:limit]]
-
-    def rank(self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None) -> list[int]:
-        lexical = self.keyword.rank(query, eligible_ids)
-        if encoder is None or not eligible_ids.intersection(self.semantic_ids) or not tokenize(query):
-            return lexical
-        query_vector = encoder.embed(query)
+        query_vector = encoder.embed(query) if encoder is not None else None
         if query_vector is None:
-            return lexical
-        semantic = self.semantic_rank(query_vector, eligible_ids)
-        return reciprocal_rank_fusion(lexical, semantic)
+            points = self.store.lexical_points(sparse, eligible_ids, CANDIDATE_LIMIT)
+        else:
+            points = self.store.hybrid_points(sparse, query_vector, eligible_ids, FUSED_LIMIT, CANDIDATE_LIMIT)
+        ranked = [int(point["id"]) for point in points]
+        if reranker is None:
+            return ranked
+        # Only the head is reranked: it is what a shopper sees, and the cross-encoder cost grows per listing.
+        head = [(int(point["id"]), text) for point in points[:RERANK_DEPTH] if (text := point_text(point))]
+        if len(head) < 2:
+            return ranked
+        order = reranker.rerank(query, [(product_id, rerank_text(*text)) for product_id, text in head])
+        if order is None:
+            return ranked
+        reranked = set(order)
+        return order + [product_id for product_id in ranked if product_id not in reranked]
 
     def preview_rank(
-        self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None,
+        self, query: str, eligible_ids: set[int] | None, encoder: BoundedQueryEncoder | None = None,
     ) -> list[int]:
         prefix = tuple(tokenize(query))
         if len(query) < 2 or not prefix:
             return []
         # Until popularity scores are produced, title-prefix ties use product ID.
-        matching_titles = sorted(
-            product_id for product_id, words in self.title_words.items()
-            if product_id in eligible_ids
-            and any(starts_with(words[start:], prefix) for start in range(len(words)))
-        )
+        candidates = self.store.title_matches(" ".join(prefix), eligible_ids, TITLE_SCAN_LIMIT)
+        title_words = {product_id: tuple(tokenize(title)) for product_id, title in candidates}
+        matching_titles = [
+            product_id for product_id, words in title_words.items()
+            if any(starts_with(words[start:], prefix) for start in range(len(words)))
+        ]
         if len(query) == 2:
             return matching_titles[:PREVIEW_CANDIDATE_LIMIT]
 
         title_rank = matching_titles[:PREVIEW_CANDIDATE_LIMIT]
-        lexical = self.keyword.rank(query, eligible_ids)[:PREVIEW_CANDIDATE_LIMIT]
+        sparse = query_sparse_vector(query)
+        lexical = self.store.lexical(sparse, eligible_ids, PREVIEW_CANDIDATE_LIMIT) if sparse else []
         semantic = []
-        if encoder is not None and eligible_ids.intersection(self.semantic_ids):
+        if encoder is not None:
             vector = encoder.embed(query, timeout=PREVIEW_SEMANTIC_TIMEOUT)
             if vector is not None:
-                semantic = self.semantic_rank(vector, eligible_ids, PREVIEW_CANDIDATE_LIMIT)
+                semantic = self.store.semantic(vector, eligible_ids, PREVIEW_CANDIDATE_LIMIT)
 
         ranked = reciprocal_rank_fusion(title_rank, lexical, semantic)
         for product_id in title_rank:
-            words = self.title_words[product_id]
+            words = title_words[product_id]
             if any(starts_with(words[start:], prefix, strict=True) for start in range(len(words))):
                 if product_id not in ranked[:PRODUCT_PREVIEW_LIMIT]:
                     ranked.remove(product_id)

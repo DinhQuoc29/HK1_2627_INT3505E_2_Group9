@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -12,6 +13,7 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from backend.app.database import get_session, get_session_factory
 from backend.app.main import app
+from backend.discovery.search.qdrant import QdrantStore
 from backend.messaging.rabbitmq import (
     SEARCH_DEAD_LETTER_QUEUE, SEARCH_QUEUE, ConfirmedPublisher, connect, declare_topology,
 )
@@ -100,3 +102,16 @@ def fresh_process_guards(monkeypatch):
     monkeypatch.setattr(rate_limit, "_windows", {})
     for breaker in circuit_breaker.REGISTRY.values():
         breaker.reset()
+@pytest.fixture
+def qdrant_store():
+    store = QdrantStore(collection="test_" + uuid4().hex)
+    try:
+        store.ensure_collection()
+    except httpx.HTTPError:
+        store.close()
+        pytest.skip("Start Qdrant with: docker compose up -d qdrant")
+    try:
+        yield store
+    finally:
+        store.drop()
+        store.close()

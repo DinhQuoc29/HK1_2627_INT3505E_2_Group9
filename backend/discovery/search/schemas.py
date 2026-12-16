@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
 from backend.commerce.catalog.queries import SearchFilters
-from backend.commerce.catalog.schemas import CategorySummary, ProductSummary
+from backend.commerce.catalog.schemas import CatalogProductSummary, CategorySummary, ProductSummary
 
 MAX_BIGINT = 9_223_372_036_854_775_807
 PRODUCT_PREVIEW_LIMIT = 6
@@ -66,11 +66,18 @@ class SearchParameters(PreviewParameters):
 
 class RankRequest(BaseModel):
     q: SearchText
-    eligible_ids: list[int]
+    # None means every active product; a list restricts ranking to those products.
+    eligible_ids: list[int] | None = None
 
 
 class RankedProducts(BaseModel):
     product_ids: list[int]
+
+
+class SearchProductPage(BaseModel):
+    items: list[CatalogProductSummary]
+    next_offset: int | None
+    total_count: int = Field(ge=0)
 
 
 class RankedPreviews(RankedProducts):

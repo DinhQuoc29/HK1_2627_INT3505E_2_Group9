@@ -17,11 +17,11 @@ from sqlalchemy.orm import Session
 from backend.app.database import get_session_factory
 from backend.commerce.catalog.models import Category, Product, Shop
 from backend.commerce.catalog.queries import search_candidate_ids
-from backend.discovery.search.bm25 import CANDIDATE_LIMIT, tokenize
+from backend.discovery.search.bm25 import CANDIDATE_LIMIT, query_sparse_vector, tokenize
 from backend.discovery.search.embeddings import MODEL_VERSION, MiniLMEncoder
-from backend.discovery.search.index import load_snapshot
-from backend.discovery.search.models import SearchDocument
-from backend.discovery.search.ranking import reciprocal_rank_fusion
+from backend.discovery.search.models import SearchDocument, SearchIndexState
+from backend.discovery.search.qdrant import QdrantStore
+from backend.discovery.search.ranking import FUSED_LIMIT
 from backend.discovery.search.schemas import SearchParameters
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "search_relevance.json"
@@ -84,16 +84,15 @@ def validate_judgments(case: dict, rankings: dict[str, list[str]], grades: dict[
         raise ValueError(f"{case['id']}: a query marked 'no match' has a relevant result.")
 
 
-def read_catalog(session: Session, fixture: dict):
-    loaded = load_snapshot(session)
+def read_catalog(session: Session, store: QdrantStore, fixture: dict):
+    generation = session.scalar(select(SearchIndexState.generation))
     rows = session.execute(select(
         Product.id, Product.source, Product.source_product_id, Product.name, Category.name,
         Product.brand, Product.description, Product.unit_price, Shop.province_code,
     ).join(Product.category).join(Product.shop).where(Product.status == "active")).all()
-    if (loaded is None or len(rows) != fixture["product_count"]
+    if (generation is None or len(rows) != fixture["product_count"]
             or any(source != fixture["catalog"] or not source_id for _, source, source_id, *_ in rows)):
         raise ValueError("Build the search index for the 3,000-product demo catalog before evaluating.")
-    generation, snapshot = loaded
     products = {product_id: ProductForReview(source_id, *fields) for product_id, _, source_id, *fields in rows}
     stale = session.scalar(select(SearchDocument.product_id).join(Product, Product.id == SearchDocument.product_id)
         .join(Product.category).where(SearchDocument.active, or_(
@@ -104,8 +103,8 @@ def read_catalog(session: Session, fixture: dict):
             SearchDocument.brand.is_distinct_from(Product.brand),
             SearchDocument.description != Product.description,
         )).limit(1))
-    if stale is not None or set(products) != snapshot.keyword.lengths.keys() or set(products) != set(snapshot.semantic_ids):
-        raise ValueError("The catalog and index differ, or some MiniLM vectors are missing. Rebuild with --embeddings.")
+    if stale is not None or set(products) != store.existing_hashes().keys():
+        raise ValueError("The catalog and the Qdrant collection differ. Rebuild with --embeddings.")
 
     cases = []
     for case in fixture["queries"]:
@@ -114,10 +113,10 @@ def read_catalog(session: Session, fixture: dict):
         if eligible is None:
             raise ValueError(f"{case['id']}: unknown category.")
         cases.append((case, params.q, set(eligible)))
-    return generation, snapshot, products, cases
+    return generation, products, cases
 
 
-def evaluate(snapshot, products: dict[int, ProductForReview], cases):
+def evaluate(store: QdrantStore, products: dict[int, ProductForReview], cases):
     encoder = MiniLMEncoder()
     encoder.encode(["Catalog search warmup"])
     normalized = {product_id: tuple(" ".join(tokenize(field or "")) for field in (
@@ -131,16 +130,20 @@ def evaluate(snapshot, products: dict[int, ProductForReview], cases):
         rules_time = perf_counter() - start
 
         start = perf_counter()
-        lexical = snapshot.keyword.rank(query, eligible)
+        sparse = query_sparse_vector(query)
+        lexical = store.lexical(sparse, eligible, CANDIDATE_LIMIT) if eligible and sparse else []
         lexical_time = perf_counter() - start
 
         start = perf_counter()
-        semantic = snapshot.semantic_rank(encoder.encode([query])[0], eligible) if eligible and tokenize(query) else []
-        semantic_time = perf_counter() - start
+        vector = encoder.encode([query])[0]
+        encode_time = perf_counter() - start
+        start = perf_counter()
+        semantic = store.semantic(vector, eligible, CANDIDATE_LIMIT) if eligible and sparse else []
+        semantic_time = perf_counter() - start + encode_time
 
         start = perf_counter()
-        hybrid = reciprocal_rank_fusion(lexical, semantic)
-        hybrid_time = perf_counter() - start + lexical_time + semantic_time
+        hybrid = store.hybrid(sparse, vector, eligible, FUSED_LIMIT, CANDIDATE_LIMIT) if eligible and sparse else []
+        hybrid_time = perf_counter() - start + encode_time
 
         rankings[case["id"]] = {method: [products[product_id].source_id for product_id in ranked]
                                 for method, ranked in zip(METHODS, (rules, lexical, semantic, hybrid), strict=True)}
@@ -215,9 +218,10 @@ def main() -> int:
     sessions = get_session_factory(database_url)
     try:
         engine = sessions.kw["bind"]
+        store = QdrantStore()
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection, Session(connection) as session:
-            generation, snapshot, products, cases = read_catalog(session, fixture)
-        rankings, latency = evaluate(snapshot, products, cases)
+            generation, products, cases = read_catalog(session, store, fixture)
+        rankings, latency = evaluate(store, products, cases)
         if args.pool:
             write_pool(args.pool, fixture, rankings, products)
         else:

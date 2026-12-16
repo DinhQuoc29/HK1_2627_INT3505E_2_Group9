@@ -14,7 +14,9 @@ from numpy.typing import NDArray
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-MODEL_VERSION = f"{MODEL_ID}@{MODEL_REVISION}:mean256-v1"
+# v2 embeds title + category + brand. v1 also embedded the description, which pulled accessories that mention
+# "laptop" toward the query "laptop". Rows stored under the v1 string are left in place and ignored.
+MODEL_VERSION = f"{MODEL_ID}@{MODEL_REVISION}:title-category-brand-v2"
 DIMENSIONS = 384
 MAX_TOKENS = 256
 QUERY_TIMEOUT = 0.25
@@ -31,11 +33,12 @@ class TextEncoder(Protocol):
 
 
 def embedding_text(title: str, category_name: str, brand: str | None, description: str) -> str | None:
-    title, category_name, description = (" ".join(value.split()) for value in (title, category_name, description))
-    if not (title and category_name and description):
+    """Text the dense vector is built from. The description is deliberately not embedded (it stays in BM25)."""
+    title, category_name = (" ".join(value.split()) for value in (title, category_name))
+    if not (title and category_name):
         return None
     brand = " ".join(brand.split()) if brand else ""
-    return "\n".join(value for value in (title, category_name, brand, description) if value)
+    return "\n".join(value for value in (title, category_name, brand) if value)
 
 
 def input_hash(text: str) -> str:

@@ -11,7 +11,8 @@ from backend.commerce.orders.schemas import validate_bigint
 
 from . import service
 from .schemas import (
-    ListingStatus, OrderStatus, ProductCreate, ProductPatch, SellerOrderDetail, SellerOrderPage, SellerProduct,
+    ListingStatus, OrderStatus, ProductCreate, ProductPatch, SellerOrderDetail,
+    SellerOrderPage, SellerProduct,
     SellerProductPage, SellerShopCollection,
 )
 
@@ -71,9 +72,17 @@ def get_shop_order(shop_id: Identifier, order_id: Identifier, seller: SELLER, se
     return service.get_order(session, seller, int(shop_id), int(order_id))
 
 
+@router.post("/shops/{shop_id}/orders/{order_id}/confirm", operation_id="confirmCodShopOrder",
+             responses=ORDER_CONFLICT,
+             description="Custom method: seller confirms a placed COD order. Repeating it returns the current order.")
+def confirm_cod_shop_order(shop_id: Identifier, order_id: Identifier, seller: SELLER,
+                           session: SESSION) -> SellerOrderDetail:
+    return service.confirm_cod_order(session, seller, int(shop_id), int(order_id))
+
+
 @router.post("/shops/{shop_id}/orders/{order_id}/dispatch", operation_id="dispatchShopOrder",
              responses=ORDER_CONFLICT,
-             description="Custom method: record dispatch (paid -> shipping). Repeating it returns the current order.")
+             description="Dispatch a confirmed COD order or an order paid online. No request body is required.")
 def dispatch_shop_order(shop_id: Identifier, order_id: Identifier, seller: SELLER,
                         session: SESSION) -> SellerOrderDetail:
     return service.dispatch_order(session, seller, int(shop_id), int(order_id))
@@ -85,6 +94,14 @@ def dispatch_shop_order(shop_id: Identifier, order_id: Identifier, seller: SELLE
 def deliver_shop_order(shop_id: Identifier, order_id: Identifier, seller: SELLER,
                        session: SESSION) -> SellerOrderDetail:
     return service.deliver_order(session, seller, int(shop_id), int(order_id))
+
+
+@router.post("/shops/{shop_id}/orders/{order_id}/record-collection", operation_id="recordCodCollection",
+             responses=ORDER_CONFLICT,
+             description="Record COD collection after dispatch. The system creates a reference. Repeating the call is safe.")
+def record_cod_collection(shop_id: Identifier, order_id: Identifier,
+                          seller: SELLER, session: SESSION) -> SellerOrderDetail:
+    return service.record_cod_collection(session, seller, int(shop_id), int(order_id))
 
 
 @router.get("/shops/{shop_id}/products", operation_id="listShopProducts")

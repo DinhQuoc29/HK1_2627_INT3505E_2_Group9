@@ -72,7 +72,7 @@ def test_similar_products_fuses_the_two_rankings_and_uses_live_data(checkout_db)
             product_vector(session, product, 1)
             image_vector(session, product, 1)
         stale = excluded[-1]
-        stale.description = "Changed text"
+        stale.brand = "Changed brand"
         stale.images[0].url = "https://m.media-amazon.com/replaced.jpg"
         for product, score in [(reference, 1), (first, 0.95), (second, 0.7), (text_only, 0.5)]:
             product_vector(session, product, score)

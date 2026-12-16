@@ -20,8 +20,8 @@ paths:
   /internal/v1/metrics:
     get:
       summary: Metrics
-      description: 'Query-encoder counters since start: semantic fallbacks mean a
-        search used keyword ranking only.'
+      description: 'Counters since start: semantic fallbacks used keyword ranking
+        only; rerank fallbacks kept the hybrid order.'
       operationId: metrics_internal_v1_metrics_get
       responses:
         '200':
@@ -195,14 +195,15 @@ components:
           minLength: 1
           title: Q
         eligible_ids:
-          items:
-            type: integer
-          type: array
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
           title: Eligible Ids
       type: object
       required:
       - q
-      - eligible_ids
       title: RankRequest
     RankedPreviews:
       properties:

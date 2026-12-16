@@ -16,8 +16,11 @@ export type Cart = {
     shop: { id: string; name: string; province_code: string };
     items: CartLine[];
     subtotal_vnd: string;
+    cod_shipping_fee_vnd: string;
+    cod_total_vnd: string;
   }[];
   subtotal_vnd: string;
+  cod_total_vnd: string;
 };
 
 export function canCheckout(cart: Cart) {

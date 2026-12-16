@@ -3,19 +3,24 @@ import { AccountRequestError } from "../api/accounts";
 import {
   addMember, createCategory, createShop, createStaff, fetchCategories, fetchMembers, fetchProductReports,
   fetchReviewReports, fetchShops, fetchSystemStatus, fetchUsers, liftModeration, removeMember,
-  resolveProductReport, resolveReviewReport, updateCategory,
+  resolveProductReport, resolveReviewReport, updateCategory, updateShopShippingFee,
   type AdminCategory, type AdminShop, type AdminUser, type ProductReport, type ReviewReport, type ShopMembership,
   type SystemStatus,
 } from "../api/admin";
 import type { AccountState } from "../buyer/BuyerAccount";
 import { formatPrice } from "../buyer/catalogDisplay";
 import { Icon, type IconName } from "../icons";
+import { AdminOrderCases } from "./AdminOrderCases";
+import { AdminVnpayRefunds } from "./AdminVnpayRefunds";
+import { AdminSellerApplications } from "./AdminSellerApplications";
 
-export type AdminPage = "status" | "categories" | "users" | "shops" | "reports";
+export type AdminPage = "status" | "categories" | "users" | "shops" | "reports" | "cases" | "payments" | "applications";
 
 const PAGES: [AdminPage, string, IconName][] = [
   ["status", "System status", "chart"], ["categories", "Categories", "grid"], ["users", "Users", "users"],
-  ["shops", "Shops", "store"], ["reports", "Reports", "flag"],
+  ["shops", "Shops", "store"], ["reports", "Reports", "flag"], ["cases", "Order cases", "receipt"],
+  ["payments", "VNPay refunds", "receipt"],
+  ["applications", "Seller applications", "store"],
 ];
 
 function failureText(failure: unknown, fallback: string) {
@@ -77,7 +82,10 @@ export function AdminConsole({ account, page }: { account: AccountState; page: A
         : page === "categories" ? <CategoriesPanel userId={userId} />
           : page === "users" ? <UsersPanel userId={userId} />
             : page === "shops" ? <ShopsPanel userId={userId} />
-              : <ReportsPanel userId={userId} />}
+              : page === "cases" ? <AdminOrderCases userId={userId} />
+                : page === "payments" ? <AdminVnpayRefunds userId={userId} />
+                  : page === "applications" ? <AdminSellerApplications userId={userId} />
+                : <ReportsPanel userId={userId} />}
     </section>
   );
 }
@@ -278,6 +286,7 @@ function ShopsPanel({ userId }: { userId: string }) {
     const values = new FormData(form);
     void run(() => createShop(userId, {
       slug: String(values.get("slug")), name: String(values.get("name")), province_code: String(values.get("province_code")),
+      cod_shipping_fee_vnd: Number(values.get("cod_shipping_fee_vnd")),
     }), "Shop created.", () => { form.reset(); reload(); });
   }
 
@@ -290,19 +299,55 @@ function ShopsPanel({ userId }: { userId: string }) {
         <label>Name<input name="name" required maxLength={100} /></label>
         <label>Slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
         <label>Province code<input name="province_code" required pattern="[A-Z0-9\-]+" maxLength={16} placeholder="VN-HN" /></label>
+        <label>COD shipping fee (VND)<input name="cod_shipping_fee_vnd" required type="number" min={0} max={1000000000}
+          step={1} defaultValue={0} /></label>
         <button type="submit" disabled={pending}>Add shop</button>
       </form>
       <table className="console-table">
-        <thead><tr><th>Shop</th><th>Slug</th><th>Province</th><th>Members</th><th>Listings</th><th /></tr></thead>
+        <thead><tr><th>Shop</th><th>Slug</th><th>Province</th><th>COD shipping</th><th>Members</th><th>Listings</th><th /></tr></thead>
         <tbody>{data.items.map((shop) => (
           <tr key={shop.id}><td>{shop.name}</td><td><code>{shop.slug}</code></td><td>{shop.province_code}</td>
-            <td>{shop.member_count}</td><td>{shop.product_count}</td>
-            <td><button className="link-button" type="button" onClick={() => setSelected(shop)}>Members</button></td></tr>
+            <td>{formatPrice(shop.cod_shipping_fee_vnd)}</td><td>{shop.member_count}</td><td>{shop.product_count}</td>
+            <td><button className="link-button" type="button" onClick={() => setSelected(shop)}>Manage</button></td></tr>
         ))}</tbody>
       </table>
-      {selected && <Members key={selected.id} userId={userId} shop={selected} onChange={reload} />}
+      {selected && <>
+        <ShopShippingFee key={`fee:${selected.id}`} userId={userId} shop={selected}
+          onUpdated={(updated) => { setSelected(updated); reload(); }} />
+        <Members key={selected.id} userId={userId} shop={selected} onChange={reload} />
+      </>}
     </>
   );
+}
+
+function ShopShippingFee({ userId, shop, onUpdated }: {
+  userId: string; shop: AdminShop; onUpdated: (shop: AdminShop) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setNotice("");
+    try {
+      const fee = Number(new FormData(event.currentTarget).get("cod_shipping_fee_vnd"));
+      onUpdated(await updateShopShippingFee(userId, shop.id, fee));
+      setNotice("COD shipping fee saved.");
+    } catch (failure) {
+      setNotice(failureText(failure, "Could not save the shipping fee."));
+    } finally {
+      setPending(false);
+    }
+  }
+  return <section className="cart-group">
+    <h2>COD shipping fee for {shop.name}</h2>
+    {notice && <p role="status">{notice}</p>}
+    <form className="inline-form" onSubmit={save}>
+      <label>Fee per order (VND)<input name="cod_shipping_fee_vnd" type="number" required min={0} max={1000000000}
+        step={1} defaultValue={shop.cod_shipping_fee_vnd} /></label>
+      <button type="submit" disabled={pending}>Save fee</button>
+    </form>
+  </section>;
 }
 
 function Members({ userId, shop, onChange }: { userId: string; shop: AdminShop; onChange: () => void }) {

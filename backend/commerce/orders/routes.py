@@ -1,7 +1,7 @@
 import os
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import AfterValidator
 
 from backend.app.rate_limit import rate_limit
@@ -10,7 +10,9 @@ from backend.commerce.catalog.schemas import CatalogError
 
 from . import service
 from .schemas import (
-    BuyerOrderDetail, BuyerOrderPage, CheckoutConfirmation, CheckoutConflictOut, CheckoutReceipt, OrderConflictOut,
+    BuyerOrderDetail, BuyerOrderPage, CheckoutConfirmation, CheckoutConflictOut, CheckoutReceipt, CodCheckoutReceipt,
+    VnpayCheckoutReceipt,
+    OrderConflictOut,
     validate_bigint,
 )
 
@@ -44,25 +46,29 @@ ORDER_NOT_FOUND = {404: {"model": CatalogError, "description": "Order not found"
 CHECKOUT_LIMIT = [Depends(rate_limit("checkout", int(os.environ.get("EMARKET_CHECKOUT_RATE_LIMIT", "30"))))]
 
 
-@router.post("", status_code=201, operation_id="confirmBuyerCheckout", dependencies=CHECKOUT_LIMIT, responses={
+@router.post("", status_code=201, operation_id="confirmBuyerCheckout", response_model_exclude_none=True,
+             dependencies=CHECKOUT_LIMIT, responses={
     201: {"headers": RECEIPT_HEADERS},
     429: {"model": CatalogError, "description": "Too many checkout attempts from this client",
           "headers": NO_STORE | {"Retry-After": {"schema": {"type": "integer"}}}},
-    200: {"model": CheckoutReceipt, "description": "Original receipt for an identical retry", "headers": RECEIPT_HEADERS},
+    200: {"model": CodCheckoutReceipt | VnpayCheckoutReceipt,
+          "description": "Original receipt for an identical retry", "headers": RECEIPT_HEADERS},
     409: {"model": CheckoutConflictOut, "description": "Checkout or confirmation conflict", "headers": NO_STORE},
 })
-def confirm_checkout(body: CheckoutConfirmation, buyer: BUYER, session: SESSION, response: Response) -> CheckoutReceipt:
-    receipt, created = service.confirm_checkout(session, buyer, body)
+def confirm_checkout(body: CheckoutConfirmation, buyer: BUYER, session: SESSION,
+                     response: Response, request: Request) -> CodCheckoutReceipt | VnpayCheckoutReceipt:
+    receipt, created = service.confirm_checkout(session, buyer, body,
+                                                request.client.host if request.client else "127.0.0.1")
     response.status_code = 201 if created else 200
     response.headers["Location"] = f"/api/v1/checkouts/{receipt.checkout_id}"
     return receipt
 
 
-@router.get("/{checkout_id}", operation_id="getBuyerCheckoutReceipt", responses={
+@router.get("/{checkout_id}", operation_id="getBuyerCheckoutReceipt", response_model_exclude_none=True, responses={
     200: {"headers": NO_STORE},
     404: {"model": CatalogError, "description": "Checkout not found", "headers": NO_STORE},
 })
-def get_receipt(checkout_id: CheckoutId, buyer: BUYER, session: SESSION) -> CheckoutReceipt:
+def get_receipt(checkout_id: CheckoutId, buyer: BUYER, session: SESSION) -> CheckoutReceipt | CodCheckoutReceipt | VnpayCheckoutReceipt:
     return service.get_checkout_receipt(session, buyer.user_id, int(checkout_id))
 
 
@@ -83,3 +89,14 @@ def get_order(order_id: OrderId, buyer: BUYER, session: SESSION) -> BuyerOrderDe
 })
 def cancel_order(order_id: OrderId, buyer: BUYER, session: SESSION) -> BuyerOrderDetail:
     return service.cancel_buyer_order(session, buyer, int(order_id))
+
+
+@orders_router.post("/{order_id}/confirm-receipt", operation_id="confirmBuyerOrderReceipt",
+                    description="Confirm receipt of a shipped COD or VNPay order. COD requires recorded collection. "
+                                "An open delivery issue blocks confirmation. Repeating confirmation is safe.",
+                    responses=ORDER_NOT_FOUND | {
+                        409: {"model": OrderConflictOut, "description": "Order is not ready for receipt confirmation",
+                              "headers": NO_STORE},
+                    })
+def confirm_receipt(order_id: OrderId, buyer: BUYER, session: SESSION) -> BuyerOrderDetail:
+    return service.confirm_buyer_receipt(session, buyer, int(order_id))

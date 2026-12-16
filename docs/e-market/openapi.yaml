@@ -117,13 +117,25 @@ paths:
           minimum: 0
           default: 0
           title: Offset
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - featured
+          - popular
+          - rating
+          - price-low
+          type: string
+          default: featured
+          title: Sort
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductCollection'
+                $ref: '#/components/schemas/CatalogProductCollection'
               examples:
                 page:
                   summary: First page (limit=1)
@@ -660,7 +672,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProductCollection'
+                $ref: '#/components/schemas/SearchProductPage'
               examples:
                 results:
                   summary: q=tai nghe bluetooth&limit=1
@@ -1854,6 +1866,61 @@ paths:
         schema:
           type: string
       description: Link a verified Google identity to the signed-in buyer.
+  /api/v1/seller-applications/me:
+    get:
+      tags:
+      - Seller applications
+      summary: List Mine
+      operationId: listMySellerApplications
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationList'
+      security:
+      - AccessToken: []
+  /api/v1/seller-applications:
+    post:
+      tags:
+      - Seller applications
+      summary: Apply
+      operationId: submitSellerApplication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerApplicationCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      security:
+      - AccessToken: []
   /api/v1/cart:
     get:
       tags:
@@ -1892,7 +1959,10 @@ paths:
                         unit_price_vnd: '300000'
                         line_total_vnd: '300000'
                       subtotal_vnd: '300000'
+                      cod_shipping_fee_vnd: '0'
+                      cod_total_vnd: '300000'
                     subtotal_vnd: '300000'
+                    cod_total_vnd: '300000'
         '401':
           description: Buyer session required
           content:
@@ -1986,7 +2056,10 @@ paths:
                         unit_price_vnd: '300000'
                         line_total_vnd: '300000'
                       subtotal_vnd: '300000'
+                      cod_shipping_fee_vnd: '0'
+                      cod_total_vnd: '300000'
                     subtotal_vnd: '300000'
+                    cod_total_vnd: '300000'
         '401':
           description: Buyer session required
           content:
@@ -2305,6 +2378,17 @@ paths:
                 summary: Confirm one item
                 value:
                   confirmation_key: 826a74e3-6041-473e-98ec-810432345f47
+                  payment_method: cod
+                  delivery:
+                    recipient_name: Demo Buyer
+                    recipient_phone: 0912345678
+                    address_line: 12 Demo Street
+                    ward: Demo Ward
+                    district: Demo District
+                    province_code: HN
+                  shipping_fees:
+                  - shop_id: '4'
+                    shipping_fee_vnd: '0'
                   items:
                   - product_id: '1'
                     quantity: 1
@@ -2324,20 +2408,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CheckoutReceipt'
+                anyOf:
+                - $ref: '#/components/schemas/CodCheckoutReceipt'
+                - $ref: '#/components/schemas/VnpayCheckoutReceipt'
+                title: Response Confirmbuyercheckout
               examples:
                 created:
                   summary: First confirmation
                   value:
                     checkout_id: '4'
                     confirmed_at: '2026-12-08T15:52:42.062035Z'
-                    payment:
-                      amount_vnd: '300000'
-                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    payment_method: cod
+                    delivery:
+                      recipient_name: Demo Buyer
+                      recipient_phone: 0912345678
+                      address_line: 12 Demo Street
+                      ward: Demo Ward
+                      district: Demo District
+                      province_code: HN
+                    amount_due_vnd: '300000'
                     orders:
                     - shop_order_id: '4'
                       shop_id: '4'
-                      allocation_vnd: '300000'
+                      status: placed
+                      items_subtotal_vnd: '300000'
+                      shipping_fee_vnd: '0'
+                      amount_due_vnd: '300000'
+                      collection_status: pending_collection
                       items:
                       - product_id: '1'
                         purchased_name: 'You''re Not the Boss of Me: Brat-proofing
@@ -2465,20 +2562,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CheckoutReceipt'
+                anyOf:
+                - $ref: '#/components/schemas/CodCheckoutReceipt'
+                - $ref: '#/components/schemas/VnpayCheckoutReceipt'
+                title: Response 200 Confirmbuyercheckout
               examples:
                 replayed:
                   summary: 'Retry with the same key: original receipt'
                   value:
                     checkout_id: '4'
                     confirmed_at: '2026-12-08T15:52:42.062035Z'
-                    payment:
-                      amount_vnd: '300000'
-                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    payment_method: cod
+                    delivery:
+                      recipient_name: Demo Buyer
+                      recipient_phone: 0912345678
+                      address_line: 12 Demo Street
+                      ward: Demo Ward
+                      district: Demo District
+                      province_code: HN
+                    amount_due_vnd: '300000'
                     orders:
                     - shop_order_id: '4'
                       shop_id: '4'
-                      allocation_vnd: '300000'
+                      status: placed
+                      items_subtotal_vnd: '300000'
+                      shipping_fee_vnd: '0'
+                      amount_due_vnd: '300000'
+                      collection_status: pending_collection
                       items:
                       - product_id: '1'
                         purchased_name: 'You''re Not the Boss of Me: Brat-proofing
@@ -2521,7 +2631,10 @@ paths:
                           unit_price_vnd: '300000'
                           line_total_vnd: '300000'
                         subtotal_vnd: '300000'
+                        cod_shipping_fee_vnd: '0'
+                        cod_total_vnd: '300000'
                       subtotal_vnd: '300000'
+                      cod_total_vnd: '300000'
                 key_conflict:
                   summary: Same key, different items
                   value:
@@ -2529,14 +2642,14 @@ paths:
                     code: confirmation_key_conflict
       security:
       - AccessToken: []
-      description: 'Buy the reviewed items in one transaction: lock stock, re-check
-        prices, create one order per shop, and record payment.
+      description: 'Choose COD (cod) or VNPay sandbox (vnpay). Include the delivery
+        address and quoted shipping fee for each shop. COD creates orders awaiting
+        collection. VNPay reserves stock for 30 minutes pending payment confirmation.
 
 
-        **Idempotency:** generate `confirmation_key` (UUID v4) once per confirmation
-        and resend the same key on retry. The first call returns 201; a retry with
-        the same key and items returns 200 with the original receipt and creates nothing;
-        the same key with different items returns 409 `confirmation_key_conflict`.'
+        Generate one confirmation_key (UUID v4) per purchase. The first call returns
+        201. Retry the same request to get the receipt with 200. A different payment
+        method, delivery address or item list with the same key returns 409 confirmation_key_conflict.'
   /api/v1/checkouts/{checkout_id}:
     get:
       tags:
@@ -2559,20 +2672,34 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CheckoutReceipt'
+                anyOf:
+                - $ref: '#/components/schemas/CheckoutReceipt'
+                - $ref: '#/components/schemas/CodCheckoutReceipt'
+                - $ref: '#/components/schemas/VnpayCheckoutReceipt'
+                title: Response Getbuyercheckoutreceipt
               examples:
                 receipt:
                   summary: Receipt
                   value:
                     checkout_id: '4'
                     confirmed_at: '2026-12-08T15:52:42.062035Z'
-                    payment:
-                      amount_vnd: '300000'
-                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    payment_method: cod
+                    delivery:
+                      recipient_name: Demo Buyer
+                      recipient_phone: 0912345678
+                      address_line: 12 Demo Street
+                      ward: Demo Ward
+                      district: Demo District
+                      province_code: HN
+                    amount_due_vnd: '300000'
                     orders:
                     - shop_order_id: '4'
                       shop_id: '4'
-                      allocation_vnd: '300000'
+                      status: placed
+                      items_subtotal_vnd: '300000'
+                      shipping_fee_vnd: '0'
+                      amount_due_vnd: '300000'
+                      collection_status: pending_collection
                       items:
                       - product_id: '1'
                         purchased_name: 'You''re Not the Boss of Me: Brat-proofing
@@ -2720,7 +2847,8 @@ paths:
                   summary: One order
                   value:
                     items:
-                    - order_id: '4'
+                    - payment_method: vnpay
+                      order_id: '4'
                       checkout_id: '4'
                       shop:
                         name: Demo Bookshop
@@ -2848,6 +2976,7 @@ paths:
                 paid:
                   summary: Paid order
                   value:
+                    payment_method: vnpay
                     order_id: '4'
                     checkout_id: '4'
                     shop:
@@ -3120,8 +3249,456 @@ paths:
                     detail: This order can no longer be cancelled.
                     code: order_not_cancellable
       description: 'Custom method: cancel an order that has not been dispatched. Stock
-        is restored and the payment allocation reversed. Repeating the call returns
-        the cancelled order.'
+        is restored. The system voids the COD amount or queues a VNPay refund. Repeating
+        the call returns the cancelled order.'
+  /api/v1/orders/{order_id}/confirm-receipt:
+    post:
+      tags:
+      - Buyer orders
+      summary: Confirm Receipt
+      description: Confirm receipt of a shipped COD or VNPay order. COD requires recorded
+        collection. An open delivery issue blocks confirmation. Repeating confirmation
+        is safe.
+      operationId: confirmBuyerOrderReceipt
+      security:
+      - AccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+        '403':
+          description: Order request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '500':
+          description: Unexpected order error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Orders request failed
+        '503':
+          description: Orders temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Orders temporarily unavailable
+        '404':
+          description: Order not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Order is not ready for receipt confirmation
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderConflictOut'
+  /api/v1/orders/{order_id}/cases:
+    get:
+      tags:
+      - Order cases
+      summary: List Buyer Cases
+      operationId: listBuyerOrderCases
+      security:
+      - AccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseList'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+    post:
+      tags:
+      - Order cases
+      summary: Create Buyer Case
+      description: Report a missing delivery while shipping, or request a return within
+        7 days of receipt.
+      operationId: createBuyerOrderCase
+      security:
+      - AccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: List My Notifications
+      operationId: listMyNotifications
+      security:
+      - AccessToken: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_notification_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Notification Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '404':
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+  /api/v1/notifications/{notification_id}/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark My Notification Read
+      operationId: markMyNotificationRead
+      security:
+      - AccessToken: []
+      parameters:
+      - name: notification_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Notification Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '404':
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - notification_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/payments/vnpay/ipn:
+    get:
+      tags:
+      - VNPay sandbox
+      summary: Ipn
+      operationId: acceptVnpaySandboxIpn
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VnpayIpnResponse'
+  /api/v1/payments/vnpay/return:
+    get:
+      tags:
+      - VNPay sandbox
+      summary: Payment Return
+      operationId: returnFromVnpaySandbox
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/popular:
     get:
       tags:
@@ -4426,9 +5003,13 @@ paths:
         schema:
           anyOf:
           - enum:
+            - awaiting_payment
             - paid
+            - placed
+            - confirmed
             - shipping
             - completed
+            - delivered
             - cancelled
             type: string
           - type: 'null'
@@ -4463,7 +5044,8 @@ paths:
                   summary: One paid order
                   value:
                     items:
-                    - order_id: '4'
+                    - payment_method: vnpay
+                      order_id: '4'
                       checkout_id: '4'
                       status: paid
                       buyer_name: Demo Buyer
@@ -4650,13 +5232,125 @@ paths:
                       ctx:
                         pattern: ^[1-9][0-9]{0,18}$
       description: One order of the shop with items and status timestamps.
+  /api/v1/shops/{shop_id}/orders/{order_id}/confirm:
+    post:
+      tags:
+      - Seller center
+      summary: Confirm Cod Shop Order
+      description: 'Custom method: seller confirms a placed COD order. Repeating it
+        returns the current order.'
+      operationId: confirmCodShopOrder
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
+        '409':
+          description: The order is not in a state that allows this step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/shops/{shop_id}/orders/{order_id}/dispatch:
     post:
       tags:
       - Seller center
       summary: Dispatch Shop Order
-      description: 'Custom method: record dispatch (paid -> shipping). Repeating it
-        returns the current order.'
+      description: Dispatch a confirmed COD order or an order paid online. No request
+        body is required.
       operationId: dispatchShopOrder
       security:
       - AccessToken: []
@@ -4686,6 +5380,7 @@ paths:
                 shipping:
                   summary: Now shipping
                   value:
+                    payment_method: vnpay
                     order_id: '4'
                     checkout_id: '4'
                     status: shipping
@@ -4819,6 +5514,7 @@ paths:
                 completed:
                   summary: Delivered
                   value:
+                    payment_method: vnpay
                     order_id: '4'
                     checkout_id: '4'
                     status: completed
@@ -4836,6 +5532,118 @@ paths:
                       unit_price_vnd: '300000'
                       quantity: 1
                       line_total_vnd: '300000'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
+        '409':
+          description: The order is not in a state that allows this step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/shops/{shop_id}/orders/{order_id}/record-collection:
+    post:
+      tags:
+      - Seller center
+      summary: Record Cod Collection
+      description: Record COD collection after dispatch. The system creates a reference.
+        Repeating the call is safe.
+      operationId: recordCodCollection
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderDetail'
           headers:
             Cache-Control:
               schema:
@@ -5548,6 +6356,354 @@ paths:
                   summary: Dependency unavailable
                   value:
                     detail: Seller center temporarily unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/shops/{shop_id}/orders/{order_id}/cases:
+    get:
+      tags:
+      - Order cases
+      summary: List Seller Cases
+      operationId: listShopOrderCases
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseList'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Token of another role
+                  value:
+                    detail: Seller access required
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/shops/{shop_id}/order-cases/{case_id}/decide:
+    post:
+      tags:
+      - Order cases
+      summary: Decide Seller Case
+      description: Approve or reject a return request for this shop. Delivery issues
+        require admin review.
+      operationId: decideShopReturnCase
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/shops/{shop_id}/order-cases/{case_id}/mark-returned:
+    post:
+      tags:
+      - Order cases
+      summary: Mark Seller Returned
+      operationId: markShopOrderReturned
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/shops/{shop_id}/order-cases/{case_id}/record-refund:
+    post:
+      tags:
+      - Order cases
+      summary: Record Seller Refund
+      description: Record a manually verified COD refund with a reference; no bank
+        transfer is initiated.
+      operationId: recordShopCodRefund
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRecord'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
         '422':
           description: Validation Error
           content:
@@ -6284,6 +7440,109 @@ paths:
       security:
       - AccessToken: []
       description: Create a shop. Grant sellers access with PUT /admin/shops/{id}/members/{user_id}.
+  /api/v1/admin/shops/{shop_id}:
+    patch:
+      tags:
+      - Admin console
+      summary: Update Shop Shipping Fee
+      operationId: adminUpdateShopShippingFee
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopShippingFeeUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminShop'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/shops/{shop_id}/members:
     get:
       tags:
@@ -7246,56 +8505,64 @@ paths:
                     detail: Admin temporarily unavailable
       security:
       - AccessToken: []
-  /api/v1/assistant/replies:
-    post:
+  /api/v1/admin/seller-applications:
+    get:
       tags:
-      - Shopping assistant
-      summary: Reply
-      description: Interpret the shopper's need and budget, ask a clarifying question
-        when the budget or product is ambiguous, and otherwise return up to five eligible
-        listings with catalog-based reasons. Every suggestion is active, in stock,
-        and at or below the per-item cap.
-      operationId: replyShoppingAssistant
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AssistantRequest'
-        required: true
+      - Seller applications
+      summary: List Admin
+      operationId: adminListSellerApplications
+      security:
+      - AccessToken: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - pending
+            - approved
+            - rejected
+            type: string
+          - type: 'null'
+          default: pending
+          title: Status
       responses:
         '200':
           description: Successful Response
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-                const: no-store
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AssistantReply'
-        '429':
-          description: Too many assistant requests
+                $ref: '#/components/schemas/SellerApplicationList'
+        '422':
+          description: Validation Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CatalogError'
-              examples:
-                rate_limited:
-                  summary: Rate limit reached
-                  value:
-                    detail: Too many requests. Try again shortly.
-        '503':
-          description: Assistant temporarily unavailable
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/seller-applications/{application_id}/approve:
+    post:
+      tags:
+      - Seller applications
+      summary: Approve
+      operationId: adminApproveSellerApplication
+      security:
+      - AccessToken: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CatalogError'
-              examples:
-                unavailable:
-                  summary: Dependency unavailable
-                  value:
-                    detail: Catalog temporarily unavailable
+                $ref: '#/components/schemas/SellerApplicationOut'
         '422':
           description: Validation Error
           content:
@@ -7303,16 +8570,1081 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
               examples:
-                missing:
-                  summary: No messages
+                invalid:
+                  summary: Invalid input
                   value:
                     detail:
-                    - type: missing
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - application_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/seller-applications/{application_id}/reject:
+    post:
+      tags:
+      - Seller applications
+      summary: Reject
+      operationId: adminRejectSellerApplication
+      security:
+      - AccessToken: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Application Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerApplicationReject'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - application_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/order-cases:
+    get:
+      tags:
+      - Order cases
+      summary: List Admin Cases
+      operationId: adminListOrderCases
+      security:
+      - AccessToken: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - open
+            - approved
+            - rejected
+            - resolved_delivered
+            - resolved_cancelled
+            - returned
+            - refund_pending
+            - refunded
+            type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_case_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Case Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCasePage'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+  /api/v1/admin/order-cases/{case_id}/resolve:
+    post:
+      tags:
+      - Order cases
+      summary: Resolve Admin Case
+      description: Admin resolves a missing delivery or approves/rejects a return
+        request.
+      operationId: adminResolveOrderCase
+      security:
+      - AccessToken: []
+      parameters:
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - case_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/order-cases/{case_id}/mark-returned:
+    post:
+      tags:
+      - Order cases
+      summary: Mark Admin Returned
+      operationId: adminMarkOrderReturned
+      security:
+      - AccessToken: []
+      parameters:
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - case_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/order-cases/{case_id}/record-refund:
+    post:
+      tags:
+      - Order cases
+      summary: Record Admin Refund
+      operationId: adminRecordCodRefund
+      security:
+      - AccessToken: []
+      parameters:
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Case Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRecord'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCaseOut'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
+        '403':
+          description: Role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
+        '404':
+          description: Order or case not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Case state or policy conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - case_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/vnpay-refunds:
+    get:
+      tags:
+      - VNPay sandbox
+      summary: List Refunds
+      operationId: adminListVnpayRefunds
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VnpayRefundPage'
+      security:
+      - AccessToken: []
+  /api/v1/admin/vnpay-refunds/{refund_id}/send:
+    post:
+      tags:
+      - VNPay sandbox
+      summary: Send Refund
+      operationId: adminSendVnpayRefund
+      security:
+      - AccessToken: []
+      parameters:
+      - name: refund_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Refund Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VnpayRefundOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - refund_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/admin/vnpay-intents/{checkout_id}/reconcile:
+    post:
+      tags:
+      - VNPay sandbox
+      summary: Reconcile Payment
+      operationId: adminReconcileVnpayIntent
+      security:
+      - AccessToken: []
+      parameters:
+      - name: checkout_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Checkout Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response Adminreconcilevnpayintent
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - checkout_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+  /api/v1/assistant/sessions:
+    post:
+      tags:
+      - Shopping assistant
+      summary: Create Session
+      operationId: createAssistantSession
+      security:
+      - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSession'
+            examples:
+              create:
+                summary: Client-generated session UUID
+                value:
+                  session_id: 9b1edc4a-dcd7-4730-b36c-700912214986
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+              examples:
+                created:
+                  summary: New chat
+                  value:
+                    id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                    title: New chat
+                    created_at: '2026-12-15T09:19:58Z'
+                    updated_at: '2026-12-15T09:19:58Z'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
                       loc:
                       - body
-                      - messages
-                      msg: Field required
+                      - 1
+                      msg: JSON decode error
                       input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      description: Create a private shopping chat for the signed-in buyer. Retry with
+        the same session UUID to recover the session after a lost response.
+    get:
+      tags:
+      - Shopping assistant
+      summary: List Sessions
+      operationId: listAssistantSessions
+      security:
+      - AccessToken: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 140
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionPage'
+              examples:
+                history:
+                  summary: One saved chat
+                  value:
+                    items:
+                    - id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                      title: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      created_at: '2026-12-15T09:19:58Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                    next_cursor: null
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      description: List the buyer's saved chats, most recently updated first. Pass
+        next_cursor as cursor to load another page.
+  /api/v1/assistant/sessions/{session_id}:
+    get:
+      tags:
+      - Shopping assistant
+      summary: Get Session
+      operationId: getAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: before
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionDetail'
+              examples:
+                history:
+                  summary: Saved shirt search
+                  value:
+                    session:
+                      id: 9b1edc4a-dcd7-4730-b36c-700912214986
+                      title: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      created_at: '2026-12-15T09:19:58Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                    exchanges:
+                    - client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                      content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                      id: '12'
+                      status: completed
+                      retry_at: null
+                      created_at: '2026-12-15T09:20:00Z'
+                      updated_at: '2026-12-15T09:20:01Z'
+                      reply:
+                        message: I couldn't find an in-stock listing for “shirt” at
+                          or under 200,000 VND. Try a broader description or budget.
+                        needs_clarification: false
+                        query: shirt
+                        max_price_vnd: '200000'
+                        suggestions: []
+                        interpreter: llm
+                        outfit_brief: null
+                        outfits: []
+                    next_before: null
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      description: Reopen an owned chat and read recent exchanges. Pass next_before
+        as before to load older exchanges. Saved suggestions reflect the catalog at
+        the original reply time.
+    patch:
+      tags:
+      - Shopping assistant
+      summary: Rename Session
+      operationId: renameAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameSession'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+    delete:
+      tags:
+      - Shopping assistant
+      summary: Delete Session
+      operationId: deleteAssistantSession
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/assistant/sessions/{session_id}/messages:
+    post:
+      tags:
+      - Shopping assistant
+      summary: Send Message
+      operationId: sendAssistantMessage
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessage'
+            examples:
+              search:
+                summary: Search for a shirt under VND 200,000
+                value:
+                  client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                  content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+              outfit:
+                summary: Plan a beach outfit under VND 1,000,000
+                value:
+                  client_message_id: ccbecd83-d2f5-4d6c-95ed-04b23ece8533
+                  content: Plan a casual beach outfit for walking and dinner in hot
+                    weather under VND 1,000,000. I already own a straw hat.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeView'
+              examples:
+                completed:
+                  summary: Completed search with no eligible listings
+                  value:
+                    client_message_id: 13413d93-3a5b-423f-b0ee-ee09d2d7db0c
+                    content: Tôi muốn mua áo sơ mi dưới 200 nghìn
+                    id: '12'
+                    status: completed
+                    retry_at: null
+                    created_at: '2026-12-15T09:20:00Z'
+                    updated_at: '2026-12-15T09:20:01Z'
+                    reply:
+                      message: I couldn't find an in-stock listing for “shirt” at
+                        or under 200,000 VND. Try a broader description or budget.
+                      needs_clarification: false
+                      query: shirt
+                      max_price_vnd: '200000'
+                      suggestions: []
+                      interpreter: llm
+                      outfit_brief: null
+                      outfits: []
+                outfit:
+                  summary: Completed outfit within the shared budget
+                  value:
+                    client_message_id: ccbecd83-d2f5-4d6c-95ed-04b23ece8533
+                    content: Plan a casual beach outfit for walking and dinner in
+                      hot weather under VND 1,000,000. I already own a straw hat.
+                    id: '13'
+                    status: completed
+                    retry_at: null
+                    created_at: '2026-12-16T09:20:00Z'
+                    updated_at: '2026-12-16T09:20:01Z'
+                    reply:
+                      message: Here's one outfit for a beach walk and dinner. Item
+                        subtotal excludes shipping.
+                      needs_clarification: false
+                      query: null
+                      max_price_vnd: null
+                      suggestions: []
+                      interpreter: llm
+                      outfit_brief:
+                        occasion: beach trip
+                        activities: walking and dinner
+                        climate: hot
+                        style: casual
+                        owned:
+                        - straw hat
+                        total_budget_vnd: 1000000
+                      outfits:
+                      - option: A
+                        title: Beach dinner
+                        subtotal_vnd: '720000'
+                        missing: []
+                        pieces:
+                        - role: shirt
+                          product:
+                            id: '310'
+                            name: Ivory linen-blend shirt
+                            brand: null
+                            category_slug: thoi-trang
+                            shop:
+                              name: Demo Clothing Shop
+                              province_code: '01'
+                            unit_price_vnd: '300000'
+                            in_stock: true
+                            primary_image_url: null
+                        - role: shorts
+                          product:
+                            id: '311'
+                            name: Sand chino shorts
+                            brand: null
+                            category_slug: thoi-trang
+                            shop:
+                              name: Demo Clothing Shop
+                              province_code: '01'
+                            unit_price_vnd: '420000'
+                            in_stock: true
+                            primary_image_url: null
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Session not found
+        '409':
+          description: Session has an unresolved message or the message ID was reused
+        '429':
+          description: Assistant rate limit reached
+        '503':
+          description: Assistant temporarily unavailable. Retry with the same message
+            ID.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
+      description: Send one shopper message. Use a new client_message_id for each
+        new message. To retry, send the same UUID and content. A completed retry returns
+        its original exchange. The assistant loads saved context and uses hybrid search
+        for active, in-stock listings. It can search within a per-item cap or assemble
+        an outfit within a shared item budget before shipping.
+  /api/v1/assistant/sessions/{session_id}/exchanges/{exchange_id}/outfits/{option}/preview:
+    get:
+      tags:
+      - Shopping assistant
+      summary: Get Preview
+      operationId: getAssistantOutfitPreview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Exchange Id
+      - name: option
+        in: path
+        required: true
+        schema:
+          enum:
+          - A
+          - B
+          type: string
+          title: Option
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutfitPreviewResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Outfit or saved preview not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - exchange_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Read the saved mannequin preview for an outfit in the buyer's chat.
+        A 200 response contains the Base64 image and its media type. A 404 can mean
+        no preview has been generated yet.
+    post:
+      tags:
+      - Shopping assistant
+      summary: Create Preview
+      operationId: createAssistantOutfitPreview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Exchange Id
+      - name: option
+        in: path
+        required: true
+        schema:
+          enum:
+          - A
+          - B
+          type: string
+          title: Option
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutfitPreviewResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Outfit not found
+        '409':
+          description: Outfit does not have all the necessary catalog photos
+        '429':
+          description: Preview rate limit or provider quota reached
+        '503':
+          description: Mannequin preview temporarily unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - exchange_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Generate a mannequin preview using the catalog photos for a complete
+        outfit. Returns the saved image if one already exists for this exchange and
+        option. This operation uses a separate image provider from chat.
   /api/v1/health:
     get:
       tags:
@@ -7404,6 +9736,24 @@ components:
       - quantity
       - product_id
       title: AddCartItem
+    AdminCasePage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/OrderCaseOut'
+          type: array
+          title: Items
+        next_before_case_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Case Id
+      type: object
+      required:
+      - items
+      - next_before_case_id
+      title: AdminCasePage
     AdminCategory:
       properties:
         id:
@@ -7464,6 +9814,9 @@ components:
         province_code:
           type: string
           title: Province Code
+        cod_shipping_fee_vnd:
+          type: string
+          title: Cod Shipping Fee Vnd
         member_count:
           type: integer
           title: Member Count
@@ -7476,6 +9829,7 @@ components:
       - slug
       - name
       - province_code
+      - cod_shipping_fee_vnd
       - member_count
       - product_count
       title: AdminShop
@@ -7575,17 +9929,18 @@ components:
         needs_clarification:
           type: boolean
           title: Needs Clarification
+          default: false
         query:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Query
-          description: Search phrase the assistant used.
         max_price_vnd:
           anyOf:
           - type: string
             pattern: ^[1-9][0-9]*$
           - type: 'null'
           title: Max Price Vnd
-          description: Per-item cap applied to every suggestion.
         suggestions:
           items:
             $ref: '#/components/schemas/Suggestion'
@@ -7593,65 +9948,56 @@ components:
           title: Suggestions
         interpreter:
           type: string
-          enum:
-          - rules
-          - claude
+          const: llm
           title: Interpreter
-          description: Which interpreter extracted the constraints.
+          default: llm
+        outfit_brief:
+          anyOf:
+          - $ref: '#/components/schemas/OutfitBrief'
+          - type: 'null'
+        outfits:
+          items:
+            $ref: '#/components/schemas/Outfit'
+          type: array
+          title: Outfits
       type: object
       required:
       - message
-      - needs_clarification
-      - query
-      - max_price_vnd
-      - suggestions
-      - interpreter
       title: AssistantReply
-    AssistantRequest:
+    BuyerCodPayment:
       properties:
-        messages:
-          items:
-            $ref: '#/components/schemas/AssistantTurn'
-          type: array
-          maxItems: 12
-          minItems: 1
-          title: Messages
-        max_price_vnd:
-          anyOf:
-          - type: string
-            pattern: ^[1-9][0-9]{0,18}$
-          - type: 'null'
-          title: Max Price Vnd
-      additionalProperties: false
-      type: object
-      required:
-      - messages
-      title: AssistantRequest
-      description: 'Stateless conversation: the client sends the turns so far, ending
-        with the shopper''s message.'
-      examples:
-      - messages:
-        - content: Tôi cần tai nghe bluetooth dưới 500k
-          role: user
-    AssistantTurn:
-      properties:
-        role:
+        items_subtotal_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Items Subtotal Vnd
+        shipping_fee_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Shipping Fee Vnd
+        amount_due_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Due Vnd
+        collection_status:
           type: string
           enum:
-          - user
-          - assistant
-          title: Role
-        content:
-          type: string
-          maxLength: 1000
-          minLength: 1
-          title: Content
-      additionalProperties: false
+          - pending_collection
+          - collected
+          - voided
+          title: Collection Status
+        collected_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Collected At
       type: object
       required:
-      - role
-      - content
-      title: AssistantTurn
+      - items_subtotal_vnd
+      - shipping_fee_vnd
+      - amount_due_vnd
+      - collection_status
+      title: BuyerCodPayment
     BuyerOrderAllocation:
       properties:
         amount_vnd:
@@ -7684,17 +10030,44 @@ components:
         status:
           type: string
           enum:
+          - awaiting_payment
           - paid
+          - placed
+          - confirmed
           - shipping
           - completed
+          - delivered
           - cancelled
           title: Status
         placed_at:
           type: string
           format: date-time
           title: Placed At
+        payment_method:
+          type: string
+          enum:
+          - simulated
+          - cod
+          - vnpay
+          title: Payment Method
         allocation:
-          $ref: '#/components/schemas/BuyerOrderAllocation'
+          anyOf:
+          - $ref: '#/components/schemas/BuyerOrderAllocation'
+          - type: 'null'
+        cod_payment:
+          anyOf:
+          - $ref: '#/components/schemas/BuyerCodPayment'
+          - type: 'null'
+        delivery:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryAddress'
+          - type: 'null'
+        confirmed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirmed At
         dispatched_at:
           anyOf:
           - type: string
@@ -7713,6 +10086,16 @@ components:
             format: date-time
           - type: 'null'
           title: Cancelled At
+        carrier_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Carrier Name
+        tracking_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tracking Number
         items:
           items:
             $ref: '#/components/schemas/ReceiptItem'
@@ -7725,10 +10108,15 @@ components:
       - shop
       - status
       - placed_at
+      - payment_method
       - allocation
+      - delivery
+      - confirmed_at
       - dispatched_at
       - delivered_at
       - cancelled_at
+      - carrier_name
+      - tracking_number
       - items
       title: BuyerOrderDetail
     BuyerOrderPage:
@@ -7764,17 +10152,34 @@ components:
         status:
           type: string
           enum:
+          - awaiting_payment
           - paid
+          - placed
+          - confirmed
           - shipping
           - completed
+          - delivered
           - cancelled
           title: Status
         placed_at:
           type: string
           format: date-time
           title: Placed At
+        payment_method:
+          type: string
+          enum:
+          - simulated
+          - cod
+          - vnpay
+          title: Payment Method
         allocation:
-          $ref: '#/components/schemas/BuyerOrderAllocation'
+          anyOf:
+          - $ref: '#/components/schemas/BuyerOrderAllocation'
+          - type: 'null'
+        cod_payment:
+          anyOf:
+          - $ref: '#/components/schemas/BuyerCodPayment'
+          - type: 'null'
       type: object
       required:
       - order_id
@@ -7782,6 +10187,7 @@ components:
       - shop
       - status
       - placed_at
+      - payment_method
       - allocation
       title: BuyerOrderSummary
     BuyerProfile:
@@ -7922,11 +10328,21 @@ components:
           type: string
           pattern: ^(0|[1-9][0-9]*)$
           title: Subtotal Vnd
+        cod_shipping_fee_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Cod Shipping Fee Vnd
+        cod_total_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Cod Total Vnd
       type: object
       required:
       - shop
       - items
       - subtotal_vnd
+      - cod_shipping_fee_vnd
+      - cod_total_vnd
       title: CartGroup
     CartLine:
       properties:
@@ -7985,10 +10401,15 @@ components:
           type: string
           pattern: ^(0|[1-9][0-9]*)$
           title: Subtotal Vnd
+        cod_total_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Cod Total Vnd
       type: object
       required:
       - groups
       - subtotal_vnd
+      - cod_total_vnd
       title: CartOut
     CartQuantity:
       properties:
@@ -8020,6 +10441,54 @@ components:
       - province_code
       - id
       title: CartShop
+    CaseCreate:
+      properties:
+        kind:
+          type: string
+          enum:
+          - delivery_issue
+          - return_request
+          title: Kind
+        reason:
+          type: string
+          enum:
+          - not_received
+          - damaged
+          - wrong_item
+          - not_as_described
+          title: Reason
+        details:
+          type: string
+          maxLength: 1000
+          title: Details
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - reason
+      title: CaseCreate
+    CaseDecision:
+      properties:
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          - confirm_delivered
+          - cancel_delivery
+          title: Decision
+        reason:
+          type: string
+          maxLength: 1000
+          minLength: 5
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - decision
+      - reason
+      title: CaseDecision
     CatalogError:
       properties:
         detail:
@@ -8029,6 +10498,81 @@ components:
       required:
       - detail
       title: CatalogError
+    CatalogProductCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CatalogProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
+      type: object
+      required:
+      - items
+      - next_offset
+      - total_count
+      title: CatalogProductCollection
+    CatalogProductSummary:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        name:
+          type: string
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        category_slug:
+          type: string
+          title: Category Slug
+        shop:
+          $ref: '#/components/schemas/ShopSummary'
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        in_stock:
+          type: boolean
+          title: In Stock
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+        rating_average:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rating Average
+        rating_count:
+          type: integer
+          minimum: 0.0
+          title: Rating Count
+      type: object
+      required:
+      - id
+      - name
+      - brand
+      - category_slug
+      - shop
+      - unit_price_vnd
+      - in_stock
+      - primary_image_url
+      - rating_average
+      - rating_count
+      title: CatalogProductSummary
     CategoryCollection:
       properties:
         items:
@@ -8155,11 +10699,28 @@ components:
           type: array
           minItems: 1
           title: Items
+        delivery:
+          $ref: '#/components/schemas/DeliveryAddress'
+        payment_method:
+          type: string
+          enum:
+          - cod
+          - vnpay
+          title: Payment Method
+        shipping_fees:
+          items:
+            $ref: '#/components/schemas/QuotedShippingFee'
+          type: array
+          minItems: 1
+          title: Shipping Fees
       additionalProperties: false
       type: object
       required:
       - confirmation_key
       - items
+      - delivery
+      - payment_method
+      - shipping_fees
       title: CheckoutConfirmation
     CheckoutConflictOut:
       properties:
@@ -8174,7 +10735,7 @@ components:
           - price_changed
           - confirmation_key_conflict
           - total_out_of_range
-          - payment_declined
+          - shipping_fee_changed
           title: Code
         cart:
           anyOf:
@@ -8202,6 +10763,10 @@ components:
             $ref: '#/components/schemas/ReceiptOrder'
           type: array
           title: Orders
+        delivery:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryAddress'
+          - type: 'null'
       type: object
       required:
       - checkout_id
@@ -8246,6 +10811,151 @@ components:
       - rejected_calls
       - retry_after_seconds
       title: CircuitStatus
+    CodCheckoutReceipt:
+      properties:
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        confirmed_at:
+          type: string
+          format: date-time
+          title: Confirmed At
+        payment_method:
+          type: string
+          const: cod
+          title: Payment Method
+          default: cod
+        delivery:
+          $ref: '#/components/schemas/DeliveryAddress'
+        amount_due_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Due Vnd
+        orders:
+          items:
+            $ref: '#/components/schemas/CodReceiptOrder'
+          type: array
+          title: Orders
+      type: object
+      required:
+      - checkout_id
+      - confirmed_at
+      - delivery
+      - amount_due_vnd
+      - orders
+      title: CodCheckoutReceipt
+    CodReceiptOrder:
+      properties:
+        shop_order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Order Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        status:
+          type: string
+          enum:
+          - placed
+          - confirmed
+          - shipping
+          - delivered
+          - cancelled
+          title: Status
+        items_subtotal_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Items Subtotal Vnd
+        shipping_fee_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Shipping Fee Vnd
+        amount_due_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Due Vnd
+        collection_status:
+          type: string
+          enum:
+          - pending_collection
+          - collected
+          - voided
+          title: Collection Status
+        items:
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - shop_order_id
+      - shop_id
+      - status
+      - items_subtotal_vnd
+      - shipping_fee_vnd
+      - amount_due_vnd
+      - collection_status
+      - items
+      title: CodReceiptOrder
+    CreateSession:
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      title: CreateSession
+    DeliveryAddress:
+      properties:
+        recipient_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Recipient Name
+        recipient_phone:
+          type: string
+          title: Recipient Phone
+        address_line:
+          type: string
+          maxLength: 250
+          minLength: 1
+          title: Address Line
+        ward:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Ward
+        district:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: District
+        province_code:
+          type: string
+          maxLength: 16
+          minLength: 1
+          title: Province Code
+        delivery_note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Delivery Note
+      additionalProperties: false
+      type: object
+      required:
+      - recipient_name
+      - recipient_phone
+      - address_line
+      - ward
+      - district
+      - province_code
+      title: DeliveryAddress
     DependencyStatus:
       properties:
         name:
@@ -8267,6 +10977,55 @@ components:
       - status
       - detail
       title: DependencyStatus
+    ExchangeView:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Id
+        client_message_id:
+          type: string
+          format: uuid
+          title: Client Message Id
+        content:
+          type: string
+          title: Content
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+          - failed
+          title: Status
+        retry_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Retry At
+        reply:
+          anyOf:
+          - $ref: '#/components/schemas/AssistantReply'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - client_message_id
+      - content
+      - status
+      - retry_at
+      - reply
+      - created_at
+      - updated_at
+      title: ExchangeView
     FieldError:
       properties:
         field:
@@ -8340,6 +11099,219 @@ components:
       required:
       - amount
       title: Money
+    NotificationOut:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        kind:
+          type: string
+          enum:
+          - order_placed
+          - order_confirmed
+          - order_dispatched
+          - order_delivered
+          - order_cancelled
+          - cod_collected
+          - case_opened
+          - case_decided
+          - return_received
+          - refund_recorded
+          title: Kind
+        audience:
+          type: string
+          enum:
+          - buyer
+          - seller
+          - admin
+          title: Audience
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        case_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Case Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+      type: object
+      required:
+      - id
+      - kind
+      - audience
+      - order_id
+      - shop_id
+      - case_id
+      - created_at
+      - read_at
+      title: NotificationOut
+    NotificationPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/NotificationOut'
+          type: array
+          title: Items
+        unread_count:
+          type: integer
+          title: Unread Count
+        next_before_notification_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Notification Id
+      type: object
+      required:
+      - items
+      - unread_count
+      - next_before_notification_id
+      title: NotificationPage
+    OrderCaseList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/OrderCaseOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: OrderCaseList
+    OrderCaseOut:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        payment_method:
+          type: string
+          enum:
+          - cod
+          - vnpay
+          title: Payment Method
+        kind:
+          type: string
+          enum:
+          - delivery_issue
+          - return_request
+          title: Kind
+        reason:
+          type: string
+          enum:
+          - not_received
+          - damaged
+          - wrong_item
+          - not_as_described
+          title: Reason
+        details:
+          type: string
+          title: Details
+        status:
+          type: string
+          enum:
+          - open
+          - approved
+          - rejected
+          - resolved_delivered
+          - resolved_cancelled
+          - returned
+          - refund_pending
+          - refunded
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        decided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Decided At
+        decision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision
+        decision_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Reason
+        returned_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Returned At
+        stock_restored_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Stock Restored At
+        refund_amount_vnd:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Refund Amount Vnd
+        refunded_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Refunded At
+        refund_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refund Reference
+      type: object
+      required:
+      - id
+      - order_id
+      - shop_id
+      - payment_method
+      - kind
+      - reason
+      - details
+      - status
+      - created_at
+      - decided_at
+      - decision
+      - decision_reason
+      - returned_at
+      - stock_restored_at
+      - refund_amount_vnd
+      - refunded_at
+      - refund_reference
+      title: OrderCaseOut
     OrderConflictOut:
       properties:
         detail:
@@ -8350,6 +11322,7 @@ components:
           enum:
           - order_not_cancellable
           - inventory_capacity_exceeded
+          - order_not_receivable
           title: Code
       type: object
       required:
@@ -8376,6 +11349,125 @@ components:
       - oldest_pending_age_seconds
       - retried_pending
       title: OutboxStatus
+    Outfit:
+      properties:
+        option:
+          type: string
+          enum:
+          - A
+          - B
+          title: Option
+        title:
+          type: string
+          title: Title
+        pieces:
+          items:
+            $ref: '#/components/schemas/OutfitPiece'
+          type: array
+          title: Pieces
+        subtotal_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Subtotal Vnd
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+      type: object
+      required:
+      - option
+      - title
+      - pieces
+      - subtotal_vnd
+      - missing
+      title: Outfit
+    OutfitBrief:
+      properties:
+        occasion:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Occasion
+        activities:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Activities
+        climate:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Climate
+        style:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Style
+        owned:
+          items:
+            type: string
+            maxLength: 160
+            minLength: 1
+          type: array
+          maxItems: 5
+          title: Owned
+        total_budget_vnd:
+          anyOf:
+          - type: integer
+            maximum: 9.223372036854776e+18
+            minimum: 1.0
+          - type: 'null'
+          title: Total Budget Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - occasion
+      - activities
+      - climate
+      - style
+      - owned
+      - total_budget_vnd
+      title: OutfitBrief
+    OutfitPiece:
+      properties:
+        role:
+          type: string
+          title: Role
+        product:
+          $ref: '#/components/schemas/ProductSummary'
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - role
+      - product
+      title: OutfitPiece
+    OutfitPreviewResponse:
+      properties:
+        image_base64:
+          type: string
+          title: Image Base64
+        media_type:
+          type: string
+          const: image/jpeg
+          title: Media Type
+          default: image/jpeg
+      type: object
+      required:
+      - image_base64
+      title: OutfitPreviewResponse
     PageInfo:
       properties:
         limit:
@@ -8414,7 +11506,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_cursor:
@@ -8422,6 +11514,10 @@ components:
           - type: string
           - type: 'null'
           title: Next Cursor
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
         ranking_at:
           anyOf:
           - type: string
@@ -8432,25 +11528,9 @@ components:
       required:
       - items
       - next_cursor
+      - total_count
       - ranking_at
       title: PopularPage
-    ProductCollection:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/ProductSummary'
-          type: array
-          title: Items
-        next_offset:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Next Offset
-      type: object
-      required:
-      - items
-      - next_offset
-      title: ProductCollection
     ProductCreate:
       properties:
         name:
@@ -8930,6 +12010,22 @@ components:
       - messages
       - dead_letter
       title: QueueStatus
+    QuotedShippingFee:
+      properties:
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        shipping_fee_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Shipping Fee Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - shop_id
+      - shipping_fee_vnd
+      title: QuotedShippingFee
     RankingExpiredError:
       properties:
         detail:
@@ -9057,7 +12153,7 @@ components:
       properties:
         items:
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/CatalogProductSummary'
           type: array
           title: Items
         next_offset:
@@ -9065,6 +12161,10 @@ components:
           - type: integer
           - type: 'null'
           title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
         mode:
           type: string
           enum:
@@ -9075,8 +12175,21 @@ components:
       required:
       - items
       - next_offset
+      - total_count
       - mode
       title: RecommendedPage
+    RefundRecord:
+      properties:
+        refund_reference:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Refund Reference
+      additionalProperties: false
+      type: object
+      required:
+      - refund_reference
+      title: RefundRecord
     RegisterRequest:
       properties:
         email:
@@ -9101,6 +12214,18 @@ components:
       - full_name
       - password
       title: RegisterRequest
+    RenameSession:
+      properties:
+        title:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Title
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      title: RenameSession
     ReportReceipt:
       properties:
         id:
@@ -9418,6 +12543,28 @@ components:
       - products
       - categories
       title: SearchPreviews
+    SearchProductPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CatalogProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        total_count:
+          type: integer
+          minimum: 0.0
+          title: Total Count
+      type: object
+      required:
+      - items
+      - next_offset
+      - total_count
+      title: SearchProductPage
     SearchSubmissionInput:
       properties:
         submission_id:
@@ -9434,6 +12581,167 @@ components:
       - submission_id
       - query
       title: SearchSubmissionInput
+    SellerApplicationCreate:
+      properties:
+        shop_name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Shop Name
+        shop_slug:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          title: Shop Slug
+        province_code:
+          type: string
+          maxLength: 16
+          minLength: 1
+          pattern: ^[A-Z0-9-]+$
+          title: Province Code
+        contact_phone:
+          type: string
+          maxLength: 16
+          pattern: ^\+?[0-9]{9,15}$
+          title: Contact Phone
+      additionalProperties: false
+      type: object
+      required:
+      - shop_name
+      - shop_slug
+      - province_code
+      - contact_phone
+      title: SellerApplicationCreate
+    SellerApplicationList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SellerApplicationOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: SellerApplicationList
+    SellerApplicationOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        user_id:
+          type: string
+          title: User Id
+        applicant_name:
+          type: string
+          title: Applicant Name
+        applicant_email:
+          type: string
+          title: Applicant Email
+        shop_name:
+          type: string
+          title: Shop Name
+        shop_slug:
+          type: string
+          title: Shop Slug
+        province_code:
+          type: string
+          title: Province Code
+        contact_phone:
+          type: string
+          title: Contact Phone
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+        reviewed_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By
+        rejection_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rejection Reason
+        shop_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Shop Id
+      type: object
+      required:
+      - id
+      - user_id
+      - applicant_name
+      - applicant_email
+      - shop_name
+      - shop_slug
+      - province_code
+      - contact_phone
+      - status
+      - created_at
+      - reviewed_at
+      - reviewed_by
+      - rejection_reason
+      - shop_id
+      title: SellerApplicationOut
+    SellerApplicationReject:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: SellerApplicationReject
+    SellerCodPayment:
+      properties:
+        amount_due_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Due Vnd
+        collection_status:
+          type: string
+          enum:
+          - pending_collection
+          - collected
+          - voided
+          title: Collection Status
+        collected_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Collected At
+        collection_reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Collection Reference
+      type: object
+      required:
+      - amount_due_vnd
+      - collection_status
+      - collected_at
+      - collection_reference
+      title: SellerCodPayment
     SellerOrderDetail:
       properties:
         order_id:
@@ -9447,11 +12755,31 @@ components:
         status:
           type: string
           enum:
+          - awaiting_payment
           - paid
+          - placed
+          - confirmed
           - shipping
           - completed
+          - delivered
           - cancelled
           title: Status
+        payment_method:
+          type: string
+          enum:
+          - simulated
+          - cod
+          - vnpay
+          title: Payment Method
+        collection_status:
+          anyOf:
+          - type: string
+            enum:
+            - pending_collection
+            - collected
+            - voided
+          - type: 'null'
+          title: Collection Status
         buyer_name:
           type: string
           title: Buyer Name
@@ -9466,6 +12794,16 @@ components:
         item_count:
           type: integer
           title: Item Count
+        delivery:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryAddress'
+          - type: 'null'
+        confirmed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Confirmed At
         dispatched_at:
           anyOf:
           - type: string
@@ -9484,6 +12822,20 @@ components:
             format: date-time
           - type: 'null'
           title: Cancelled At
+        carrier_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Carrier Name
+        tracking_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tracking Number
+        cod_payment:
+          anyOf:
+          - $ref: '#/components/schemas/SellerCodPayment'
+          - type: 'null'
         items:
           items:
             $ref: '#/components/schemas/ReceiptItem'
@@ -9494,13 +12846,20 @@ components:
       - order_id
       - checkout_id
       - status
+      - payment_method
+      - collection_status
       - buyer_name
       - placed_at
       - total_vnd
       - item_count
+      - delivery
+      - confirmed_at
       - dispatched_at
       - delivered_at
       - cancelled_at
+      - carrier_name
+      - tracking_number
+      - cod_payment
       - items
       title: SellerOrderDetail
     SellerOrderPage:
@@ -9534,11 +12893,31 @@ components:
         status:
           type: string
           enum:
+          - awaiting_payment
           - paid
+          - placed
+          - confirmed
           - shipping
           - completed
+          - delivered
           - cancelled
           title: Status
+        payment_method:
+          type: string
+          enum:
+          - simulated
+          - cod
+          - vnpay
+          title: Payment Method
+        collection_status:
+          anyOf:
+          - type: string
+            enum:
+            - pending_collection
+            - collected
+            - voided
+          - type: 'null'
+          title: Collection Status
         buyer_name:
           type: string
           title: Buyer Name
@@ -9558,6 +12937,8 @@ components:
       - order_id
       - checkout_id
       - status
+      - payment_method
+      - collection_status
       - buyer_name
       - placed_at
       - total_vnd
@@ -9682,6 +13063,85 @@ components:
       required:
       - items
       title: SellerShopCollection
+    SendMessage:
+      properties:
+        client_message_id:
+          type: string
+          format: uuid
+          title: Client Message Id
+        content:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - client_message_id
+      - content
+      title: SendMessage
+    SessionDetail:
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionSummary'
+        exchanges:
+          items:
+            $ref: '#/components/schemas/ExchangeView'
+          type: array
+          title: Exchanges
+        next_before:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Next Before
+      type: object
+      required:
+      - session
+      - exchanges
+      - next_before
+      title: SessionDetail
+    SessionPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      - next_cursor
+      title: SessionPage
+    SessionSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - title
+      - created_at
+      - updated_at
+      title: SessionSummary
     ShopCreate:
       properties:
         slug:
@@ -9701,6 +13161,12 @@ components:
           minLength: 1
           pattern: ^[A-Z0-9-]+$
           title: Province Code
+        cod_shipping_fee_vnd:
+          type: integer
+          maximum: 1000000000.0
+          minimum: 0.0
+          title: Cod Shipping Fee Vnd
+          default: 0
       additionalProperties: false
       type: object
       required:
@@ -9755,6 +13221,18 @@ components:
       - name
       - province_code
       title: ShopRef
+    ShopShippingFeeUpdate:
+      properties:
+        cod_shipping_fee_vnd:
+          type: integer
+          maximum: 1000000000.0
+          minimum: 0.0
+          title: Cod Shipping Fee Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - cod_shipping_fee_vnd
+      title: ShopShippingFeeUpdate
     ShopSummary:
       properties:
         name:
@@ -9820,7 +13298,6 @@ components:
             type: string
           type: array
           title: Reasons
-          description: Explanations built only from current catalog fields.
       type: object
       required:
       - product
@@ -9901,6 +13378,202 @@ components:
       - msg
       - type
       title: ValidationError
+    VnpayCheckoutReceipt:
+      properties:
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        confirmed_at:
+          type: string
+          format: date-time
+          title: Confirmed At
+        payment_method:
+          type: string
+          const: vnpay
+          title: Payment Method
+          default: vnpay
+        intent_status:
+          type: string
+          enum:
+          - pending
+          - paid
+          - failed
+          - expired
+          - late_paid
+          title: Intent Status
+        amount_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Vnd
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        paid_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Paid At
+        payment_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Payment Url
+        delivery:
+          $ref: '#/components/schemas/DeliveryAddress'
+        orders:
+          items:
+            $ref: '#/components/schemas/VnpayReceiptOrder'
+          type: array
+          title: Orders
+      type: object
+      required:
+      - checkout_id
+      - confirmed_at
+      - intent_status
+      - amount_vnd
+      - expires_at
+      - delivery
+      - orders
+      title: VnpayCheckoutReceipt
+    VnpayIpnResponse:
+      properties:
+        RspCode:
+          type: string
+          title: Rspcode
+        Message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - RspCode
+      - Message
+      title: VnpayIpnResponse
+    VnpayReceiptOrder:
+      properties:
+        shop_order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Order Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        status:
+          type: string
+          enum:
+          - awaiting_payment
+          - paid
+          - shipping
+          - delivered
+          - completed
+          - cancelled
+          title: Status
+        items_subtotal_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Items Subtotal Vnd
+        shipping_fee_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Shipping Fee Vnd
+        amount_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Vnd
+        items:
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - shop_order_id
+      - shop_id
+      - status
+      - items_subtotal_vnd
+      - shipping_fee_vnd
+      - amount_vnd
+      - items
+      title: VnpayReceiptOrder
+    VnpayRefundOut:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        shop_order_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Shop Order Id
+        request_id:
+          type: string
+          title: Request Id
+        amount_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Vnd
+        status:
+          type: string
+          enum:
+          - pending
+          - sending
+          - confirmed
+          - failed
+          - needs_review
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        finalized_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finalized At
+        response_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Response Code
+        response_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Response Id
+      type: object
+      required:
+      - id
+      - checkout_id
+      - shop_order_id
+      - request_id
+      - amount_vnd
+      - status
+      - created_at
+      - finalized_at
+      - response_code
+      - response_id
+      title: VnpayRefundOut
+    VnpayRefundPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/VnpayRefundOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: VnpayRefundPage
   securitySchemes:
     AccessToken:
       type: http
@@ -9930,10 +13603,18 @@ tags:
 - name: Buyer cart
 - name: Buyer checkout
 - name: Buyer orders
+- name: Order cases
+  description: COD delivery disputes, returns, and manual refund evidence.
+- name: Notifications
+  description: Private, idempotent in-app order events.
+- name: VNPay sandbox
+  description: Signed sandbox IPN and admin refund reconciliation.
 - name: Reviews and reports
   description: Verified reviews after delivery, ratings, and abuse reports.
 - name: Seller center
   description: Shop-scoped fulfillment and listing management.
+- name: Seller applications
+  description: Buyer applications and admin approval for new shops.
 - name: Admin console
   description: Categories, staff accounts, shop memberships, moderation, operations.
 - name: Shopping assistant

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import signal
+import sys
 import time
 
 import httpx
@@ -102,7 +103,7 @@ def test_search_previews_and_checkout_are_rate_limited(catalog):
         response = client.get(path)
         assert response.status_code == 429 and int(response.headers["Retry-After"]) >= 1
         assert response.headers["Cache-Control"] == "no-store"
-    checkout = client.post("/api/v1/checkouts", json={}, headers={"Origin": os.environ.get("EMARKET_APP_ORIGIN", "")})
+    checkout = client.post("/api/v1/checkouts", json={}, headers={"Origin": os.environ.get("EMARKET_APP_ORIGIN", "http://127.0.0.1:5173")})
     assert checkout.status_code == 429
     spec = app.openapi()["paths"]
     assert "429" in spec["/api/v1/search"]["get"]["responses"]
@@ -233,6 +234,7 @@ def test_access_log_carries_request_fields(catalog, caplog):
     assert "private=query" not in record.getMessage()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="os.kill(SIGTERM) terminates the process on Windows")
 def test_sigterm_becomes_a_clean_keyboard_interrupt():
     previous = signal.getsignal(signal.SIGTERM)
     try:

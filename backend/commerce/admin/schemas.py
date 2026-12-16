@@ -78,6 +78,7 @@ class AdminShop(BaseModel):
     slug: str
     name: str
     province_code: str
+    cod_shipping_fee_vnd: str
     member_count: int
     product_count: int
 
@@ -92,6 +93,13 @@ class ShopCreate(BaseModel):
     slug: Slug
     name: Name
     province_code: Province
+    cod_shipping_fee_vnd: Annotated[int, Field(strict=True, ge=0, le=1_000_000_000)] = 0
+
+
+class ShopShippingFeeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cod_shipping_fee_vnd: Annotated[int, Field(strict=True, ge=0, le=1_000_000_000)]
 
 
 class ShopMembership(BaseModel):

@@ -23,6 +23,7 @@ class CartConflict(Exception):
 def cart_contents(session: Session, buyer_id: int) -> CartOut:
     groups = []
     total = 0
+    cod_total = 0
     for _, rows in groupby(queries.cart_rows(session, buyer_id), key=lambda row: row[1].id):
         items = []
         subtotal = 0
@@ -42,10 +43,12 @@ def cart_contents(session: Session, buyer_id: int) -> CartOut:
             ))
         groups.append(CartGroup(
             shop=CartShop(id=str(shop.id), name=shop.name, province_code=shop.province_code),
-            items=items, subtotal_vnd=str(subtotal),
+            items=items, subtotal_vnd=str(subtotal), cod_shipping_fee_vnd=str(shop.cod_shipping_fee_vnd),
+            cod_total_vnd=str(subtotal + shop.cod_shipping_fee_vnd),
         ))
         total += subtotal
-    return CartOut(groups=groups, subtotal_vnd=str(total))
+        cod_total += subtotal + shop.cod_shipping_fee_vnd
+    return CartOut(groups=groups, subtotal_vnd=str(total), cod_total_vnd=str(cod_total))
 
 
 def lock_cart(session: Session, buyer: CurrentBuyer, *, read: bool = False) -> None:

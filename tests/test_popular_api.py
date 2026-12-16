@@ -134,14 +134,14 @@ def test_view_ingestion_sessions_origin_and_limits(checkout_db, monkeypatch):
         with sessions.begin() as session:
             session.get(User, buyer_id).role = "seller"
             session.get(Inventory, int(second)).quantity = 0
-        assert signed.post(url, headers=buyer).status_code == 403
+        assert signed.post(url, headers=buyer).status_code == 204
         assert guest.post(f"/api/v1/products/{second}/views", headers=ORIGIN).status_code == 204
         assert guest.post("/api/v1/products/9223372036854775807/views", headers=ORIGIN).status_code == 404
         assert guest.post("/api/v1/products/01/views", headers=ORIGIN).status_code == 422
         with sessions() as session:
             events = session.scalars(select(OutboxEvent).where(OutboxEvent.routing_key == "product.viewed")
                                      .order_by(OutboxEvent.occurred_at)).all()
-            assert len(events) == 4 and all(event.occurred_at.tzinfo for event in events)
+            assert len(events) == 5 and all(event.occurred_at.tzinfo for event in events)
             guest_id = events[0].payload["guest_session_id"]
             assert events[1].payload == {"product_id": int(first), "guest_session_id": guest_id}
             assert events[2].payload == {"product_id": int(first), "shopper_id": buyer_id}

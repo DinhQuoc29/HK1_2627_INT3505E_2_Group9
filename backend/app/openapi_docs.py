@@ -25,25 +25,79 @@ _HEADPHONES = {
 _USER = {"id": "6", "email": "buyer@example.com", "full_name": "Demo Buyer", "role": "buyer", "google_linked": False}
 _SESSION = {"access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>",
             "token_type": "Bearer", "expires_in": 900, "user": _USER}
+_ASSISTANT_SESSION_ID = "9b1edc4a-dcd7-4730-b36c-700912214986"
+_ASSISTANT_CONTENT = "Tôi muốn mua áo sơ mi dưới 200 nghìn"
+_ASSISTANT_MESSAGE = {
+    "client_message_id": "13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+    "content": _ASSISTANT_CONTENT,
+}
+_ASSISTANT_SESSION = {
+    "id": _ASSISTANT_SESSION_ID, "title": _ASSISTANT_CONTENT,
+    "created_at": "2026-12-15T09:19:58Z", "updated_at": "2026-12-15T09:20:01Z",
+}
+_ASSISTANT_EXCHANGE = {
+    **_ASSISTANT_MESSAGE,
+    "id": "12", "status": "completed", "retry_at": None,
+    "created_at": "2026-12-15T09:20:00Z", "updated_at": "2026-12-15T09:20:01Z",
+    "reply": {"message": "I couldn't find an in-stock listing for “shirt” at or under 200,000 VND. "
+                         "Try a broader description or budget.", "needs_clarification": False,
+              "query": "shirt", "max_price_vnd": "200000", "suggestions": [], "interpreter": "llm",
+              "outfit_brief": None, "outfits": []},
+}
+_ASSISTANT_OUTFIT_MESSAGE = {
+    "client_message_id": "ccbecd83-d2f5-4d6c-95ed-04b23ece8533",
+    "content": "Plan a casual beach outfit for walking and dinner in hot weather under VND 1,000,000. "
+               "I already own a straw hat.",
+}
+_ASSISTANT_OUTFIT_EXCHANGE = {
+    **_ASSISTANT_OUTFIT_MESSAGE,
+    "id": "13", "status": "completed", "retry_at": None,
+    "created_at": "2026-12-16T09:20:00Z", "updated_at": "2026-12-16T09:20:01Z",
+    "reply": {
+        "message": "Here's one outfit for a beach walk and dinner. Item subtotal excludes shipping.",
+        "needs_clarification": False, "query": None, "max_price_vnd": None, "suggestions": [], "interpreter": "llm",
+        "outfit_brief": {"occasion": "beach trip", "activities": "walking and dinner", "climate": "hot",
+                         "style": "casual", "owned": ["straw hat"], "total_budget_vnd": 1000000},
+        "outfits": [{
+            "option": "A", "title": "Beach dinner", "subtotal_vnd": "720000", "missing": [],
+            "pieces": [
+                {"role": "shirt", "product": {**_BOOK, "id": "310", "name": "Ivory linen-blend shirt",
+                                              "category_slug": "thoi-trang", "unit_price_vnd": "300000",
+                                              "shop": {"name": "Demo Clothing Shop", "province_code": "01"},
+                                              "primary_image_url": None}},
+                {"role": "shorts", "product": {**_BOOK, "id": "311", "name": "Sand chino shorts",
+                                               "category_slug": "thoi-trang", "unit_price_vnd": "420000",
+                                               "shop": {"name": "Demo Clothing Shop", "province_code": "01"},
+                                               "primary_image_url": None}},
+            ],
+        }],
+    },
+}
 _CART_LINE = {
     "product_id": "1", "name": _BOOK["name"], "primary_image_url": _BOOK["primary_image_url"], "quantity": 1,
     "available_quantity": 25, "availability": "available", "unit_price_vnd": "300000", "line_total_vnd": "300000",
 }
-_CART = {"groups": [{"shop": {**_SHOP, "id": "4"}, "items": [_CART_LINE], "subtotal_vnd": "300000"}],
-         "subtotal_vnd": "300000"}
+_CART = {"groups": [{"shop": {**_SHOP, "id": "4"}, "items": [_CART_LINE], "subtotal_vnd": "300000",
+                     "cod_shipping_fee_vnd": "0", "cod_total_vnd": "300000"}],
+         "subtotal_vnd": "300000", "cod_total_vnd": "300000"}
 _CONFIRMATION_KEY = "826a74e3-6041-473e-98ec-810432345f47"
-_CHECKOUT_REQUEST = {"confirmation_key": _CONFIRMATION_KEY,
+_DELIVERY = {"recipient_name": "Demo Buyer", "recipient_phone": "0912345678", "address_line": "12 Demo Street",
+             "ward": "Demo Ward", "district": "Demo District", "province_code": "HN"}
+_CHECKOUT_REQUEST = {"confirmation_key": _CONFIRMATION_KEY, "payment_method": "cod", "delivery": _DELIVERY,
+                     "shipping_fees": [{"shop_id": "4", "shipping_fee_vnd": "0"}],
                      "items": [{"product_id": "1", "quantity": 1, "unit_price_vnd": "300000"}]}
 _RECEIPT_ITEM = {"product_id": "1", "purchased_name": _BOOK["name"], "unit_price_vnd": "300000", "quantity": 1,
                  "line_total_vnd": "300000"}
 _RECEIPT = {
     "checkout_id": "4", "confirmed_at": "2026-12-08T15:52:42.062035Z",
-    "payment": {"amount_vnd": "300000", "paid_at": "2026-12-08T15:52:42.062035Z"},
-    "orders": [{"shop_order_id": "4", "shop_id": "4", "allocation_vnd": "300000", "items": [_RECEIPT_ITEM]}],
+    "payment_method": "cod", "delivery": _DELIVERY, "amount_due_vnd": "300000",
+    "orders": [{"shop_order_id": "4", "shop_id": "4", "status": "placed", "items_subtotal_vnd": "300000",
+                "shipping_fee_vnd": "0", "amount_due_vnd": "300000", "collection_status": "pending_collection",
+                "items": [_RECEIPT_ITEM]}],
 }
-_BUYER_ORDER = {"order_id": "4", "checkout_id": "4", "shop": {**_SHOP, "id": "4"}, "status": "paid",
+_BUYER_ORDER = {"payment_method": "vnpay", "order_id": "4", "checkout_id": "4", "shop": {**_SHOP, "id": "4"}, "status": "paid",
                 "placed_at": "2026-12-08T15:52:42.062035Z", "allocation": {"amount_vnd": "300000", "reversed_at": None}}
-_SELLER_ORDER = {"order_id": "4", "checkout_id": "4", "status": "paid", "buyer_name": "Demo Buyer",
+_SELLER_ORDER = {"payment_method": "vnpay", "order_id": "4", "checkout_id": "4", "status": "paid", "buyer_name": "Demo Buyer",
                  "placed_at": "2026-12-08T15:52:42.062035Z", "total_vnd": "300000", "item_count": 1}
 
 
@@ -182,9 +236,43 @@ OPERATIONS: dict[str, dict[str, Any]] = {
         "responses": {"422": {"missing": _ex({"detail": [{"loc": ["body", "query"], "msg": "Field required",
                                                           "type": "missing"}]}, "Query missing")}},
     },
-    "replyShoppingAssistant": {
-        "responses": {"422": {"missing": _ex({"detail": [{"type": "missing", "loc": ["body", "messages"],
-                                                          "msg": "Field required", "input": {}}]}, "No messages")}},
+    "createAssistantSession": {
+        "description": "Create a private shopping chat for the signed-in buyer. Retry with the same session UUID "
+                       "to recover the session after a lost response.",
+        "request": {"create": _ex({"session_id": _ASSISTANT_SESSION_ID}, "Client-generated session UUID")},
+        "responses": {"201": {"created": _ex({**_ASSISTANT_SESSION, "title": "New chat",
+                                             "updated_at": _ASSISTANT_SESSION["created_at"]}, "New chat")}},
+    },
+    "listAssistantSessions": {
+        "description": "List the buyer's saved chats, most recently updated first. Pass next_cursor as cursor "
+                       "to load another page.",
+        "responses": {"200": {"history": _ex({"items": [_ASSISTANT_SESSION], "next_cursor": None}, "One saved chat")}},
+    },
+    "getAssistantSession": {
+        "description": "Reopen an owned chat and read recent exchanges. Pass next_before as before to load older "
+                       "exchanges. Saved suggestions reflect the catalog at the original reply time.",
+        "responses": {"200": {"history": _ex({"session": _ASSISTANT_SESSION, "exchanges": [_ASSISTANT_EXCHANGE],
+                                             "next_before": None}, "Saved shirt search")}},
+    },
+    "sendAssistantMessage": {
+        "description": "Send one shopper message. Use a new client_message_id for each new message. To retry, send "
+                       "the same UUID and content. A completed retry returns its original exchange. The assistant "
+                       "loads saved context and uses hybrid search for active, in-stock listings. It can search "
+                       "within a per-item cap or assemble an outfit within a shared item budget before shipping.",
+        "request": {"search": _ex(_ASSISTANT_MESSAGE, "Search for a shirt under VND 200,000"),
+                    "outfit": _ex(_ASSISTANT_OUTFIT_MESSAGE, "Plan a beach outfit under VND 1,000,000")},
+        "responses": {"200": {"completed": _ex(_ASSISTANT_EXCHANGE, "Completed search with no eligible listings"),
+                              "outfit": _ex(_ASSISTANT_OUTFIT_EXCHANGE, "Completed outfit within the shared budget")}},
+    },
+    "getAssistantOutfitPreview": {
+        "description": "Read the saved mannequin preview for an outfit in the buyer's chat. "
+                       "A 200 response contains the Base64 image and its media type. A 404 can mean no preview "
+                       "has been generated yet.",
+    },
+    "createAssistantOutfitPreview": {
+        "description": "Generate a mannequin preview using the catalog photos for a complete outfit. "
+                       "Returns the saved image if one already exists for this exchange and option. "
+                       "This operation uses a separate image provider from chat.",
     },
     "recordProductView": {
         "responses": {"429": {"too_many": _ex(_error("Too many product views"), "View rate limit reached")}},
@@ -221,12 +309,12 @@ OPERATIONS: dict[str, dict[str, Any]] = {
     "removeBuyerCartItem": {"description": "Remove a line from the cart. Returns the updated cart; safe to repeat."},
     # ---------------------------------------------------------------- checkout and orders
     "confirmBuyerCheckout": {
-        "description": "Buy the reviewed items in one transaction: lock stock, re-check prices, create one order "
-                       "per shop, and record payment.\n\n"
-                       "**Idempotency:** generate `confirmation_key` (UUID v4) once per confirmation and resend the "
-                       "same key on retry. The first call returns 201; a retry with the same key and items returns "
-                       "200 with the original receipt and creates nothing; the same key with different items "
-                       "returns 409 `confirmation_key_conflict`.",
+        "description": "Choose COD (cod) or VNPay sandbox (vnpay). Include the delivery address and quoted "
+                       "shipping fee for each shop. COD creates orders awaiting collection. VNPay reserves "
+                       "stock for 30 minutes pending payment confirmation.\n\n"
+                       "Generate one confirmation_key (UUID v4) per purchase. The first call returns 201. "
+                       "Retry the same request to get the receipt with 200. A different payment method, "
+                       "delivery address or item list with the same key returns 409 confirmation_key_conflict.",
         "request": {"confirm": _ex(_CHECKOUT_REQUEST, "Confirm one item")},
         "responses": {
             "201": {"created": _ex(_RECEIPT, "First confirmation")},
@@ -257,8 +345,8 @@ OPERATIONS: dict[str, dict[str, Any]] = {
         },
     },
     "cancelBuyerOrder": {
-        "description": "Custom method: cancel an order that has not been dispatched. Stock is restored and the "
-                       "payment allocation reversed. Repeating the call returns the cancelled order.",
+        "description": "Custom method: cancel an order that has not been dispatched. Stock is restored. The system "
+                       "voids the COD amount or queues a VNPay refund. Repeating the call returns the cancelled order.",
         "responses": {"409": {"not_cancellable": _ex(_error("This order can no longer be cancelled.",
                                                             "order_not_cancellable"), "Already dispatched")}},
     },

@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from backend.commerce.accounts.models import User
 from backend.commerce.catalog.models import Category, Inventory, Product, ProductImage, Shop, ShopMember
-from backend.commerce.orders.models import Checkout, OrderItem, PaymentAllocation, ShopOrder
+from backend.commerce.orders.models import Checkout, CodOrderPayment, OrderItem, PaymentAllocation, ShopOrder, VnpayOrderAmount
 
 
 def member_shops(session: Session, user_id: int) -> list[Shop]:
@@ -23,12 +23,17 @@ def _order_headers(shop_id: int):
         .where(OrderItem.shop_order_id == ShopOrder.id).scalar_subquery()
     )
     return (
-        select(ShopOrder, Checkout, User.full_name, PaymentAllocation.amount, item_count)
+        select(ShopOrder, Checkout, User.full_name,
+               func.coalesce(PaymentAllocation.amount, CodOrderPayment.amount_due_vnd,
+                             VnpayOrderAmount.amount_vnd), item_count,
+               CodOrderPayment.collection_status)
         .select_from(ShopOrder)
         .join(Checkout, Checkout.id == ShopOrder.checkout_id)
         .join(User, User.id == Checkout.buyer_id)
-        .join(PaymentAllocation, (PaymentAllocation.shop_order_id == ShopOrder.id)
+        .outerjoin(PaymentAllocation, (PaymentAllocation.shop_order_id == ShopOrder.id)
               & (PaymentAllocation.checkout_id == ShopOrder.checkout_id))
+        .outerjoin(CodOrderPayment, CodOrderPayment.shop_order_id == ShopOrder.id)
+        .outerjoin(VnpayOrderAmount, VnpayOrderAmount.shop_order_id == ShopOrder.id)
         .where(ShopOrder.shop_id == shop_id)
     )
 

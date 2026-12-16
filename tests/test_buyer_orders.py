@@ -12,21 +12,19 @@ from backend.commerce.accounts import authentication
 from backend.commerce.accounts.models import User
 from backend.commerce.catalog.models import Inventory, Product
 from backend.commerce.orders import queries, service
-from backend.commerce.orders.models import OrderItem, Payment, PaymentAllocation, ShopOrder
+from backend.commerce.orders.models import OrderItem, Payment, PaymentAllocation, ShopOrder, VnpayRefund
 from backend.messaging.outbox import OutboxEvent
 from backend.messaging.rabbitmq import EventEnvelope, declare_topology
 from backend.messaging.relay import relay_once
 
-from test_buyer_checkout import ORIGIN, SIGNING_KEY, checkout_db, pay, register, reviewed_cart
+from test_buyer_checkout import ORIGIN, SIGNING_KEY, checkout_db, pay, paid_checkout, register, reviewed_cart
 
 ORDERS = "/api/v1/orders"
 CANCELLED = "order.cancelled"
 
 
 def purchase(client, buyer, products):
-    result = pay(client, buyer, reviewed_cart(client, buyer, products))
-    assert result.status_code == 201, result.text
-    return result.json()
+    return paid_checkout(client, buyer, reviewed_cart(client, buyer, products))
 
 
 def cancel(client, buyer, order_id):
@@ -96,7 +94,7 @@ def test_orders_authorization_validation_and_contract(checkout_db):
         assert cancel(client, other, order_id).status_code == 404
         with sessions.begin() as session:
             session.get(User, other_id).role = "seller"
-        assert client.get(ORDERS, headers=other).status_code == 403
+        assert client.get(ORDERS, headers=other).json()["items"] == []
         paths = client.get("/openapi.json").json()["paths"]
         for path, method in ((ORDERS, "get"), (ORDERS + "/{order_id}", "get"), (ORDERS + "/{order_id}/cancel", "post")):
             operation = paths[path][method]
@@ -124,7 +122,8 @@ def test_concurrent_cancellations_restore_one_order_only(checkout_db):
     assert first_reply.headers["Cache-Control"] == "no-store"
     result = first_reply.json()
     assert result == second_reply.json()
-    assert result["status"] == "cancelled" and result["cancelled_at"] == result["allocation"]["reversed_at"]
+    assert result["status"] == "cancelled" and result["cancelled_at"]
+    assert result["allocation"]["reversed_at"] is None
     assert result["allocation"]["amount_vnd"] == "60"
     with sessions() as session:
         assert session.get(Inventory, int(first)).quantity == 2
@@ -132,11 +131,15 @@ def test_concurrent_cancellations_restore_one_order_only(checkout_db):
         assert session.get(ShopOrder, int(sibling)).status == "paid"
         assert session.get(ShopOrder, int(sibling)).cancelled_at is None
         assert session.get(PaymentAllocation, int(sibling)).reversed_at is None
+        assert len(session.scalars(select(VnpayRefund)).all()) == 1
         assert session.get(Payment, int(receipt["checkout_id"])).amount == 100
         assert [event.payload for event in cancelled_events(session)] == [{"shop_order_id": int(target)}]
     with TestClient(app) as client:
         assert cancel(client, buyer, target).json() == result
-        assert client.get(f"/api/v1/checkouts/{receipt['checkout_id']}", headers=buyer).json() == receipt
+        updated = client.get(f"/api/v1/checkouts/{receipt['checkout_id']}", headers=buyer).json()
+        assert updated["orders"][0]["status"] == "cancelled"
+        assert updated["orders"][1] == receipt["orders"][1]
+        assert updated["amount_vnd"] == receipt["amount_vnd"]
 
 
 def test_cancellation_rolls_back_and_restores_missing_withdrawn_inventory(checkout_db, monkeypatch):
@@ -202,6 +205,7 @@ def test_cancellation_rejects_partial_restock_and_incomplete_purchase_records(ch
             assert session.get(ShopOrder, order_id).status == "paid"
             assert session.get(PaymentAllocation, order_id).reversed_at is None
             assert not cancelled_events(session)
+            assert session.scalar(select(VnpayRefund)) is None
 
 
 @pytest.mark.parametrize("winner", ["dispatch", "cancel"])

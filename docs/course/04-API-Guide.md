@@ -38,7 +38,7 @@ curl -s 'http://127.0.0.1:8000/api/v2/products?limit=2&fields=name,price'
 | Làm mới | `POST /api/v1/auth/tokens` (gửi kèm cookie) | Xoay vòng refresh token; token cũ bị vô hiệu |
 | Đăng xuất | `DELETE /api/v1/auth/sessions/current` | Session bị thu hồi, access token cũ không còn dùng được |
 
-**Quy tắc bắt buộc cho request thay đổi dữ liệu ở vùng riêng tư** (cart, checkout, orders, reviews,
+**Quy tắc bắt buộc cho request thay đổi dữ liệu ở vùng riêng tư** (assistant, cart, checkout, orders, reviews,
 seller center, admin, tài khoản): gửi header `Origin` trùng với `EMARKET_APP_ORIGIN` (chống CSRF vì refresh
 token nằm trong cookie). Thiếu hoặc sai → `403 Request origin is not allowed`.
 
@@ -50,7 +50,7 @@ nhân sự qua `POST /api/v1/admin/users`.
 
 | Chủ đề | Quy ước |
 |---|---|
-| Id | Chuỗi số thập phân (`"12"`) |
+| Id | Chuỗi số thập phân (`"12"`) hoặc UUID cho phiên trò chuyện và khóa tin nhắn do client tạo |
 | Tiền | v1: chuỗi VND nguyên (`"249000"`); v2: `{"amount": 249000, "currency": "VND"}` |
 | Thời gian | ISO 8601 có múi giờ |
 | Lỗi | `{"detail": "...", "code": "..."}`; 422 validation trả mảng vị trí lỗi |
@@ -85,24 +85,55 @@ GET /api/v1/search?q=tai%20nghe%20bluetooth&max_price_vnd=500000&min_rating=4
   "in_stock":true,"primary_image_url":"https://…"}],"next_offset":null}
 ```
 
-**Trợ lý mua sắm**
+### Trợ lý mua sắm
+
+Đăng nhập bằng tài khoản buyer. Đặt `GROQ_API_KEY` trong tệp `.env` của backend và chạy cả API lẫn
+dịch vụ tìm kiếm. Mỗi phiên lưu lịch sử hội thoại và các gợi ý để người mua có thể mở lại.
 
 ```http
-POST /api/v1/assistant/replies
+POST /api/v1/assistant/sessions
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
 Content-Type: application/json
 
-{"messages":[{"role":"user","content":"Tôi cần tai nghe bluetooth dưới 500k"}]}
+{"session_id":"9b1edc4a-dcd7-4730-b36c-700912214986"}
 ```
+
+```http
+POST /api/v1/assistant/sessions/9b1edc4a-dcd7-4730-b36c-700912214986/messages
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
+Content-Type: application/json
+
+{"client_message_id":"13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+ "content":"Tôi muốn mua áo sơ mi dưới 200 nghìn"}
+```
+
+Ví dụ khi không có sản phẩm phù hợp:
+
 ```json
-{"message":"Here are 5 in-stock listings for “headphones bluetooth” at or under 500,000 VND.",
- "needs_clarification":false,"query":"headphones bluetooth","max_price_vnd":"500000",
- "suggestions":[{"product":{"id":"2027", "…": "…"},
-   "reasons":["Listing mentions “headphones”, “bluetooth”.","Category: Audio Equipment. Brand: Perytong.",
-              "Price 500,000 VND, within your 500,000 VND limit.","25 in stock from Demo Electronics Shop (01)."]}],
- "interpreter":"rules"}
+{"id":"12","client_message_id":"13413d93-3a5b-423f-b0ee-ee09d2d7db0c",
+ "content":"Tôi muốn mua áo sơ mi dưới 200 nghìn","status":"completed","retry_at":null,
+ "created_at":"2026-12-15T09:20:00Z","updated_at":"2026-12-15T09:20:01Z",
+ "reply":{"message":"I couldn't find an in-stock listing for “shirt” at or under 200,000 VND. Try a broader description or budget.","needs_clarification":false,
+          "query":"shirt","max_price_vnd":"200000","suggestions":[],"interpreter":"llm"}}
 ```
-Nếu ngân sách mơ hồ ("2 cái mũ, 200k tổng") API trả `needs_clarification: true` và câu hỏi; client gửi lại
-toàn bộ hội thoại kèm câu trả lời.
+
+- Dùng `GET /api/v1/assistant/sessions` để lấy danh sách phiên. Truyền `next_cursor` dưới dạng `cursor` để lấy trang tiếp theo.
+- Dùng `GET /api/v1/assistant/sessions/{session_id}` để mở lại phiên. Truyền `next_before` dưới dạng `before` để đọc tin nhắn cũ hơn.
+- Khi `reply.needs_clarification` là `true`, gửi câu trả lời với UUID tin nhắn mới. Backend tự tải ngữ cảnh đã lưu.
+- Nếu nhận `429`, `503` hoặc mất kết nối, thử lại với UUID và nội dung tin nhắn cũ. Tuân theo `Retry-After` nếu có. Nếu nhận `409` do phiên còn lượt đang xử lý, mở lại phiên để kiểm tra trạng thái.
+- Sau khi thiết lập khóa Groq, chạy thư mục Postman **02 Authentication**, rồi **Assistant sessions (optional)** với biến `runAssistant=true`.
+
+Để thử gợi ý trang phục, gửi tin nhắn `Gợi ý trang phục đi biển dưới 1 triệu, để đi dạo và ăn tối. Tôi đã có mũ rơm.` với UUID mới. `reply.outfits` chứa tối đa hai phương án. Mỗi phương án có `subtotal_vnd` cho tổng giá sản phẩm trước phí giao hàng và `missing` cho các món còn thiếu. Dùng `option` và ID của lượt trả lời để tạo hoặc mở lại ảnh của phương án:
+
+```http
+POST /api/v1/assistant/sessions/{session_id}/exchanges/{exchange_id}/outfits/{option}/preview
+Authorization: Bearer <access_token>
+Origin: http://127.0.0.1:5173
+```
+
+API trả về `image_base64` và `media_type`. Gọi `GET` cùng đường dẫn để xem ảnh đã lưu. Ảnh cần cấu hình Cloudflare Workers AI trên backend. Người mua vẫn có thể dùng các gợi ý và giỏ hàng khi tính năng tạo ảnh tạm thời không khả dụng.
 
 **Seller cập nhật giá an toàn**
 
@@ -122,11 +153,12 @@ Gửi lại `If-Match: "1"` → `412 {"detail":"…","code":"version_mismatch"}`
 1. `POST /auth/sessions` → lưu `access_token`.
 2. `GET /api/v2/products?fields=name,price,availability` → hiển thị; `GET /api/v1/products/{id}` khi mở chi tiết.
 3. `POST /cart/items {"product_id","quantity"}`; `GET /cart` để lấy giá hiện tại theo shop.
-4. Sinh `confirmation_key = uuid4()` **một lần**, `POST /checkouts {confirmation_key, items:[{product_id, quantity, unit_price_vnd}]}`.
-   - `201` → lưu `checkout_id`; mất kết nối → gửi lại y nguyên (nhận `200` + receipt gốc).
-   - `409 price_changed` → hiển thị giá mới, người dùng xác nhận → khóa **mới**.
-5. Theo dõi `GET /orders/{order_id}` (paid → shipping → completed) và cho phép `POST /orders/{id}/cancel` khi còn `paid`.
-6. Khi `completed`: `POST /reviews {order_id, product_id, rating, body}`.
+4. Sinh `confirmation_key = uuid4()` **một lần**. Gửi `POST /checkouts` với khóa này, `items`, `delivery`, `payment_method` (`cod` hoặc `vnpay`) và `shipping_fees` gồm `shop_id`, `shipping_fee_vnd` lấy từ `group.shop.id`, `group.cod_shipping_fee_vnd`.
+   - Khi nhận `201`, lưu `checkout_id`. Nếu mất kết nối, gửi lại y nguyên để nhận `200` và biên nhận.
+   - Khi nhận `409 price_changed` hoặc `shipping_fee_changed`, hiển thị giá mới và tạo khóa mới sau khi người dùng xác nhận.
+   - Nếu thiếu `payment_method` hoặc gửi `simulated`, API trả `422`.
+5. Theo dõi `GET /orders/{order_id}`. COD đi từ `placed` → `confirmed` → `shipping` → `delivered`. Với VNPay sandbox, mở `payment_url` và chờ hệ thống xác minh thanh toán để chuyển từ `awaiting_payment` sang `paid` trước khi gửi hàng.
+6. Người mua có thể gửi `POST /reviews` khi đơn COD ở trạng thái `delivered` hoặc đơn trả trước ở trạng thái `completed`.
 
 Toàn bộ workflow (kèm seller và admin) có sẵn trong [Postman collection](../postman/E-Market.postman_collection.json):
 

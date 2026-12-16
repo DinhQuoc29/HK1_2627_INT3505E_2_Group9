@@ -84,7 +84,7 @@ def test_category_descendants_empty_and_unknown(catalog):
     assert page["items"][0]["in_stock"] is False
     assert client.get(f"/api/v1/products/{product_id}").json()["image_urls"] == []
     assert client.get("/api/v1/products?category=catalog-fixture-empty").json() == {
-        "items": [], "next_offset": None,
+        "items": [], "next_offset": None, "total_count": 0,
     }
     unknown = client.get("/api/v1/products?category=catalog-fixture-unknown")
     assert unknown.status_code == 404
@@ -103,7 +103,9 @@ def test_pagination_on_seed(catalog):
     assert second["next_offset"] == 120
     last = client.get("/api/v1/products?offset=2999").json()
     assert len(last["items"]) == 1 and last["next_offset"] is None
-    assert client.get("/api/v1/products?offset=3000").json() == {"items": [], "next_offset": None}
+    assert client.get("/api/v1/products?offset=3000").json() == {
+        "items": [], "next_offset": None, "total_count": 3000,
+    }
 
 
 def test_product_reads_live_price_stock_and_ordered_images(catalog):

@@ -19,8 +19,10 @@ from backend.messaging.rabbitmq import (
 from .backfill import pending_embeddings, store_embeddings
 from .embeddings import MiniLMEncoder
 from .events import apply_search_event
+from .index import sync_qdrant
 from .models import SearchIndexState
 from .phrase_embeddings import pending_category_phrases, store_category_phrases
+from .qdrant import QdrantStore
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +32,8 @@ def consume_once(sessions: sessionmaker[Session], channel: Channel, publisher: C
                             dead_letter_queue=SEARCH_DEAD_LETTER_QUEUE, apply_event=apply_search_event, wait=sleep)
 
 
-def maintain_embeddings(sessions: sessionmaker[Session], stop: Event) -> None:
+def maintain_embeddings(sessions: sessionmaker[Session], stop: Event, store: QdrantStore | None = None) -> None:
+    store = store or QdrantStore()
     encoder = None
     last_generation = None
     while not stop.is_set():
@@ -51,6 +54,8 @@ def maintain_embeddings(sessions: sessionmaker[Session], stop: Event) -> None:
                     if pending:
                         written = store_embeddings(sessions, encoder, pending)
                         logger.info("search_embeddings_updated requested=%d written=%d", len(pending), written)
+                store.ensure_collection()
+                sync_qdrant(sessions, store)
                 last_generation = generation
         except Exception as exc:
             logger.warning("search_embedding_retry error=%s", type(exc).__name__)

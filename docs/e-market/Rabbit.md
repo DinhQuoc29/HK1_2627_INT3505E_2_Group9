@@ -11,8 +11,8 @@ A producer creates an event when a marketplace change or activity is recorded. I
 | Catalog | Listing creation, edits, and withdrawal from the seller center (`listing.*`), withdrawal by admin moderation (`listing.withdrawn`), and category creation, renames, and moves from the admin console (`category.*`). Listing edits include brand and category assignment. |
 | Shopper activity | A product view by an authenticated shopper or a guest with a server-issued session ID. |
 | Cart | A shopper adds a product to their cart. |
-| Checkout | Successful simulated payment. Creates one event for each paid shop order in the checkout transaction. |
-| Orders | Cancellation of a paid shop order. Creates the event in the same transaction as the status change, stock restoration, and allocation reversal. |
+| VNPay | Verified payment creates one event per paid shop order in the settlement transaction. |
+| Orders | Buyer cancellation creates the event in the same transaction as the status change, stock restoration and COD void or VNPay refund request. |
 | Search | A submitted, nonempty search query. For Recommended, a submission records the buyer ID when a valid buyer session is present. Search previews and placeholder display do not produce this event. |
 
 ## 2. Publishers
@@ -49,8 +49,8 @@ The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `s
 | `category.moved` | An admin changes a category's parent. Search updates hierarchy and scope. Text embeddings depend on the assigned name, so unchanged text can reuse its vector. | `category_id`, `source_version` | Homepage, Search, Product page |
 | `product.viewed` | A product view is recorded. | Product ID and shopper ID or server-issued guest session ID | Homepage |
 | `cart.item_added` | A cart addition is recorded. | Shopper ID, product ID | Homepage |
-| `order.paid` | Successful checkout commits a shop order as `paid`. | Shop order ID | Homepage |
-| `order.cancelled` | A paid shop order is canceled. | Shop order ID | Homepage |
+| `order.paid` | Verified VNPay settlement commits a shop order as `paid`. | Shop order ID | Homepage |
+| `order.cancelled` | A buyer cancels an eligible shop order. | Shop order ID | Homepage |
 | `search.submitted` | A shopper submits a nonempty query. | `submission_id` (UUID) | Search counts the phrase. Homepage schedules a profile refresh when the submission belongs to a signed-in buyer. |
 
 Both order events cause the homepage worker to reconcile the shop order's contribution by order and product. A canceled order contributes zero to Popular and Recommended, even if its paid event arrives later. Recorded delivery completes fulfillment and establishes review eligibility.
