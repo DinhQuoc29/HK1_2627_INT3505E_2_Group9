@@ -1,0 +1,154 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CatalogRequestError, fetchProduct, type ProductDetail as Product } from "../api/catalog";
+import { recordProductView } from "../api/popular";
+import type { AccountState } from "./BuyerAccount";
+import { Icon, StorefrontSymbol } from "../icons";
+import { CartAction } from "./CartAction";
+import { ProductReviews, Stars } from "./ProductReviews";
+import { SimilarProducts } from "./SimilarProducts";
+import { CatalogImage, StockStatus, catalogUrl, formatPrice } from "./catalogDisplay";
+
+export function ProductDetail({ id, account }: { id: string; account: AccountState }) {
+  const [product, setProduct] = useState<Product>();
+  const [error, setError] = useState<string>();
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const recorded = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProduct(id, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setProduct(result);
+      },
+      (failure: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(
+          failure instanceof CatalogRequestError && (failure.status === 404 || failure.status === 422)
+            ? "Product not found."
+            : "We couldn’t load this product.",
+        );
+      },
+    );
+    return () => controller.abort();
+  }, [id, retry]);
+
+  useEffect(() => {
+    if (product?.id !== id || recorded.current === id || (account.status !== "guest" && account.status !== "signed_in")) return;
+    recorded.current = id;
+    void recordProductView(id, account.status === "signed_in" ? account.buyer.id : undefined).catch(() => {});
+  }, [account, id, product]);
+
+  if (!product) {
+    return (
+      <>
+        <a className="back-link" href={catalogUrl()}>← All products</a>
+        <h1>Product details</h1>
+        {error ? (
+          <div className="notice" role="alert">
+            <p>{error}</p>
+            {error !== "Product not found." && (
+              <button onClick={() => { setError(undefined); setRetry(retry + 1); }}>Try again</button>
+            )}
+          </div>
+        ) : <div className="detail-skeleton" aria-busy="true"><p className="visually-hidden" role="status">Loading product…</p><div className="skeleton skeleton-media" /><div><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /><div className="skeleton skeleton-line price" /></div></div>}
+      </>
+    );
+  }
+
+  const image = product.image_urls[selected] ?? product.primary_image_url;
+  return (
+    <>
+      <nav className="breadcrumbs" aria-label="Breadcrumb">
+        <a href={catalogUrl()}>Home</a>
+        <a href={catalogUrl(product.category_slug)}>{product.category_name}</a>
+        <span aria-current="page">{product.name}</span>
+      </nav>
+      <article className="product-detail">
+        <div>
+          <div className="product-media detail-media">
+            <CatalogImage key={image} src={image} alt={product.name} eager />
+          </div>
+          {product.image_urls.length > 1 && (
+            <div className="thumbnails" aria-label="Product photos">
+              {product.image_urls.map((url, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setSelected(index)}
+                  aria-label={`View photo ${index + 1}`}
+                  aria-pressed={selected === index}
+                >
+                  <CatalogImage src={url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="product-info">
+          <div className="detail-tags">
+            <a className="pill" href={catalogUrl(product.category_slug)}><Icon name="tag" size={14} /> {product.category_name}</a>
+            {product.brand && <span className="pill pill-soft">{product.brand}</span>}
+          </div>
+          <h1>{product.name}</h1>
+          {product.rating_average ? (
+            <a className="rating-link" href="#reviews-heading"><Stars value={Number(product.rating_average)} />
+              <strong>{product.rating_average}</strong>
+              <span>({product.rating_count} review{product.rating_count === 1 ? "" : "s"})</span></a>
+          ) : <p className="muted">No reviews yet</p>}
+          <div className="price-panel">
+            <p className="price detail-price">{formatPrice(product.unit_price_vnd)}</p>
+            <StockStatus available={product.in_stock} />
+          </div>
+          {account.status === "signed_in" && account.buyer.role !== "admin" && <CartAction key={`${account.buyer.id}:${id}`}
+            buyerId={account.buyer.id} productId={id} inStock={product.in_stock} />}
+          {account.status === "guest" && product.in_stock && <p><a href="/sign-in">Sign in</a> to add to your cart.</p>}
+          {account.status === "error" && product.in_stock && <p role="alert">Reload the page to check your session.</p>}
+          <div className="seller-card">
+            <span className="seller-avatar"><Icon name="store" size={20} /></span>
+            <div><strong>{product.shop.name}</strong><small><Icon name="pin" size={12} /> Ships from province {product.shop.province_code}</small></div>
+          </div>
+          <ul className="trust-list">
+            <li><Icon name="shield" size={16} /> Prices and stock rechecked at checkout</li>
+            <li><Icon name="truck" size={16} /> Track each shop order from dispatch to delivery</li>
+            <li><Icon name="receipt" size={16} /> Cancel free of charge before the shop dispatches</li>
+          </ul>
+        </div>
+      </article>
+      {product.description && (
+        <section className="description">
+          <h2 className="section-title">Description</h2>
+          <ExpandableText text={product.description} />
+        </section>
+      )}
+      <ProductReviews key={`reviews-${product.id}`} productId={product.id} account={account} />
+      <SimilarProducts key={product.id} productId={product.id} account={account} />
+    </>
+  );
+}
+
+function ExpandableText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || expanded) return;
+    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text, expanded]);
+  return (
+    <>
+      <p ref={ref} id="product-description-text" className={expanded ? undefined : "description-clamped"}>{text}</p>
+      {(overflows || expanded) && (
+        <button type="button" className="description-toggle" aria-expanded={expanded} aria-controls="product-description-text"
+                onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show less" : "More"}
+          <StorefrontSymbol name={expanded ? "expand_less" : "expand_more"} size={18} />
+        </button>
+      )}
+    </>
+  );
+}

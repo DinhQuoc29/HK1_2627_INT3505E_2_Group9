@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: E-Market Search
+  version: 0.1.0
+paths:
+  /internal/v1/health:
+    get:
+      summary: Health
+      operationId: health_internal_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Internal V1 Health Get
+  /internal/v1/metrics:
+    get:
+      summary: Metrics
+      description: 'Counters since start: semantic fallbacks used keyword ranking
+        only; rerank fallbacks kept the hybrid order.'
+      operationId: metrics_internal_v1_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: integer
+                type: object
+                title: Response Metrics Internal V1 Metrics Get
+  /internal/v1/embeddings/query:
+    post:
+      summary: Embed Search Query
+      operationId: embedSearchQuery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryEmbeddingRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryEmbeddingResponse'
+        '503':
+          description: MiniLM temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /internal/v1/search:
+    post:
+      summary: Rank Products
+      operationId: rankProducts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RankRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankedProducts'
+        '503':
+          description: Search index unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /internal/v1/search/previews:
+    post:
+      summary: Rank Search Previews
+      operationId: rankSearchPreviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RankRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankedPreviews'
+        '503':
+          description: Search index unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    CatalogError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: CatalogError
+    CategorySummary:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        parent_slug:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parent Slug
+      type: object
+      required:
+      - slug
+      - name
+      - parent_slug
+      title: CategorySummary
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    QueryEmbeddingRequest:
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Text
+      type: object
+      required:
+      - text
+      title: QueryEmbeddingRequest
+    QueryEmbeddingResponse:
+      properties:
+        model_version:
+          type: string
+          title: Model Version
+        embedding:
+          items:
+            type: number
+          type: array
+          maxItems: 384
+          minItems: 384
+          title: Embedding
+      type: object
+      required:
+      - model_version
+      - embedding
+      title: QueryEmbeddingResponse
+    RankRequest:
+      properties:
+        q:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Q
+        eligible_ids:
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
+          title: Eligible Ids
+      type: object
+      required:
+      - q
+      title: RankRequest
+    RankedPreviews:
+      properties:
+        product_ids:
+          items:
+            type: integer
+          type: array
+          title: Product Ids
+        categories:
+          items:
+            $ref: '#/components/schemas/CategorySummary'
+          type: array
+          title: Categories
+      type: object
+      required:
+      - product_ids
+      - categories
+      title: RankedPreviews
+    RankedProducts:
+      properties:
+        product_ids:
+          items:
+            type: integer
+          type: array
+          title: Product Ids
+      type: object
+      required:
+      - product_ids
+      title: RankedProducts
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

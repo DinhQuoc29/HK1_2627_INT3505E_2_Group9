@@ -1,0 +1,140 @@
+# `docker compose up -d` starts only PostgreSQL, RabbitMQ and Qdrant for local development.
+# `docker compose --profile app up -d --build` also runs the whole application in containers;
+# open http://127.0.0.1:8080 (see README "Run everything in Docker").
+x-backend: &backend
+  build: .
+  image: e-market-backend
+  profiles: ["app"]
+  env_file: .env
+  environment: &backend-env
+    DATABASE_URL: postgresql+psycopg://emarket:emarket_dev@postgres:5432/emarket
+    AMQP_URL: amqp://emarket:emarket_dev@rabbitmq:5672/%2F
+    SEARCH_SERVICE_URL: http://search:8001
+    QDRANT_URL: http://qdrant:6333
+    EMARKET_APP_ORIGIN: ${EMARKET_WEB_ORIGIN:-http://127.0.0.1:8080}
+    EMARKET_LOG_FORMAT: json
+  volumes:
+    - models:/models
+  restart: unless-stopped
+  stop_grace_period: 20s
+  depends_on:
+    postgres: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+    qdrant: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: emarket
+      POSTGRES_USER: emarket
+      POSTGRES_PASSWORD: emarket_dev
+    ports:
+      - "127.0.0.1:${EMARKET_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations/001_catalog.sql:/docker-entrypoint-initdb.d/001_catalog.sql:ro
+      - ./database/migrations/002_search_documents.sql:/docker-entrypoint-initdb.d/002_search_documents.sql:ro
+      - ./database/migrations/003_product_text_embeddings.sql:/docker-entrypoint-initdb.d/003_product_text_embeddings.sql:ro
+      - ./database/migrations/004_search_submissions.sql:/docker-entrypoint-initdb.d/004_search_submissions.sql:ro
+      - ./database/migrations/005_search_event_processing.sql:/docker-entrypoint-initdb.d/005_search_event_processing.sql:ro
+      - ./database/migrations/006_cart_items.sql:/docker-entrypoint-initdb.d/006_cart_items.sql:ro
+      - ./database/migrations/007_checkout.sql:/docker-entrypoint-initdb.d/007_checkout.sql:ro
+      - ./database/migrations/008_popularity.sql:/docker-entrypoint-initdb.d/008_popularity.sql:ro
+      - ./database/migrations/009_recommended.sql:/docker-entrypoint-initdb.d/009_recommended.sql:ro
+      - ./database/migrations/010_similar_products.sql:/docker-entrypoint-initdb.d/010_similar_products.sql:ro
+      - ./database/migrations/011_marketplace_operations.sql:/docker-entrypoint-initdb.d/011_marketplace_operations.sql:ro
+      - ./database/migrations/012_cod_order_foundation.sql:/docker-entrypoint-initdb.d/012_cod_order_foundation.sql:ro
+      - ./database/migrations/013_order_cases.sql:/docker-entrypoint-initdb.d/013_order_cases.sql:ro
+      - ./database/migrations/014_user_notifications.sql:/docker-entrypoint-initdb.d/014_user_notifications.sql:ro
+      - ./database/migrations/015_vnpay_sandbox.sql:/docker-entrypoint-initdb.d/015_vnpay_sandbox.sql:ro
+      - ./database/migrations/016_retire_simulated_checkout.sql:/docker-entrypoint-initdb.d/016_retire_simulated_checkout.sql:ro
+      - ./database/migrations/017_assistant_sessions.sql:/docker-entrypoint-initdb.d/017_assistant_sessions.sql:ro
+      - ./database/migrations/018_assistant_outfits.sql:/docker-entrypoint-initdb.d/018_assistant_outfits.sql:ro
+      - ./database/seeds/demo_product_catalog.sql:/seeds/demo_product_catalog.sql:ro
+      - ./database/seeds/test_product_catalog.sql:/seeds/test_product_catalog.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U emarket -d emarket"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    environment:
+      RABBITMQ_DEFAULT_USER: emarket
+      RABBITMQ_DEFAULT_PASS: emarket_dev
+    ports:
+      - "127.0.0.1:${EMARKET_AMQP_PORT:-5672}:5672"
+      - "127.0.0.1:${EMARKET_RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    ports:
+      - "127.0.0.1:${EMARKET_QDRANT_PORT:-56333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  search:
+    <<: *backend
+    command: ["/opt/venv/bin/uvicorn", "backend.discovery.search.main:app", "--host", "0.0.0.0", "--port", "8001",
+              "--no-access-log"]
+    environment:
+      <<: *backend-env
+      HEALTHCHECK_URL: http://127.0.0.1:8001/internal/v1/health
+
+  api:
+    <<: *backend
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      search: {condition: service_started}
+      qdrant: {condition: service_healthy}
+
+  relay:
+    <<: *backend
+    command: ["/opt/venv/bin/python", "-m", "backend.messaging.relay"]
+    healthcheck: {disable: true}
+
+  search-worker:
+    <<: *backend
+    command: ["/opt/venv/bin/python", "-m", "backend.discovery.search.worker"]
+    healthcheck: {disable: true}
+
+  homepage-worker:
+    <<: *backend
+    command: ["/opt/venv/bin/python", "-m", "backend.discovery.homepage.worker"]
+    healthcheck: {disable: true}
+
+  similar-worker:
+    <<: *backend
+    command: ["/opt/venv/bin/python", "-m", "backend.discovery.similar_products.worker"]
+    healthcheck: {disable: true}
+
+  web:
+    build: ./frontend
+    image: e-market-web
+    profiles: ["app"]
+    ports:
+      - "127.0.0.1:${EMARKET_WEB_PORT:-8080}:80"
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  qdrant_data:
+  models:
