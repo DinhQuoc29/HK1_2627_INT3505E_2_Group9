@@ -94,6 +94,14 @@ def broker():
         yield channel, ConfirmedPublisher(channel)
 
 
+@pytest.fixture(autouse=True)
+def fresh_process_guards(monkeypatch):
+    """Rate-limit windows and circuit breakers are per-process state; start every test from zero."""
+    from backend.app import circuit_breaker, rate_limit
+
+    monkeypatch.setattr(rate_limit, "_windows", {})
+    for breaker in circuit_breaker.REGISTRY.values():
+        breaker.reset()
 @pytest.fixture
 def qdrant_store():
     store = QdrantStore(collection="test_" + uuid4().hex)

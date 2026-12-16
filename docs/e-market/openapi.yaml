@@ -16,7 +16,7 @@ info:
     name: E-Market team (INT3505E 2, Group 9)
   license:
     name: Coursework use
-  version: 1.3.0
+  version: 1.4.0
 paths:
   /api/v1/categories:
     get:
@@ -29,9 +29,13 @@ paths:
           description: Successful Response
           headers:
             Cache-Control:
+              description: '`public, max-age=60`'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -47,6 +51,18 @@ paths:
                     - slug: thiet-bi-am-thanh
                       name: Audio Equipment
                       parent_slug: dien-tu
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
         '500':
           description: Unexpected server error
         '503':
@@ -139,9 +155,14 @@ paths:
                     next_offset: 1
           headers:
             Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
             Deprecation:
               description: RFC 9745 deprecation date (@unix-seconds)
               schema:
@@ -152,6 +173,18 @@ paths:
                 type: string
             Link:
               description: successor-version link to the v2 resource
+              schema:
+                type: string
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
               schema:
                 type: string
         '500':
@@ -224,9 +257,14 @@ paths:
                 $ref: '#/components/schemas/ProductDetail'
           headers:
             Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
             Deprecation:
               description: RFC 9745 deprecation date (@unix-seconds)
               schema:
@@ -237,6 +275,18 @@ paths:
                 type: string
             Link:
               description: successor-version link to the v2 resource
+              schema:
+                type: string
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
               schema:
                 type: string
         '500':
@@ -358,9 +408,26 @@ paths:
                       next_cursor: cDox
           headers:
             Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
         '400':
           description: Invalid cursor or field mask
           content:
@@ -441,9 +508,26 @@ paths:
                 $ref: '#/components/schemas/ProductV2'
           headers:
             Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
         '400':
           description: Invalid cursor or field mask
           content:
@@ -617,7 +701,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogError'
         '503':
-          description: Search temporarily unavailable
+          description: Search temporarily unavailable. When the circuit breaker is
+            open the response is immediate and carries Retry-After.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -627,6 +717,22 @@ paths:
                   summary: Search service down
                   value:
                     detail: Search temporarily unavailable
+        '429':
+          description: Too many searches from this client
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '422':
           description: Validation Error
           content:
@@ -697,7 +803,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogError'
         '503':
-          description: Search temporarily unavailable
+          description: Search temporarily unavailable. When the circuit breaker is
+            open the response is immediate and carries Retry-After.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -707,6 +819,22 @@ paths:
                   summary: Dependency unavailable
                   value:
                     detail: Search temporarily unavailable
+        '429':
+          description: Too many searches from this client
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '422':
           description: Validation Error
           content:
@@ -2402,6 +2530,25 @@ paths:
                   summary: Dependency unavailable
                   value:
                     detail: Checkout temporarily unavailable
+        '429':
+          description: Too many checkout attempts from this client
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '200':
           description: Original receipt for an identical retry
           headers:
@@ -3990,9 +4137,14 @@ paths:
                 $ref: '#/components/schemas/ProductReviewPage'
           headers:
             Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
               schema:
                 type: string
-                const: no-store
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
         '500':
           description: Unexpected review error
           content:
@@ -4015,6 +4167,18 @@ paths:
                   summary: Dependency unavailable
                   value:
                     detail: Reviews temporarily unavailable
+        '304':
+          description: 'Not Modified: If-None-Match matched the current ETag; no body'
+          headers:
+            Cache-Control:
+              description: '`public, no-cache`: caches must revalidate with If-None-Match
+                before reuse'
+              schema:
+                type: string
+            ETag:
+              description: Weak entity tag of the representation
+              schema:
+                type: string
         '404':
           description: Product not found
           content:
@@ -9526,7 +9690,7 @@ paths:
                   summary: Database reachable
                   value:
                     status: ready
-                    version: 1.3.0
+                    version: 1.4.0
                     environment: local
         '503':
           description: Database unavailable
@@ -9724,6 +9888,26 @@ components:
       - items
       - next_before_user_id
       title: AdminUserPage
+    Alert:
+      properties:
+        severity:
+          type: string
+          enum:
+          - warning
+          - critical
+          title: Severity
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - severity
+      - code
+      - message
+      title: Alert
     ApiErrorOut:
       properties:
         detail:
@@ -10590,6 +10774,43 @@ components:
       - payment
       - orders
       title: CheckoutReceipt
+    CircuitStatus:
+      properties:
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          enum:
+          - closed
+          - open
+          - half_open
+          title: State
+        consecutive_failures:
+          type: integer
+          title: Consecutive Failures
+        opened_count:
+          type: integer
+          title: Opened Count
+          description: Times the circuit opened since the process started.
+        rejected_calls:
+          type: integer
+          title: Rejected Calls
+          description: Calls answered 503 immediately while the circuit was open.
+        retry_after_seconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Retry After Seconds
+      type: object
+      required:
+      - name
+      - state
+      - consecutive_failures
+      - opened_count
+      - rejected_calls
+      - retry_after_seconds
+      title: CircuitStatus
     CodCheckoutReceipt:
       properties:
         checkout_id:
@@ -10735,6 +10956,27 @@ components:
       - district
       - province_code
       title: DeliveryAddress
+    DependencyStatus:
+      properties:
+        name:
+          type: string
+          title: Name
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+          - down
+          title: Status
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - name
+      - status
+      - detail
+      title: DependencyStatus
     ExchangeView:
       properties:
         id:
@@ -11750,6 +11992,24 @@ components:
       - created_at
       - edited
       title: PublicReview
+    QueueStatus:
+      properties:
+        name:
+          type: string
+          title: Name
+        messages:
+          type: integer
+          title: Messages
+        dead_letter:
+          type: boolean
+          title: Dead Letter
+          description: True for queues holding events that failed every retry.
+      type: object
+      required:
+      - name
+      - messages
+      - dead_letter
+      title: QueueStatus
     QuotedShippingFee:
       properties:
         shop_id:
@@ -13063,6 +13323,27 @@ components:
           type: array
           title: Routes
           description: RED metrics for this API process since it started.
+        dependencies:
+          items:
+            $ref: '#/components/schemas/DependencyStatus'
+          type: array
+          title: Dependencies
+        queues:
+          items:
+            $ref: '#/components/schemas/QueueStatus'
+          type: array
+          title: Queues
+        circuits:
+          items:
+            $ref: '#/components/schemas/CircuitStatus'
+          type: array
+          title: Circuits
+        alerts:
+          items:
+            $ref: '#/components/schemas/Alert'
+          type: array
+          title: Alerts
+          description: Conditions an operator should act on now.
       type: object
       required:
       - database

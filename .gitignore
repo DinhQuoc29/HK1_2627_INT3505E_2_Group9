@@ -224,5 +224,8 @@ __marimo__/
 
 # Frontend dependencies
 node_modules/
+
+# Database dumps from scripts/backup_database.sh
+backups/
 frontend/test-results/
 frontend/playwright-report/
